@@ -2,6 +2,8 @@ name: Full kernel benchmarks
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["benchmarks/studio44-e3113dec"]
 
 permissions:
   contents: read
@@ -18,7 +20,7 @@ jobs:
           - {target: linux-x86_64, runner: ubuntu-latest}
           - {target: linux-arm64, runner: ubuntu-24.04-arm}
           - {target: macos-x86_64, runner: macos-15-intel}
-          - {target: macos-arm64, runner: macos-15}
+          - {target: macos-arm64, runner: macos-26}
           - {target: windows-x86_64, runner: windows-latest}
     env:
       OT_RUNNER: ${{ matrix.runner }}
@@ -45,7 +47,7 @@ jobs:
           python benchmarks/run.py --exe "$exe" --full --blocks 24 --ms 20 \
             --json "$REPORT.json" --markdown "$REPORT.md"
           test -s "$REPORT.json" && test -s "$REPORT.md" || exit 1
-          cat "$REPORT.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$REPORT.md" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ env.REPORT }}
@@ -59,7 +61,7 @@ jobs:
           python -m pip install .
           python -m unittest discover -s tests -p test_stability.py -v
           python -m stability --output "$REPORT-stability.json"
-          cat "$REPORT-stability.md" >> "$GITHUB_STEP_SUMMARY"
+          cat "$REPORT-stability.md" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ env.REPORT }}-stability
