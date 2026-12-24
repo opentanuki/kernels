@@ -1,0 +1,75 @@
+name: Kernel builds and wheels
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install jsonschema PyYAML
+      - run: python tools/validate.py
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOT_BENCHMARKS=ON
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - run: python benchmarks/run.py --batch 1 17 256 --blocks 2 --ms 1 --json smoke.json
+      - run: cmake -S . -B build-scalar -DCMAKE_BUILD_TYPE=Release -DOT_SIMD=OFF
+      - run: cmake --build build-scalar --parallel
+      - run: ctest --test-dir build-scalar --output-on-failure
+
+  wheels:
+    name: Wheel on ${{ matrix.os }}
+    needs: native
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pypa/cibuildwheel@v4.3.5
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: wheels
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - name: Attach tested wheels to the version tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          wheels=(dist/*.whl)
+          test "${#wheels[@]}" -eq 5
+          for file in "${wheels[@]}"; do
+            [[ "$file" == "dist/opentanuki_kernels-${GITHUB_REF_NAME#v}-"* ]] || exit 1
+          done
+          (cd dist && sha256sum *.whl > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --repo "$GITHUB_REPOSITORY" \
+            --title "Open TANUKI kernels $GITHUB_REF_NAME" --generate-notes \
+            "${wheels[@]}" dist/SHA256SUMS

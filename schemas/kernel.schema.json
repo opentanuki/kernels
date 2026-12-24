@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Open TANUKI kernel",
+  "description": "The operation a kernel computes, the layout of its coefficients and the processors on which each variant can run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "name", "map", "algorithm", "circuit", "implementation", "abi_version",
+    "input_dimensions", "output_dimension", "layout", "batched", "symbols", "variants"
+  ],
+  "properties": {
+    "id": {"type": "string", "pattern": "^K[0-9]{6}$", "description": "Permanent identifier of the kernel."},
+    "name": {"type": "string", "minLength": 1, "description": "Name of the operation and the method used to compute it."},
+    "placeholder_references": {"type": "boolean", "default": false, "description": "True while the catalogue identifiers are examples awaiting assignment."},
+    "map": {"type": "string", "pattern": "^M[0-9]{6,}$", "description": "Map computed by the kernel."},
+    "algorithm": {"type": "string", "pattern": "^A[0-9]{6,}$", "description": "Algorithm used to evaluate the map."},
+    "circuit": {"type": "string", "pattern": "^C[0-9]{6,}$", "description": "Circuit specifying the arithmetic operations."},
+    "implementation": {"type": "string", "pattern": "^I[0-9]{6,}$", "description": "Catalogue entry for this implementation."},
+    "abi_version": {"const": 1, "description": "Version of the calling convention defined in kernel.h."},
+    "parameters": {"type": "object", "description": "Parameter values fixed when the kernel is compiled."},
+    "basis": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true, "description": "Basis elements in coefficient order when the inputs and output share one basis."},
+    "input_dimensions": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}, "description": "Number of coefficients in each input, in argument order."},
+    "output_dimension": {"type": "integer", "minimum": 1, "description": "Number of coefficients returned for one evaluation."},
+    "layout": {"const": "row-major", "description": "The coefficients of one element occupy consecutive positions."},
+    "batched": {"type": "boolean", "description": "Whether a call can evaluate several independent rows."},
+    "symbols": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": {"enum": ["float32", "float64"]},
+      "additionalProperties": {"type": "string", "pattern": "^ot_[a-z0-9_]+$"},
+      "description": "Exported C function for each coefficient type."
+    },
+    "variants": {
+      "type": "object", "required": ["scalar"],
+      "propertyNames": {"enum": ["scalar", "sse2", "avx2", "avx512", "neon"]},
+      "description": "Implementations selected by the dispatcher on supported processors.",
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": ["architecture", "requires", "source"],
+        "properties": {
+          "architecture": {"enum": ["generic", "x86_64", "aarch64"], "description": "Processor family supported by this variant."},
+          "requires": {"type": "array", "items": {"enum": ["sse2", "avx2", "avx512f", "neon"]}, "uniqueItems": true, "description": "Instruction sets that must all be available before the variant runs."},
+          "source": {"type": "string", "pattern": "^[a-z0-9_]+[.]c$", "description": "C source file beside kernel.yml."}
+        }
+      }
+    }
+  }
+}

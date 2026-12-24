@@ -1,0 +1,23 @@
+[build-system]
+requires = ["scikit-build-core>=0.10"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "opentanuki-kernels"
+version = "0.1.0"
+description = "Native Open TANUKI arithmetic kernels with NumPy bindings"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = ["numpy>=1.23"]
+
+[tool.scikit-build]
+wheel.packages = ["python/opentanuki_kernels"]
+wheel.py-api = "py3"
+cmake.define.BUILD_TESTING = "OFF"
+
+[tool.cibuildwheel]
+build = "cp312-*"
+skip = "*-musllinux*"
+archs = ["auto64"]
+test-command = "python -m unittest discover -s {project}/tests -p test_python.py -v"
