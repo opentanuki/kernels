@@ -23,6 +23,7 @@ T95 = (
     2.073873, 2.068658, 2.063899, 2.059539, 2.055529, 2.051831, 2.048407,
     2.045230, 2.042272,
 )
+KERNELS = {"studio-44": "K000001", "guarded-44": "K000002"}
 FULL_BATCHES = [1, 2, 4, 8, 16, 17, 256, 257, 4096, 65536]
 WIDTHS = {"scalar": 0, "sse2": 128, "neon": 128, "avx2": 256, "avx512": 512}
 
@@ -94,10 +95,12 @@ def benchmark(exe, batch, blocks, ms, backends):
     output = subprocess.check_output([str(exe), str(batch), str(blocks), str(ms)], text=True)
     data = {}
     for row in csv.DictReader(io.StringIO(output)):
+        algorithm = row["algorithm"]
         dtype, backend = row["dtype"], row["backend"]
         selected = row["selected"]
         lanes = max(1, WIDTHS[selected] // int(dtype[5:]))
-        record = data.setdefault((dtype, backend), {
+        record = data.setdefault((dtype, backend, algorithm), {
+            "algorithm": algorithm, "kernel": KERNELS[algorithm],
             "batch": batch, "dtype": dtype, "backend": backend,
             "selected": selected, "lanes": lanes,
             "scalar_rows_per_call": batch if lanes == 1 else batch % lanes,
@@ -114,21 +117,22 @@ def benchmark(exe, batch, blocks, ms, backends):
         sample["ns_per_product"] = sample["elapsed_ns"] / sample["products"]
         record["samples"].append(sample)
 
-    expected = {(dtype, b) for dtype in ("float32", "float64") for b in backends}
+    expected = {(dtype, b, algorithm) for dtype in ("float32", "float64")
+                for b in backends for algorithm in KERNELS}
     if set(data) != expected or any(len(r["samples"]) != blocks for r in data.values()):
         raise ValueError("Incomplete paired samples")
-    for (dtype, backend), record in sorted(data.items()):
-        scalar = data[dtype, "scalar"]
+    for (dtype, backend, algorithm), record in sorted(data.items()):
+        scalar = data[dtype, "scalar", algorithm]
         if record["checksum"] != scalar["checksum"]:
             raise ValueError("Inconsistent scalar checksum")
         summarize(record, scalar["samples"])
-        print(f"{dtype} {batch:7} {backend:7} {record['median_ns']:9.2f} ns/product "
+        print(f"{algorithm:10} {dtype} {batch:7} {backend:7} {record['median_ns']:9.2f} ns/product "
               f"{record['paired_speedup']:5.2f}x  max abs {record['max_abs_error']:.3g}")
         yield record
 
 
 def digest(rows):
-    hashes = sorted((r["dtype"], r["batch"], r["checksum"])
+    hashes = sorted((r["algorithm"], r["dtype"], r["batch"], r["checksum"])
                     for r in rows if r["backend"] == "scalar")
     return hashlib.sha256(json.dumps(hashes, separators=(",", ":")).encode()).hexdigest()
 
@@ -143,23 +147,23 @@ def markdown(doc):
         f"{doc['cpu'] if doc['cpu'] is not None else 'unavailable'}", "",
         f"{doc['blocks']} paired blocks, {doc['warmup']} warmup passes and a "
         f"{doc['min_ms']:g} ms calibration target. Each pass covers at least 256 products.",
-        "Speedup is the geometric mean of scalar time divided by variant time in the same block. "
+        "Speedup is the geometric mean of each algorithm’s scalar time divided by its variant time in the same block. "
         "Values above 1 favor the variant. An interval containing 1 leaves the winner uncertain.", "",
-        "All outputs matched the scalar bytes. The scalar column counts individual rows "
-        "handled without vectors, including batches shorter than one vector.", "",
+        "All outputs matched their own scalar implementation. Scalar rows count tails "
+        "and batches shorter than one vector. Guarded repairs within vectors are included in the timing.", "",
         f"Output digest `{doc['output_sha256']}`", "",
     ]
     for dtype in ("float32", "float64"):
         lines += [f"## {dtype}", "",
-                  "| Batch | Requested | Selected | Scalar rows | Mean ns/product | Median ns/product "
+                  "| Batch | Algorithm | Requested | Selected | Scalar rows | Mean ns/product | Median ns/product "
                   "| Speedup | 95% interval | Faster blocks |",
-                  "|---:|---|---|---:|---:|---:|---:|---:|---:|"]
+                  "|---:|---|---|---|---:|---:|---:|---:|---:|---:|"]
         for r in rows:
             if r["dtype"] != dtype:
                 continue
             low, high = r["speedup_ci95"]
             ci = "—" if low is None else f"{low:.3f}–{high:.3f}"
-            lines.append(f"| {r['batch']} | {r['backend']} | {r['selected']} | "
+            lines.append(f"| {r['batch']} | {r['algorithm']} | {r['backend']} | {r['selected']} | "
                          f"{r['scalar_rows_per_call']} | {r['mean_ns']:.3f} | "
                          f"{r['median_ns']:.3f} | {r['paired_speedup']:.3f}× | "
                          f"{ci} | {r['faster_blocks']}/{doc['blocks']} |")
@@ -167,12 +171,12 @@ def markdown(doc):
     lines += ["## Accuracy", "",
               f"Absolute coefficient errors against direct multiplication in C `long double` "
               f"({doc['long_double_bits']} significand bits). These are observed errors on the "
-              "test corpus. All variants share the same values.", "",
-              "| Precision | Batch | Mean absolute error | Maximum absolute error | Output checksum |",
-              "|---|---:|---:|---:|---|"]
+              "test corpus. All backends for a given algorithm share the same values.", "",
+              "| Precision | Batch | Algorithm | Mean absolute error | Maximum absolute error | Output checksum |",
+              "|---|---:|---|---:|---:|---|"]
     for r in rows:
         if r["backend"] == "scalar":
-            lines.append(f"| {r['dtype']} | {r['batch']} | {r['mean_abs_error']:.4g} | "
+            lines.append(f"| {r['dtype']} | {r['batch']} | {r['algorithm']} | {r['mean_abs_error']:.4g} | "
                          f"{r['max_abs_error']:.4g} | `{r['checksum']}` |")
     return "\n".join(lines) + "\n"
 
@@ -196,7 +200,7 @@ def main():
     info = json.loads(subprocess.check_output([str(exe), "--metadata"], text=True))
     rows = [row for n in sizes for row in benchmark(exe, n, args.blocks, args.ms, info["backends"])]
     report = dict(
-        schema="opentanuki-studio44-1", kernel="K000001", **info,
+        schema="opentanuki-pentarnion-2", kernels=KERNELS, **info,
         platform=platform.platform(), machine=platform.machine(), processor=cpu_name(cpu),
         cpu=cpu, runner=os.getenv("OT_RUNNER", "local"), commit=os.getenv("GITHUB_SHA", "local"),
         run_id=os.getenv("GITHUB_RUN_ID"), generated_at=datetime.now(timezone.utc).isoformat(),

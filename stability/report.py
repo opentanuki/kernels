@@ -15,13 +15,17 @@ def distribution(values):
 
 
 def summarize(dtype, family, rows):
-    counts = {k: sum(r["closer"] == k for r in rows) for k in ("studio44", "tie", "direct")}
+    def counts(field, method):
+        return {k: sum(r[field] == k for r in rows) for k in (method, "tie", "direct")}
+
     stats = {
         "dtype": dtype, "family": family, "cases": len(rows),
         "zero_products": sum(r["zero_product"] for r in rows),
-        "closer": counts, "chi": distribution(r["chi"] for r in rows),
+        "closer": counts("closer", "studio44"),
+        "guarded_closer": counts("guarded_closer", "guarded-44"),
+        "chi": distribution(r["chi"] for r in rows),
     }
-    for method in ("studio44", "direct"):
+    for method in ("studio44", "guarded-44", "direct"):
         measures = ("absolute", "relative", "normalized", "scalar",
                     "maximum_coordinate", "max_coordinate_relative")
         metrics = {k: distribution(r[method][k] for r in rows) for k in measures}
@@ -56,30 +60,31 @@ def markdown(doc):
     for dtype, bits in (("float32", 24), ("float64", 53)):
         rows = [r for r in doc["groups"] if r["dtype"] == dtype]
         lines += [f"## {dtype} · unit roundoff `2^-{bits}`", "",
-                  "The last column counts smaller, equal and larger circuit errors compared "
-                  "with direct multiplication. Comparisons use exact squared errors.", "",
-                  "| Family | Cases | Median η, circuit | Median η, direct | Circuit p95 η | "
-                  "Circuit p99 η | Circuit max η | Smaller / equal / larger |",
-                  "|---|---:|---:|---:|---:|---:|---:|---:|"]
+                  "The final columns count smaller, equal and larger errors for each algorithm "
+                  "compared with direct multiplication, using exact squared errors.", "",
+                  "| Family | Cases | Median η, studio-44 | Median η, guarded-44 | Median η, direct "
+                  "| studio-44 vs direct | guarded-44 vs direct |",
+                  "|---|---:|---:|---:|---:|---:|---:|"]
         for row in rows:
-            eta = row["studio44"]["normalized"]
-            direct = row["direct"]["normalized"]
-            c = row["closer"]
-            lines.append(f"| {row['family']} | {row['cases']} | {fmt(eta['median'])} | "
-                         f"{fmt(direct['median'])} | {fmt(eta['p95'])} | {fmt(eta['p99'])} | "
-                         f"{fmt(eta['max'])} | {c['studio44']} / {c['tie']} / {c['direct']} |")
-        lines += ["", "### Cancellation and coordinate errors", "",
+            medians = [fmt(row[m]["normalized"]["median"]) for m in ("studio44", "guarded-44", "direct")]
+            studio, guarded = row["closer"], row["guarded_closer"]
+            lines.append(f"| {row['family']} | {row['cases']} | {' | '.join(medians)} | "
+                         f"{studio['studio44']} / {studio['tie']} / {studio['direct']} | "
+                         f"{guarded['guarded-44']} / {guarded['tie']} / {guarded['direct']} |")
+        lines += ["", "### Tail and cancellation errors", "",
                   "Relative errors omit exact zero products. Coordinate ratios omit exact zero "
-                  "coordinates. The last two columns count those coordinates returned as nonzero.", "",
-                  "| Family | Zero products | Max relative, circuit | Max relative, direct | "
-                  "Max coordinate relative, circuit | Max coordinate relative, direct | "
-                  "Spurious, circuit | Spurious, direct |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
+                  "coordinates. The last column counts those coordinates returned as nonzero.", "",
+                  "| Family | Method | Zero products | p95 η | p99 η | Max η | Max relative "
+                  "| Max coordinate relative | Spurious |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
         for row in rows:
-            c, d = row["studio44"], row["direct"]
-            lines.append(f"| {row['family']} | {row['zero_products']} | {fmt(c['relative']['max'])} | "
-                         f"{fmt(d['relative']['max'])} | {fmt(c['max_coordinate_relative']['max'])} | "
-                         f"{fmt(d['max_coordinate_relative']['max'])} | {c['spurious_nonzeros']} | "
-                         f"{d['spurious_nonzeros']} |")
+            for key in ("studio44", "guarded-44", "direct"):
+                data = row[key]
+                method = "studio-44" if key == "studio44" else key
+                eta = data["normalized"]
+                lines.append(f"| {row['family']} | {method} | {row['zero_products']} | "
+                             f"{fmt(eta['p95'])} | {fmt(eta['p99'])} | {fmt(eta['max'])} | "
+                             f"{fmt(data['relative']['max'])} | {fmt(data['max_coordinate_relative']['max'])} | "
+                             f"{data['spurious_nonzeros']} |")
         lines.append("")
     lines += [f"Input and output digest `{doc['digest']}`", "",
               f"Raw cases are stored in `{doc['raw_file']}`. The JSON summary identifies "

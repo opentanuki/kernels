@@ -1,7 +1,7 @@
 # Numerical stability of Studio pentarnion multiplication
 
-How much error does the 44-operation circuit introduce compared with direct
-multiplication? This study evaluates both methods on the same stored operands
+This study evaluates `studio-44`, `guarded-44` and direct multiplication on
+the same stored operands
 and compares their outputs with the exact product at γ = 1 in the ordered
 basis `(1, I, J, K, L)`. It follows the
 [fastCD stability study](https://github.com/TANUKI-CD/fastCD/blob/af730aa9b843d77eab3dccd8732a4200eefa56ea/docs/stability.md)
@@ -20,13 +20,13 @@ The default seed is 44. For a shorter run, add `--samples 32`. To generate
 another corpus, add `--seed 45`. The
 [manual benchmark workflow](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
 also runs this study after timing. Each platform uploads its own
-`studio44-<platform>-<architecture>-stability` artifact.
+`pentarnion-<platform>-<architecture>-stability` artifact.
 
 | File | Contents |
 |---|---|
 | `stability.md` | Accuracy tables by precision and input family. |
 | `stability.json` | Summary statistics, worst-case indices, seed, environment and backends checked. |
-| `stability.cases.jsonl.gz` | One JSON record per case with both operands, the exact rational coefficients as strings, both outputs and their errors. |
+| `stability.cases.jsonl.gz` | One JSON record per case with both operands, the exact rational coefficients as strings, all three outputs and their errors. |
 
 The study requires NumPy and the installed kernels. The measurement code
 lives in the source tree. No additional numerical library is required.
@@ -41,11 +41,14 @@ products against a separate multiplication table.
 
 The direct baseline evaluates the scalar products and six antisymmetric
 differences in the input precision, following the formula in the native
-benchmark. It is a NumPy comparison method for accuracy. The Studio
-circuit runs in the compiled kernels. Each family runs as one batch on
+benchmark. It is a NumPy comparison method for accuracy. Both algorithms run in the compiled kernels. Each family runs as one batch on
 every available backend and with automatic selection. A disagreement
-with the scalar circuit stops the run. The shared circuit error therefore
-appears only once in the tables.
+with the scalar circuit stops the run. The tables report each algorithm once.
+
+In `opentanuki-stability-2`, the original circuit retains its `studio44`
+key and `closer` comparison with direct multiplication. The guarded kernel
+uses `guarded-44` and `guarded_closer`. Both comparisons use the same exact
+reference. Each method has its own worst-case indices.
 
 ## Measures
 

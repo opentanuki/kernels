@@ -27,21 +27,27 @@ def run(output, samples, seed):
         for dtype in (np.float32, np.float64):
             for family, a, b in corpus(dtype, samples, seed):
                 baseline = direct(a, b)
-                circuit = ot.pentarnion_mul(a, b, backend="scalar")
-                if not (np.isfinite(baseline).all() and np.isfinite(circuit).all()):
-                    raise ArithmeticError(f"Nonfinite product in {dtype.__name__}/{family}")
-                for backend in backends:
-                    if backend == "scalar":
-                        continue
-                    other = ot.pentarnion_mul(a, b, backend=backend)
-                    if other.tobytes() != circuit.tobytes():
-                        raise ArithmeticError(f"{backend} differs from scalar in {dtype.__name__}/{family}")
-                for values in (a, b, circuit, baseline):
+                results = {}
+                for algorithm in ("studio-44", "guarded-44"):
+                    circuit = ot.pentarnion_mul(a, b, algorithm=algorithm, backend="scalar")
+                    if not (np.isfinite(baseline).all() and np.isfinite(circuit).all()):
+                        raise ArithmeticError(f"Nonfinite product in {algorithm}/{dtype.__name__}/{family}")
+                    for backend in backends:
+                        if backend == "scalar":
+                            continue
+                        other = ot.pentarnion_mul(a, b, algorithm=algorithm, backend=backend)
+                        if other.tobytes() != circuit.tobytes():
+                            raise ArithmeticError(
+                                f"{backend} differs from scalar in {algorithm}/{dtype.__name__}/{family}"
+                            )
+                    results[algorithm] = circuit
+                for values in (a, b, *results.values(), baseline):
                     digest.update(values.tobytes())
                 rows = []
-                for index, args in enumerate(zip(a, b, circuit, baseline, strict=True)):
-                    case = evaluate(*args)
-                    if index == 0 and case != evaluate(*args, digits=170):
+                for index, args in enumerate(zip(a, b, results["studio-44"], baseline, strict=True)):
+                    guarded = results["guarded-44"][index]
+                    case = evaluate(*args, guarded=guarded)
+                    if index == 0 and case != evaluate(*args, digits=170, guarded=guarded):
                         raise ArithmeticError(f"Precision check failed in {dtype.__name__}/{family}")
                     case.update(dtype=dtype.__name__, family=family, index=index,
                                 a=args[0].tolist(), b=args[1].tolist())
@@ -50,7 +56,8 @@ def run(output, samples, seed):
                 groups.append(summarize(dtype.__name__, family, rows))
 
     doc = dict(
-        schema="opentanuki-stability-1", kernel="K000001", seed=seed, samples=samples,
+        schema="opentanuki-stability-2", kernels={"studio44": "K000001", "guarded-44": "K000002"},
+        seed=seed, samples=samples,
         cases=sum(g["cases"] for g in groups), groups=groups, raw_file=raw.name,
         digest=digest.hexdigest(), scalar_agreement=True, backends=backends,
         runner=os.getenv("OT_RUNNER", "local"), commit=os.getenv("GITHUB_SHA", "local"),

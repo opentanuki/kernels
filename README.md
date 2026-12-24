@@ -1,9 +1,12 @@
 # Open TANUKI kernels
 
-Native C17 arithmetic kernels with a small NumPy interface. The first working
-kernel is [Studio pentarnion multiplication](kernels/pentarnion-multiplication/studio-44)
-at γ = 1. It evaluates the same 44-operation circuit in single and double
-precision. Other operation directories describe planned work.
+Native C17 arithmetic kernels with a NumPy interface. Two algorithms compute
+Studio pentarnion multiplication at γ = 1 in single and double precision.
+
+| Python `algorithm` | Method |
+|---|---|
+| [`studio-44`](kernels/pentarnion-multiplication/studio-44) | The original 44-operation circuit. This is the default. |
+| [`guarded-44`](kernels/pentarnion-multiplication/guarded-44) | Balanced sums with direct multiplication for rows with small or large inputs or small outputs. |
 
 ## Try it in Python
 
@@ -29,6 +32,7 @@ a, b = rng.normal(size=(2, 4096, 5))
 print(ot.available_backends())
 print(ot.select_backend(len(a), a.dtype))
 products = ot.pentarnion_mul(a, b)
+guarded = ot.pentarnion_mul(a, b, algorithm="guarded-44")
 reference = ot.pentarnion_mul(a, b, backend="scalar")
 assert products.tobytes() == reference.tobytes()
 ```
@@ -70,21 +74,23 @@ short Linux timing check.
 | Windows, x86-64 | Scalar and automatic selection with MSVC |
 
 Read the Markdown tables in the run summary or download a
-`studio44-<platform>-<architecture>` artifact. Each contains the report
-and a JSON file with the raw observations. Compare output digests across
+`pentarnion-<platform>-<architecture>` artifact. Each contains the report
+and a JSON file with the raw observations for both algorithms. Each speedup
+compares a backend to its own algorithm’s scalar time. To compare algorithms,
+use the times for the same batch, precision and backend. Compare digests across
 machines to check agreement. Hosted runners can share hardware, so use a
 dedicated machine to confirm small speed differences.
 
 To reproduce the full protocol locally after the native build, run
 
 ```sh
-python benchmarks/run.py --full --json build/studio44.json --markdown build/studio44.md
+python benchmarks/run.py --full --json build/pentarnion.json --markdown build/pentarnion.md
 ```
 
 ## Measure floating-point error
 
 Run `python -m stability` from the repository root after installing the
-kernels. The [stability study](stability/README.md) compares the circuit
+kernels. The [stability study](stability/README.md) compares both kernels
 and direct multiplication with exact rational products in 13,366 cases.
 The manual workflow adds a separate stability artifact with JSON and
 Markdown summaries and a compressed file containing every input and output.
@@ -110,7 +116,7 @@ python -m pip install PyYAML jsonschema
 python tools/validate.py
 ```
 
-The example uses placeholder database identifiers. All builds and tests run
+Both examples use placeholder database identifiers. All builds and tests run
 independently of the catalogue and the Open TANUKI API.
 
 The SIMD organization and paired benchmark design follow

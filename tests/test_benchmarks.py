@@ -46,8 +46,12 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(report.read_text(encoding="utf-8"), run.markdown(doc))
             self.assertEqual(doc["output_sha256"], run.digest(doc["results"]))
             self.assertIn("scalar", doc["backends"])
-            self.assertEqual(len(doc["results"]), 4 * len(doc["backends"]))
+            self.assertEqual(len(doc["results"]), 8 * len(doc["backends"]))
+            self.assertEqual(doc["kernels"], {"studio-44": "K000001", "guarded-44": "K000002"})
+            tasks = [(b, m) for b in doc["backends"] for m in doc["kernels"]]
             for row in doc["results"]:
+                self.assertEqual(row["kernel"], doc["kernels"][row["algorithm"]])
+                self.assertIn(row["algorithm"], report.read_text(encoding="utf-8"))
                 self.assertEqual(len(row["samples"]), 3)
                 if row["batch"] == 1:
                     self.assertEqual(row["scalar_rows_per_call"], 1)
@@ -56,8 +60,8 @@ class BenchmarkTests(unittest.TestCase):
                 self.assertEqual(len({s["passes"] for s in row["samples"]}), 1)
                 for block, sample in enumerate(row["samples"]):
                     self.assertEqual(sample["stack_offset"], 16 * (256 * block // 3))
-                    index = doc["backends"].index(row["backend"])
-                    self.assertEqual(sample["position"], (index-block) % len(doc["backends"]))
+                    index = tasks.index((row["backend"], row["algorithm"]))
+                    self.assertEqual(sample["position"], (index-block) % len(tasks))
                     rows = row["batch"] * math.ceil(256/row["batch"])
                     self.assertEqual(sample["products"], sample["passes"] * rows)
                     self.assertEqual(sample["ns_per_product"], sample["elapsed_ns"] / sample["products"])

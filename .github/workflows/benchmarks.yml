@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   benchmark:
-    name: Studio 44 on ${{ matrix.target }}
+    name: studio-44 and guarded-44 on ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
@@ -22,7 +22,7 @@ jobs:
           - {target: windows-x86_64, runner: windows-latest}
     env:
       OT_RUNNER: ${{ matrix.runner }}
-      REPORT: studio44-${{ matrix.target }}
+      REPORT: pentarnion-${{ matrix.target }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -37,7 +37,7 @@ jobs:
           cmake --build build --config Release --parallel
           ctest --test-dir build -C Release --output-on-failure
           python -m unittest discover -s tests -p test_benchmarks.py -v
-      - name: Measure every available backend
+      - name: Time both algorithms on every available backend
         shell: bash
         run: |
           exe=build/ot_bench
@@ -53,7 +53,7 @@ jobs:
             ${{ env.REPORT }}.json
             ${{ env.REPORT }}.md
           if-no-files-found: error
-      - name: Compare Studio and direct multiplication with exact products
+      - name: Compare both algorithms and direct multiplication with exact products
         shell: bash
         run: |
           python -m pip install .

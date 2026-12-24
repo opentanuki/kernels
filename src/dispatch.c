@@ -29,37 +29,48 @@ int ot_select(size_t count, size_t itemsize) {
     return OT_SCALAR;
 }
 
-static int execute(const void *a, const void *b, void *out, size_t n,
-                   size_t itemsize, int backend) {
-    static const ot_batch functions[][2] = {
-        {NULL, NULL}, {ot_scalar_f32, ot_scalar_f64},
+/* Each entry holds the original and guarded kernels for one backend. */
+#define OT_PAIR(name) {{ot_##name##_f32, ot_##name##_f64}, \
+                       {ot_guarded_##name##_f32, ot_guarded_##name##_f64}}
+static const ot_batch functions[OT_NEON+1][2][2] = {
+    [OT_SCALAR] = OT_PAIR(scalar),
 #ifdef OT_X86
-        {ot_sse2_f32, ot_sse2_f64}, {ot_avx2_f32, ot_avx2_f64},
-        {ot_avx512_f32, ot_avx512_f64},
-#else
-        {NULL, NULL}, {NULL, NULL}, {NULL, NULL},
+    [OT_SSE2] = OT_PAIR(sse2),
+    [OT_AVX2] = OT_PAIR(avx2),
+    [OT_AVX512] = OT_PAIR(avx512),
 #endif
 #ifdef OT_ARM64
-        {ot_neon_f32, ot_neon_f64},
-#else
-        {NULL, NULL},
+    [OT_NEON] = OT_PAIR(neon),
 #endif
-    };
+};
+
+static int execute(const void *a, const void *b, void *out, size_t n,
+                   size_t itemsize, int backend, int guarded) {
     if (backend < OT_AUTO || backend > OT_NEON ||
         n > SIZE_MAX / (5 * itemsize) || (n && (!a || !b || !out)))
         return OT_INVALID;
     if (backend == OT_AUTO) backend = ot_select(n, itemsize);
     if (!ot_available(backend)) return OT_UNAVAILABLE;
-    if (n) functions[backend][itemsize == 8](a, b, out, n);
+    if (n) functions[backend][guarded][itemsize == 8](a, b, out, n);
     return OT_OK;
 }
 
 int ot_pentarnion_mul_f32(const float *a, const float *b, float *out,
                           size_t n, int backend) {
-    return execute(a, b, out, n, sizeof(float), backend);
+    return execute(a, b, out, n, sizeof(float), backend, 0);
 }
 
 int ot_pentarnion_mul_f64(const double *a, const double *b, double *out,
                           size_t n, int backend) {
-    return execute(a, b, out, n, sizeof(double), backend);
+    return execute(a, b, out, n, sizeof(double), backend, 0);
+}
+
+int ot_pentarnion_mul_guarded44_f32(const float *a, const float *b, float *out,
+                                    size_t n, int backend) {
+    return execute(a, b, out, n, sizeof(float), backend, 1);
+}
+
+int ot_pentarnion_mul_guarded44_f64(const double *a, const double *b, double *out,
+                                    size_t n, int backend) {
+    return execute(a, b, out, n, sizeof(double), backend, 1);
 }

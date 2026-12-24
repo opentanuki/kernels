@@ -11,4 +11,9 @@ OT_DECLARE(sse2);
 OT_DECLARE(avx2);
 OT_DECLARE(avx512);
 OT_DECLARE(neon);
+OT_DECLARE(guarded_scalar);
+OT_DECLARE(guarded_sse2);
+OT_DECLARE(guarded_avx2);
+OT_DECLARE(guarded_avx512);
+OT_DECLARE(guarded_neon);
 #endif

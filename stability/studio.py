@@ -50,7 +50,7 @@ def root(value):
     return float((Decimal(value.numerator) / Decimal(value.denominator)).sqrt())
 
 
-def evaluate(a, b, studio, baseline, digits=85):
+def evaluate(a, b, studio, baseline, digits=85, *, guarded=None):
     """Compare the two squared errors before rounding any statistics."""
     x, y = rational(a), rational(b)
     z = exact(x, y)
@@ -65,7 +65,10 @@ def evaluate(a, b, studio, baseline, digits=85):
             "reference_norm": root(z2),
             "chi": root(scale2 / z2) if z2 else None,
         }
-        for name, row in (("studio44", studio), ("direct", baseline)):
+        methods = {"studio44": studio, "direct": baseline}
+        if guarded is not None:
+            methods["guarded-44"] = guarded
+        for name, row in methods.items():
             delta = [abs(t - ref) for t, ref in zip(rational(row), z, strict=True)]
             e2 = errors[name] = norm2(delta)
             relative = [d/abs(t) for d, t in zip(delta, z) if t]
@@ -79,8 +82,10 @@ def evaluate(a, b, studio, baseline, digits=85):
                 "max_coordinate_relative": float(max(relative)) if relative else None,
                 "spurious_nonzeros": sum(d != 0 for d, t in zip(delta, z) if not t),
             }
-    if errors["studio44"] == errors["direct"]:
-        result["closer"] = "tie"
-    else:
-        result["closer"] = min(errors, key=errors.get)
+    for method in methods:
+        if method == "direct":
+            continue
+        key = "closer" if method == "studio44" else "guarded_closer"
+        result[key] = ("tie" if errors[method] == errors["direct"]
+                       else min((method, "direct"), key=errors.get))
     return result

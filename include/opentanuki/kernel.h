@@ -38,6 +38,12 @@ OT_API int ot_pentarnion_mul_f32(const float *a, const float *b, float *out,
 OT_API int ot_pentarnion_mul_f64(const double *a, const double *b, double *out,
                                 size_t count, int backend);
 
+/* Same layout and status codes. Guarded rows use direct multiplication. */
+OT_API int ot_pentarnion_mul_guarded44_f32(const float *a, const float *b, float *out,
+                                          size_t count, int backend);
+OT_API int ot_pentarnion_mul_guarded44_f64(const double *a, const double *b, double *out,
+                                          size_t count, int backend);
+
 #ifdef __cplusplus
 }
 #endif

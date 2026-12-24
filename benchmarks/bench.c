@@ -73,13 +73,17 @@ static void direct(const long double *a, const long double *b, long double *z) {
 
 static const char *names[] = {"auto", "scalar", "sse2", "avx2", "avx512", "neon"};
 
+static const char *algorithms[] = {"studio-44", "guarded-44"};
+
 #define REAL double
 #define MUL ot_pentarnion_mul_f64
+#define GUARDED ot_pentarnion_mul_guarded44_f64
 #define BENCH bench64
 #define OBSERVE observe64
 #include "timing.inc"
 #define REAL float
 #define MUL ot_pentarnion_mul_f32
+#define GUARDED ot_pentarnion_mul_guarded44_f32
 #define BENCH bench32
 #define OBSERVE observe32
 #include "timing.inc"
@@ -102,7 +106,7 @@ int main(int argc, char **argv) {
     double ms = strtod(argv[3], NULL);
     if (n < 1 || n > 10000000 || blocks < 1 || blocks > 10000 ||
         !(ms >= 0.1 && ms <= 60000)) return 2;
-    puts("dtype,backend,selected,block,position,stack_offset,passes,products,"
+    puts("algorithm,dtype,backend,selected,block,position,stack_offset,passes,products,"
          "elapsed_ns,mean_abs_error,max_abs_error,checksum");
     bench32((size_t)n, (int)blocks, ms/1000);
     bench64((size_t)n, (int)blocks, ms/1000);

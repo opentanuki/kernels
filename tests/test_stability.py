@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+import opentanuki_kernels as ot
 
 from stability.__main__ import run
 from stability.inputs import corpus
@@ -68,6 +69,36 @@ class StabilityTests(unittest.TestCase):
                     if family in ("near-zero-divisor", "zero-divisor"):
                         self.assertEqual(any(z), family == "near-zero-divisor")
 
+    def test_guards_in_mixed_vectors_and_tails(self):
+        for dtype in (np.float32, np.float64):
+            rng = np.random.default_rng(732)
+            a, b = rng.uniform(0.25, 0.75, (2, 67, 5)).astype(dtype)
+            lo = dtype(2**-12)
+            # Alternate dense rows with tiny inputs, large inputs and small
+            # outputs. All inputs of the last group pass the input guard.
+            a[1::4, 0] = np.nextafter(lo, dtype(0))
+            b[2::4, 1] = -np.nextafter(dtype(8), dtype(9))
+            a[3::4, 0] = 1
+            b[3::4, 0] = 2 * np.sum(a[3::4, 1:] * b[3::4, 1:], axis=1)
+            baseline = direct(a, b)
+            self.assertTrue(np.all(np.abs(baseline[3::4, 0]) < lo))
+            expected = ot.pentarnion_mul(a, b, algorithm="guarded-44", backend="scalar")
+            for start in (1, 2, 3):
+                np.testing.assert_array_equal(expected[start::4], baseline[start::4])
+            # Dense rows must really exercise a distinct schedule.
+            self.assertFalse(np.array_equal(expected[::4], baseline[::4]))
+            self.assertFalse(np.array_equal(expected[::4], ot.pentarnion_mul(a, b)[::4]))
+            for backend in ("auto", *ot.available_backends()):
+                result = ot.pentarnion_mul(a, b, algorithm="guarded-44", backend=backend)
+                self.assertEqual(result.tobytes(), expected.tobytes())
+
+    def test_guarded_cancellation(self):
+        for dtype in (np.float32, np.float64):
+            for family, a, b in corpus(dtype, 33, 44):
+                if family in ("zero-divisor", "near-zero-divisor", "exact-cancellation"):
+                    guarded = ot.pentarnion_mul(a, b, algorithm="guarded-44")
+                    np.testing.assert_array_equal(guarded, direct(a, b))
+
     def test_archive_and_summary(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "check.json"
@@ -79,7 +110,13 @@ class StabilityTests(unittest.TestCase):
             with gzip.open(output.parent / first["raw_file"], "rt", encoding="utf8") as stream:
                 rows = [json.loads(line) for line in stream]
             self.assertEqual(len(rows), first["cases"])
+            self.assertEqual(first["kernels"]["guarded-44"], "K000002")
+            for g in first["groups"]:
+                self.assertEqual(sum(g["guarded_closer"].values()), g["cases"])
+                self.assertIn("guarded-44", g)
             for row in rows:
+                self.assertIn("guarded-44", row)
+                self.assertIn(row["guarded_closer"], ("guarded-44", "direct", "tie"))
                 self.assertEqual(tuple(map(Fraction, row["reference"])),
                                  exact(rational(row["a"]), rational(row["b"])))
 

@@ -26,6 +26,7 @@ def table():
 class TestStudio(unittest.TestCase):
     def test_wheel(self):
         self.assertTrue(files(ot).joinpath("kernel.yml").is_file())
+        self.assertTrue(files(ot).joinpath("guarded-44", "kernel.yml").is_file())
         self.assertIn("scalar", ot.available_backends())
         if platform.machine().lower() in ("arm64", "aarch64") and platform.system() != "Windows":
             self.assertIn("neon", ot.available_backends())
@@ -35,9 +36,10 @@ class TestStudio(unittest.TestCase):
             eye = np.eye(5, dtype=dtype)
             a, b = np.repeat(eye, 5, axis=0), np.tile(eye, (5, 1))
             for backend in ("auto", *ot.available_backends()):
-                out = ot.pentarnion_mul(a, b, backend=backend)
-                np.testing.assert_array_equal(out.reshape(5, 5, 5), table())
-                self.assertEqual(out.dtype, dtype)
+                for method in ("studio-44", "guarded-44"):
+                    out = ot.pentarnion_mul(a, b, algorithm=method, backend=backend)
+                    np.testing.assert_array_equal(out.reshape(5, 5, 5), table())
+                    self.assertEqual(out.dtype, dtype)
 
     def test_batches(self):
         rng = np.random.default_rng(44)
@@ -45,12 +47,24 @@ class TestStudio(unittest.TestCase):
             for n in (*range(19), 31, 32, 33, 257, 1024):
                 a, b = rng.uniform(-1, 1, (2, n, 5)).astype(dtype)
                 ref = np.einsum("ni,nj,ijk->nk", a, b, table(), dtype=np.longdouble)
-                scalar = ot.pentarnion_mul(a, b, backend="scalar")
-                np.testing.assert_allclose(scalar, ref, rtol=0, atol=64*np.finfo(dtype).eps)
-                for variant in ("auto", *ot.available_backends()):
-                    out = ot.pentarnion_mul(a, b, backend=variant)
-                    self.assertEqual(out.tobytes(), scalar.tobytes(), (n, dtype, variant))
+                default = ot.pentarnion_mul(a, b)
+                self.assertEqual(default.tobytes(), ot.pentarnion_mul(a, b, algorithm="studio-44").tobytes())
+                for method in ("studio-44", "guarded-44"):
+                    scalar = ot.pentarnion_mul(a, b, algorithm=method, backend="scalar")
+                    np.testing.assert_allclose(scalar, ref, rtol=0, atol=64*np.finfo(dtype).eps)
+                    for variant in ("auto", *ot.available_backends()):
+                        out = ot.pentarnion_mul(a, b, algorithm=method, backend=variant)
+                        self.assertEqual(out.tobytes(), scalar.tobytes(), (n, dtype, variant, method))
                 self.assertIn(ot.select_backend(n, dtype), ot.available_backends())
+
+    def test_guarded_extreme_identity(self):
+        for dtype in (np.float32, np.float64):
+            a = np.full((17, 5), np.finfo(dtype).max, dtype=dtype)
+            b = np.zeros_like(a)
+            b[:, 0] = 1
+            for backend in ("auto", *ot.available_backends()):
+                out = ot.pentarnion_mul(a, b, algorithm="guarded-44", backend=backend)
+                np.testing.assert_array_equal(out, a)
 
     def test_layout(self):
         a = np.arange(60.).reshape(2, 6, 5)[:, ::-1, :]
@@ -71,6 +85,8 @@ class TestStudio(unittest.TestCase):
                 ot.pentarnion_mul(x, other)
         with self.assertRaises(ValueError):
             ot.pentarnion_mul(x, x, backend="unknown")
+        with self.assertRaisesRegex(ValueError, "unknown algorithm"):
+            ot.pentarnion_mul(x, x, algorithm="unknown")
         for backend in {"sse2", "avx2", "avx512", "neon"} - set(ot.available_backends()):
             with self.assertRaises(RuntimeError):
                 ot.pentarnion_mul(x, x, backend=backend)

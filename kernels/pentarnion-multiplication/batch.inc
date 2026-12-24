@@ -1,5 +1,8 @@
 /* Instantiate once per precision. The vector type is private to this
  * translation unit. No vector crosses the baseline dispatch boundary. */
+#ifdef OT_DIRECT
+#include "guarded-44/direct.inc"
+#endif
 void OT_FUNCTION(const void *input_a, const void *input_b, void *output, size_t n) {
     const OT_REAL *x = input_a, *y = input_b;
     OT_REAL *z = output;
@@ -8,7 +11,7 @@ void OT_FUNCTION(const void *input_a, const void *input_b, void *output, size_t 
     for (size_t i = 0; i < n; ++i) {
         const V *a = x + 5*i, *b = y + 5*i;
         V *c = z + 5*i;
-        #include "circuit.inc"
+        #include OT_EVALUATE
     }
 #else
     typedef OT_REAL V __attribute__((vector_size(OT_BYTES)));
@@ -20,7 +23,7 @@ void OT_FUNCTION(const void *input_a, const void *input_b, void *output, size_t 
             a[j] = (V){OT_PACK(x + j)};
             b[j] = (V){OT_PACK(y + j)};
         }
-        #include "circuit.inc"
+        #include OT_EVALUATE
         for (size_t k = 0; k < lanes; ++k)
             for (size_t j = 0; j < 5; ++j)
                 z[5*k + j] = c[j][k];
@@ -33,6 +36,8 @@ void OT_FUNCTION(const void *input_a, const void *input_b, void *output, size_t 
 #endif
 }
 #undef OT_REAL
+#undef OT_UINT
+#undef OT_DIRECT
 #undef OT_FUNCTION
 #undef OT_TAIL
 #undef OT_PACK
