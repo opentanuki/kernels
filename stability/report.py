@@ -14,29 +14,33 @@ def distribution(values):
                 p95=float(p95), p99=float(p99), max=max(finite))
 
 
-def summarize(dtype, family, rows):
-    def counts(field, method):
-        return {k: sum(r[field] == k for r in rows) for k in (method, "tie", "direct")}
+def metrics(rows, method):
+    def values(row):
+        return row["direct"] if method is None else row["methods"][method]
 
-    stats = {
+    measures = ("absolute", "relative", "normalized", "scalar",
+                "maximum_coordinate", "max_coordinate_relative")
+    stats = {k: distribution(values(r)[k] for r in rows) for k in measures}
+    stats["spurious_nonzeros"] = sum(values(r)["spurious_nonzeros"] for r in rows)
+    for key in ("normalized", "relative", "max_coordinate_relative"):
+        valid = [r for r in rows if values(r)[key] is not None]
+        stats[key]["worst_index"] = (
+            max(valid, key=lambda r: values(r)[key])["index"] if valid else None
+        )
+    return stats
+
+
+def summarize(dtype, family, rows):
+    methods = rows[0]["methods"]
+    return {
         "dtype": dtype, "family": family, "cases": len(rows),
         "zero_products": sum(r["zero_product"] for r in rows),
-        "closer": counts("closer", "studio44"),
-        "guarded_closer": counts("guarded_closer", "guarded-44"),
         "chi": distribution(r["chi"] for r in rows),
+        "direct": metrics(rows, None),
+        "methods": {m: metrics(rows, m) for m in methods},
+        "closer": {m: {label: sum(r["closer"][m] == label for r in rows)
+                       for label in ("smaller", "equal", "larger")} for m in methods},
     }
-    for method in ("studio44", "guarded-44", "direct"):
-        measures = ("absolute", "relative", "normalized", "scalar",
-                    "maximum_coordinate", "max_coordinate_relative")
-        metrics = {k: distribution(r[method][k] for r in rows) for k in measures}
-        metrics["spurious_nonzeros"] = sum(r[method]["spurious_nonzeros"] for r in rows)
-        for key in ("normalized", "relative", "max_coordinate_relative"):
-            valid = [r for r in rows if r[method][key] is not None]
-            metrics[key]["worst_index"] = (
-                max(valid, key=lambda r: r[method][key])["index"] if valid else None
-            )
-        stats[method] = metrics
-    return stats
 
 
 def fmt(x):
@@ -45,44 +49,41 @@ def fmt(x):
 
 def markdown(doc):
     lines = [
-        "# Studio pentarnion stability at γ = 1", "",
+        f"# Stability of {doc['map']}", "",
         f"**{doc['runner']}** · {doc['machine']} · {doc['platform']} · "
         f"commit `{doc['commit']}`", "",
         f"{doc['cases']:,} cases · seed {doc['seed']} · NumPy {doc['numpy']} · "
         f"checked {', '.join(doc['backends'])}", "",
-        "All tested backends matched the scalar circuit byte for byte. "
-        "Each comparison uses the exact product of the stored inputs. "
-        "The direct formula rounds in the same precision as the circuit.", "",
+        "Every tested backend matched its own scalar implementation byte for byte. "
+        "The reference is the exact product of the stored inputs. "
+        "The direct baseline rounds in the input precision.", "",
         "η divides the error norm by unit roundoff times the two input norms. "
-        "Smaller values mean less error. A dash means the ratio is undefined "
-        "for every case in that group. Percentiles describe only this sample.", "",
+        "Smaller values mean less error. A dash indicates an undefined ratio. "
+        "Percentiles describe only this sample.", "",
     ]
     for dtype, bits in (("float32", 24), ("float64", 53)):
         rows = [r for r in doc["groups"] if r["dtype"] == dtype]
+        if not rows:
+            continue
         lines += [f"## {dtype} · unit roundoff `2^-{bits}`", "",
-                  "The final columns count smaller, equal and larger errors for each algorithm "
-                  "compared with direct multiplication, using exact squared errors.", "",
-                  "| Family | Cases | Median η, studio-44 | Median η, guarded-44 | Median η, direct "
-                  "| studio-44 vs direct | guarded-44 vs direct |",
-                  "|---|---:|---:|---:|---:|---:|---:|"]
+                  "The last column compares each method with direct multiplication using exact squared errors.", "",
+                  "| Family | Method | Cases | Median η | Direct median η | p95 η | p99 η | Max η "
+                  "| Smaller / equal / larger |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
         for row in rows:
-            medians = [fmt(row[m]["normalized"]["median"]) for m in ("studio44", "guarded-44", "direct")]
-            studio, guarded = row["closer"], row["guarded_closer"]
-            lines.append(f"| {row['family']} | {row['cases']} | {' | '.join(medians)} | "
-                         f"{studio['studio44']} / {studio['tie']} / {studio['direct']} | "
-                         f"{guarded['guarded-44']} / {guarded['tie']} / {guarded['direct']} |")
-        lines += ["", "### Tail and cancellation errors", "",
+            baseline = fmt(row["direct"]["normalized"]["median"])
+            for method, data in row["methods"].items():
+                eta, counts = data["normalized"], row["closer"][method]
+                lines.append(f"| {row['family']} | {method} | {row['cases']} | {fmt(eta['median'])} "
+                             f"| {baseline} | {fmt(eta['p95'])} | {fmt(eta['p99'])} | {fmt(eta['max'])} "
+                             f"| {counts['smaller']} / {counts['equal']} / {counts['larger']} |")
+        lines += ["", "### Cancellation errors", "",
                   "Relative errors omit exact zero products. Coordinate ratios omit exact zero "
                   "coordinates. The last column counts those coordinates returned as nonzero.", "",
-                  "| Family | Method | Zero products | p95 η | p99 η | Max η | Max relative "
-                  "| Max coordinate relative | Spurious |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+                  "| Family | Method | Zero products | Max relative | Max coordinate relative "
+                  "| Spurious |", "|---|---|---:|---:|---:|---:|"]
         for row in rows:
-            for key in ("studio44", "guarded-44", "direct"):
-                data = row[key]
-                method = "studio-44" if key == "studio44" else key
-                eta = data["normalized"]
+            for method, data in [*row["methods"].items(), ("Direct baseline", row["direct"])]:
                 lines.append(f"| {row['family']} | {method} | {row['zero_products']} | "
-                             f"{fmt(eta['p95'])} | {fmt(eta['p99'])} | {fmt(eta['max'])} | "
                              f"{fmt(data['relative']['max'])} | {fmt(data['max_coordinate_relative']['max'])} | "
                              f"{data['spurious_nonzeros']} |")
         lines.append("")

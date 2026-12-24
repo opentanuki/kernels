@@ -1,4 +1,4 @@
-/* Direct multiplication with the same accumulation order as stability.studio.direct.
+/* Direct multiplication with the same accumulation order as stability baseline.
  * Accumulate the six antisymmetric differences in the input precision. */
 static inline void OT_DIRECT(const OT_REAL *a, const OT_REAL *b, OT_REAL *c) {
     const OT_REAL ij = a[1]*b[2] - a[2]*b[1];

@@ -49,58 +49,85 @@ static uint64_t checksum(const void *buf, size_t size) {
     return h;
 }
 
-/* Independent direct product. Each row is a pair of imaginary indices
- * followed by the two signed coefficients of their product. */
-static void direct(const long double *a, const long double *b, long double *z) {
-    const int pairs[][4] = {
-        {1,2,3,4}, {1,3,-2,-4}, {1,4,-2,-3},
-        {2,3,1,4}, {2,4,-1,-3}, {3,4,-1,-2}
-    };
-    z[0] = a[0]*b[0];
-    for (int i = 1; i < 5; ++i) {
-        z[0] -= 2*a[i]*b[i];
-        z[i] = a[0]*b[i] + b[0]*a[i];
-    }
-    for (int r = 0; r < 6; ++r) {
-        int i = pairs[r][0], j = pairs[r][1];
-        long double d = a[i]*b[j] - a[j]*b[i];
-        for (int k = 2; k < 4; ++k) {
-            int index = pairs[r][k];
-            z[abs(index)] += index < 0 ? -d : d;
-        }
-    }
-}
-
 static const char *names[] = {"auto", "scalar", "sse2", "avx2", "avx512", "neon"};
 
-static const char *algorithms[] = {"studio-44", "guarded-44"};
+/* The registry supplies all implementations. Each map supplies one
+ * independent long-double reference regardless of its method count. */
+#define OT_MAP(slug, fn) void fn(const long double *, const long double *, long double *);
+#include "maps.inc"
+#undef OT_MAP
+typedef struct {
+    const char *slug;
+    void (*reference)(const long double *, const long double *, long double *);
+} study;
+static const study studies[] = {
+#define OT_MAP(slug, fn) {slug, fn},
+#include "maps.inc"
+#undef OT_MAP
+};
+#define MAP_COUNT (sizeof studies / sizeof *studies)
+
+static void *allocate(size_t count, size_t width, size_t bytes) {
+    if (!width || count > SIZE_MAX / bytes / width) exit(2);
+    void *p = calloc(count * width, bytes);
+    if (!p) exit(2);
+    return p;
+}
 
 #define REAL double
-#define MUL ot_pentarnion_mul_f64
-#define GUARDED ot_pentarnion_mul_guarded44_f64
+#define FIELD f64
 #define BENCH bench64
 #define OBSERVE observe64
 #include "timing.inc"
 #define REAL float
-#define MUL ot_pentarnion_mul_f32
-#define GUARDED ot_pentarnion_mul_guarded44_f32
+#define FIELD f32
 #define BENCH bench32
 #define OBSERVE observe32
 #include "timing.inc"
 
-int main(int argc, char **argv) {
-    if (argc == 2 && !strcmp(argv[1], "--metadata")) {
-        printf("{\"compiler\":\"%s\",\"build_type\":\"%s\","
-               "\"long_double_bits\":%d,\"backends\":[",
-               OT_COMPILER, OT_CONFIG, LDBL_MANT_DIG);
+static void metadata(const study *map) {
+    printf("{\"compiler\":\"%s\",\"build_type\":\"%s\","
+           "\"long_double_bits\":%d,\"map\":\"%s\",\"backends\":[",
+           OT_COMPILER, OT_CONFIG, LDBL_MANT_DIG, map->slug);
+    for (int k = OT_AUTO; k <= OT_NEON; ++k)
+        if (ot_available(k)) printf("%s\"%s\"", k ? "," : "", names[k]);
+    printf("],\"methods\":[");
+    int first = 1;
+    for (size_t i = 0; i < ot_kernel_count(); ++i) {
+        const ot_kernel_info *info = ot_kernel_at(i);
+        if (strcmp(info->map, map->slug)) continue;
+        printf("%s{\"algorithm\":\"%s\",\"id\":\"%s\",\"precisions\":[%s%s%s],\"backends\":[",
+               first ? "" : ",", info->algorithm, info->id, info->f32 ? "\"float32\"" : "",
+               info->f32 && info->f64 ? "," : "", info->f64 ? "\"float64\"" : "");
         for (int k = OT_AUTO; k <= OT_NEON; ++k)
-            if (ot_available(k)) printf("%s\"%s\"", k ? "," : "", names[k]);
-        puts("]}");
+            if (ot_kernel_available(i, k)) printf("%s\"%s\"", k ? "," : "", names[k]);
+        printf("]}");
+        first = 0;
+    }
+    puts("]}");
+}
+
+int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--list-maps")) {
+        for (size_t i = 0; i < MAP_COUNT; ++i) puts(studies[i].slug);
         return 0;
     }
-    if (argc != 4) {
-        fprintf(stderr, "Usage: ot_bench batch blocks milliseconds\n");
+    int meta = argc >= 2 && !strcmp(argv[1], "--metadata");
+    int required = meta ? 2 : 4;
+    const study *map = NULL;
+    if (argc == required && MAP_COUNT == 1) map = studies;
+    if (argc == required + 1) {
+        for (size_t i = 0; i < MAP_COUNT; ++i)
+            if (!strcmp(studies[i].slug, argv[required])) map = &studies[i];
+    }
+    if (!map) {
+        fprintf(stderr, "Usage: ot_bench batch blocks milliseconds [map] or --metadata [map]. "
+                        "Choose a map from --list-maps.\n");
         return 2;
+    }
+    if (meta) {
+        metadata(map);
+        return 0;
     }
     long n = strtol(argv[1], NULL, 10), blocks = strtol(argv[2], NULL, 10);
     double ms = strtod(argv[3], NULL);
@@ -108,7 +135,7 @@ int main(int argc, char **argv) {
         !(ms >= 0.1 && ms <= 60000)) return 2;
     puts("algorithm,dtype,backend,selected,block,position,stack_offset,passes,products,"
          "elapsed_ns,mean_abs_error,max_abs_error,checksum");
-    bench32((size_t)n, (int)blocks, ms/1000);
-    bench64((size_t)n, (int)blocks, ms/1000);
+    bench32(map, (size_t)n, (int)blocks, ms/1000);
+    bench64(map, (size_t)n, (int)blocks, ms/1000);
     return 0;
 }

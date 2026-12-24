@@ -1,4 +1,4 @@
-#include "internal.h"
+#include "opentanuki/kernel.h"
 #include <stdint.h>
 
 int ot_abi_version(void) { return OT_ABI_VERSION; }
@@ -20,57 +20,63 @@ int ot_available(int backend) {
     }
 }
 
-int ot_select(size_t count, size_t itemsize) {
+typedef void (*ot_batch)(const void *, const void *, void *, size_t);
+typedef struct {
+    ot_kernel_info info;
+    ot_batch functions[OT_NEON + 1][2];
+} entry;
+
+static int execute(size_t index, const void *a, const void *b, void *out,
+                   size_t count, size_t itemsize, int backend);
+#include "registry.inc"
+
+size_t ot_kernel_count(void) { return sizeof registry / sizeof *registry; }
+
+const ot_kernel_info *ot_kernel_at(size_t index) {
+    return index < ot_kernel_count() ? &registry[index].info : NULL;
+}
+
+int ot_kernel_available(size_t index, int backend) {
+    if (index >= ot_kernel_count() || !ot_available(backend)) return 0;
+    return backend == OT_AUTO || registry[index].functions[backend][0] ||
+           registry[index].functions[backend][1];
+}
+
+/* Global queries preserve the original CPU-only selection API. */
+static int select_backend(size_t index, size_t count, size_t itemsize) {
+    static const int order[] = {OT_AVX512, OT_AVX2, OT_SSE2, OT_NEON};
+    static const int width[] = {64, 32, 16, 16};
     if (itemsize != 4 && itemsize != 8) return -1;
-    if (count >= 64 / itemsize && ot_available(OT_AVX512)) return OT_AVX512;
-    if (count >= 32 / itemsize && ot_available(OT_AVX2)) return OT_AVX2;
-    if (count >= 16 / itemsize && ot_available(OT_SSE2)) return OT_SSE2;
-    if (count >= 16 / itemsize && ot_available(OT_NEON)) return OT_NEON;
+    for (size_t i = 0; i < sizeof order / sizeof *order; ++i) {
+        if (count < width[i] / itemsize) continue;
+        if (index == SIZE_MAX ? ot_available(order[i]) : ot_kernel_available(index, order[i]))
+            return order[i];
+    }
     return OT_SCALAR;
 }
 
-/* Each entry holds the original and guarded kernels for one backend. */
-#define OT_PAIR(name) {{ot_##name##_f32, ot_##name##_f64}, \
-                       {ot_guarded_##name##_f32, ot_guarded_##name##_f64}}
-static const ot_batch functions[OT_NEON+1][2][2] = {
-    [OT_SCALAR] = OT_PAIR(scalar),
-#ifdef OT_X86
-    [OT_SSE2] = OT_PAIR(sse2),
-    [OT_AVX2] = OT_PAIR(avx2),
-    [OT_AVX512] = OT_PAIR(avx512),
-#endif
-#ifdef OT_ARM64
-    [OT_NEON] = OT_PAIR(neon),
-#endif
-};
+int ot_select(size_t count, size_t itemsize) {
+    return select_backend(SIZE_MAX, count, itemsize);
+}
 
-static int execute(const void *a, const void *b, void *out, size_t n,
-                   size_t itemsize, int backend, int guarded) {
+int ot_kernel_select(size_t index, size_t count, size_t itemsize) {
+    const ot_kernel_info *info = ot_kernel_at(index);
+    if (!info || (itemsize == 4 && !info->f32) || (itemsize == 8 && !info->f64))
+        return -1;
+    return select_backend(index, count, itemsize);
+}
+
+static int execute(size_t index, const void *a, const void *b, void *out,
+                   size_t count, size_t itemsize, int backend) {
+    const ot_kernel_info *info = &registry[index].info;
+    size_t rows = SIZE_MAX / itemsize;
     if (backend < OT_AUTO || backend > OT_NEON ||
-        n > SIZE_MAX / (5 * itemsize) || (n && (!a || !b || !out)))
+        count > rows / info->left || count > rows / info->right ||
+        count > rows / info->output || (count && (!a || !b || !out)))
         return OT_INVALID;
-    if (backend == OT_AUTO) backend = ot_select(n, itemsize);
-    if (!ot_available(backend)) return OT_UNAVAILABLE;
-    if (n) functions[backend][guarded][itemsize == 8](a, b, out, n);
+    if (backend == OT_AUTO) backend = select_backend(index, count, itemsize);
+    ot_batch fn = registry[index].functions[backend][itemsize == 8];
+    if (!fn || !ot_available(backend)) return OT_UNAVAILABLE;
+    if (count) fn(a, b, out, count);
     return OT_OK;
-}
-
-int ot_pentarnion_mul_f32(const float *a, const float *b, float *out,
-                          size_t n, int backend) {
-    return execute(a, b, out, n, sizeof(float), backend, 0);
-}
-
-int ot_pentarnion_mul_f64(const double *a, const double *b, double *out,
-                          size_t n, int backend) {
-    return execute(a, b, out, n, sizeof(double), backend, 0);
-}
-
-int ot_pentarnion_mul_guarded44_f32(const float *a, const float *b, float *out,
-                                    size_t n, int backend) {
-    return execute(a, b, out, n, sizeof(float), backend, 1);
-}
-
-int ot_pentarnion_mul_guarded44_f64(const double *a, const double *b, double *out,
-                                    size_t n, int backend) {
-    return execute(a, b, out, n, sizeof(double), backend, 1);
 }

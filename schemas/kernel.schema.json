@@ -10,6 +10,7 @@
   ],
   "properties": {
     "id": {"type": "string", "pattern": "^K[0-9]{6}$", "description": "Permanent identifier of the kernel."},
+    "default": {"type": "boolean", "default": false, "description": "Select this method when a caller omits the algorithm. At most one method per map may be the default."},
     "name": {"type": "string", "minLength": 1, "description": "Name of the operation and the method used to compute it."},
     "placeholder_references": {"type": "boolean", "default": false, "description": "True while the catalogue identifiers are examples awaiting assignment."},
     "map": {"type": "string", "pattern": "^M[0-9]{6,}$", "description": "Map computed by the kernel."},
@@ -19,10 +20,10 @@
     "abi_version": {"const": 1, "description": "Version of the calling convention defined in kernel.h."},
     "parameters": {"type": "object", "description": "Parameter values fixed when the kernel is compiled."},
     "basis": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true, "description": "Basis elements in coefficient order when the inputs and output share one basis."},
-    "input_dimensions": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}, "description": "Number of coefficients in each input, in argument order."},
-    "output_dimension": {"type": "integer", "minimum": 1, "description": "Number of coefficients returned for one evaluation."},
+    "input_dimensions": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1, "maximum": 2147483647}, "description": "Number of coefficients in each input, in argument order."},
+    "output_dimension": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "Number of coefficients returned for one evaluation."},
     "layout": {"const": "row-major", "description": "The coefficients of one element occupy consecutive positions."},
-    "batched": {"type": "boolean", "description": "Whether a call can evaluate several independent rows."},
+    "batched": {"const": true, "description": "Version 1 accepts a batch of independent pairs of rows."},
     "symbols": {
       "type": "object", "minProperties": 1,
       "propertyNames": {"enum": ["float32", "float64"]},

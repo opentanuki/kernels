@@ -14,13 +14,17 @@ From the repository root, with Python 3.10 or later and a C compiler installed,
 run the following commands in a virtual environment.
 
 ```sh
-python -m pip install .
+python -m pip install . PyYAML "jsonschema>=4.18"
 python -m unittest discover -s tests -v
 ```
 
 ```python
 import numpy as np
 import opentanuki_kernels as ot
+
+print(ot.available_maps())
+print(ot.available_algorithms("pentarnion-multiplication"))
+print(ot.kernels())
 
 j = np.array([0, 0, 1, 0, 0], dtype=np.float64)
 l = np.array([0, 0, 0, 0, 1], dtype=np.float64)
@@ -32,7 +36,7 @@ a, b = rng.normal(size=(2, 4096, 5))
 print(ot.available_backends())
 print(ot.select_backend(len(a), a.dtype))
 products = ot.pentarnion_mul(a, b)
-guarded = ot.pentarnion_mul(a, b, algorithm="guarded-44")
+guarded = ot.apply("pentarnion-multiplication", a, b, algorithm="guarded-44")
 reference = ot.pentarnion_mul(a, b, backend="scalar")
 assert products.tobytes() == reference.tobytes()
 ```
@@ -42,19 +46,35 @@ coefficients. The last axis follows the basis `(1, I, J, K, L)`.
 Automatic selection uses the widest available vector that fits the batch.
 Use the benchmark to identify the fastest variant on a particular machine.
 
+## Register another method
+
+Add a directory at `kernels/<map>/<method>/` with a `kernel.yml` and its C
+sources. The directory names identify the map and method in Python and
+the reports. The manifest supplies the kernel ID, dimensions, public C
+symbols and supported backends. See the [registration guide](SPECIFICATION.md#registration)
+for the source convention and the references needed for a new map.
+
+Rebuild the library or reinstall the wheel to use the new method. CMake
+generates the registry under the build directory. Python and both benchmark
+tools read that registry. The installed wheel only needs NumPy at runtime.
+
 ## Build the C library and benchmark
 
-The native build requires CMake 3.18 or later and a C17 compiler.
+The native build requires CMake 3.18 or later, Python 3.10 or later and a C17 compiler.
 The benchmark report uses only the Python standard library.
 
 ```sh
+python -m pip install PyYAML "jsonschema>=4.18"
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOT_BENCHMARKS=ON
 cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
-python benchmarks/run.py --batch 1 16 257 4096 --json build/results.json
+build/ot_bench --list-maps
+python benchmarks/run.py --map pentarnion-multiplication --batch 1 16 257 4096 --json build/results.json
 ```
 
-With Visual Studio, pass `--exe build/Release/ot_bench.exe` to the last command.
+With Visual Studio, use `build/Release/ot_bench.exe` and pass its path
+with `--exe` to the last command. Both benchmark tools accept `--map`.
+It is optional when only one map is installed.
 For a scalar-only C build, add `-DOT_SIMD=OFF` when configuring CMake.
 See [the specification](SPECIFICATION.md) for the C interface, numerical
 assumptions and timing protocol.
@@ -74,8 +94,8 @@ short Linux timing check.
 | Windows, x86-64 | Scalar and automatic selection with MSVC |
 
 Read the Markdown tables in the run summary or download a
-`pentarnion-<platform>-<architecture>` artifact. Each contains the report
-and a JSON file with the raw observations for both algorithms. Each speedup
+`kernels-<platform>-<architecture>` artifact. Each contains a Markdown report
+and JSON observations for each compiled map. Each speedup
 compares a backend to its own algorithm’s scalar time. To compare algorithms,
 use the times for the same batch, precision and backend. Compare digests across
 machines to check agreement. Hosted runners can share hardware, so use a
@@ -84,12 +104,12 @@ dedicated machine to confirm small speed differences.
 To reproduce the full protocol locally after the native build, run
 
 ```sh
-python benchmarks/run.py --full --json build/pentarnion.json --markdown build/pentarnion.md
+python benchmarks/run.py --map pentarnion-multiplication --full --json build/pentarnion.json --markdown build/pentarnion.md
 ```
 
 ## Measure floating-point error
 
-Run `python -m stability` from the repository root after installing the
+Run `python -m stability --map pentarnion-multiplication` from the repository root after installing the
 kernels. The [stability study](stability/README.md) compares both kernels
 and direct multiplication with exact rational products in 13,366 cases.
 The manual workflow adds a separate stability artifact with JSON and

@@ -15,12 +15,69 @@ follows the [kernel schema](schemas/kernel.schema.json).
 | `algorithm` | The procedure used to compute that operation. |
 | `circuit` | The sequence of arithmetic operations evaluated by each variant. |
 | `implementation` | The software record to which benchmark results belong. |
+| `default` | Select this method when a caller omits the algorithm. |
 | `symbols` | The C entry point for each supported coefficient type. |
 | `variants` | The source file and processor requirements of each implementation. |
 
 While `placeholder_references` is true, the four catalogue links are
 provisional. Replace them with assigned identifiers before indexing the
 kernel in the catalogue.
+
+## Registration
+
+CMake discovers every `kernels/<map>/<method>/kernel.yml`. Directory names
+use lowercase letters, digits and single hyphens between words. They provide
+the public slugs. The `map` and `algorithm` fields in the YAML remain catalogue
+identifiers. The kernel ID and public C symbols must be globally unique.
+
+1. Start from the [Studio manifest](kernels/pentarnion-multiplication/studio-44/kernel.yml).
+   Assign a new ID and new symbols. Mark provisional links with
+   `placeholder_references: true`. Match the other methods' map ID, operand
+   dimensions, output dimension, basis and parameters. A different
+   specialization needs a separate map directory.
+2. List the supported precisions under `symbols`. Give each backend
+   its own source file beside the manifest. Every backend must implement
+   all listed precisions. Every method needs a scalar variant.
+3. Each source includes `internal.h` and defines `OT_IMPL(f32)` for float32
+   or `OT_IMPL(f64)` for float64, or both. CMake supplies a unique name for
+   each kernel ID, backend and precision. For example, a float64 source
+   implementing multiplication of real scalars could use the following code.
+
+   ```c
+   #include "internal.h"
+
+   void OT_IMPL(f64)(const void *left, const void *right, void *output, size_t n) {
+       const double *a = left, *b = right;
+       double *out = output;
+       for (size_t i = 0; i < n; ++i) out[i] = a[i] * b[i];
+   }
+   ```
+
+   A vector implementation can call `OT_SCALAR_IMPL(f64)` on remaining rows.
+4. Run `python tools/validate.py` and rebuild. The same validator runs at
+   configure time. The generator writes only to the build directory.
+   CMake tracks additions, removals and edits to manifests.
+
+For a new map, supply its independent benchmark references once. The
+[timing reference](benchmarks/maps/pentarnion-multiplication.c) goes in
+`benchmarks/maps/<map>.c`. Define `ot_reference_<map>` with hyphens
+replaced by underscores. It receives two input rows and writes one output
+row, all in `long double`. The [stability module](stability/maps/pentarnion_multiplication.py)
+goes in `stability/maps/<map>.py`, again with underscores. Its
+`corpus(dtype, samples, seed)` yields triples of family name and two input
+batches. Its `direct(a, b)` evaluates a whole batch in the input precision.
+Its `exact(a, b)` returns the rational coordinates for one input pair.
+Every method of that map shares those references.
+
+### Python lookup
+
+`kernels()` returns all descriptors in ID order. Pass a map slug to restrict
+the result. `apply(map, a, b, algorithm=..., backend=...)` accepts arrays
+with equal batch dimensions, trailing dimensions given by the manifest and
+the same supported native dtype. A single method is selected automatically.
+For several methods, at most one may have `default: true`. If none does, the
+caller supplies an algorithm. `available_backends` and `select_backend`
+accept the same optional `map` and `algorithm` keywords.
 
 ## C interface
 
@@ -35,7 +92,16 @@ Check `ot_abi_version()` when loading the library.
 | `ot_pentarnion_mul_guarded44_f32(a, b, out, count, backend)` | 32-bit float |
 | `ot_pentarnion_mul_guarded44_f64(a, b, out, count, backend)` | 64-bit double |
 
-Each buffer holds `count` consecutive rows of five naturally aligned
+The header includes `opentanuki/registered.h`. CMake generates and installs
+both the declarations and their library. `ot_kernel_count()` gives the number
+of entries. `ot_kernel_at(index)` returns a read-only descriptor or a null
+pointer outside the registry. Use IDs for persistent references. Indices
+can change between builds. Each descriptor gives the input and output
+widths, algorithm, map, default flag and typed function pointers.
+`ot_kernel_available` and `ot_kernel_select` account for the method's
+compiled variants as well as CPU support.
+
+For pentarnions each buffer holds `count` consecutive rows of five naturally aligned
 coefficients in the order `(1, I, J, K, L)`. Row i of the output equals
 row i of a multiplied on the right by row i of b. The input buffers may
 overlap. The caller supplies separate writable output storage. No workspace
@@ -120,7 +186,7 @@ by variant time in the same block. The 95% Student t intervals use the
 block times for the mean and the paired log ratios for the speedup, with
 the latter endpoints converted back by exponentiation.
 
-The timing report (`opentanuki-pentarnion-2`) identifies each row by
+The timing report (`opentanuki-timing-3`) identifies each row by
 algorithm, kernel ID, precision, batch size and requested backend. The
 scalar row count describes dispatch and tails. A guarded lane can also
 recompute a product directly within a vector. The timer includes that cost.
@@ -142,7 +208,10 @@ the scalar circuit. The manual workflow uploads the results per platform.
 
 ## Distribution
 
-A wheel contains the native shared library, its metadata and a NumPy
+A wheel stores the manifests in
+`opentanuki_kernels/kernels/<map>/<method>/kernel.yml`. This replaces
+the two method-specific paths in the original prototype.
+It contains the native shared library and a NumPy
 wrapper using Python's `ctypes` interface. Each platform wheel includes all
 variants compiled for that target. Installation requires neither the
 catalogue nor a separate kernel download. The workflow tests the installed

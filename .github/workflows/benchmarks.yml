@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   benchmark:
-    name: studio-44 and guarded-44 on ${{ matrix.target }}
+    name: Registered kernels on ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
@@ -22,7 +22,7 @@ jobs:
           - {target: windows-x86_64, runner: windows-latest}
     env:
       OT_RUNNER: ${{ matrix.runner }}
-      REPORT: pentarnion-${{ matrix.target }}
+      REPORT: kernels-${{ matrix.target }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -33,38 +33,42 @@ jobs:
       - name: Build the native driver and test the kernels
         shell: bash
         run: |
+          python -m pip install PyYAML jsonschema
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOT_BENCHMARKS=ON -DBUILD_TESTING=ON
           cmake --build build --config Release --parallel
           ctest --test-dir build -C Release --output-on-failure
           python -m unittest discover -s tests -p test_benchmarks.py -v
-      - name: Time both algorithms on every available backend
+      - name: Time every registered method on its supported backends
         shell: bash
         run: |
+          set -euo pipefail
           exe=build/ot_bench
           if [[ "$RUNNER_OS" == Windows ]]; then exe=build/Release/ot_bench.exe; fi
-          python benchmarks/run.py --exe "$exe" --full --blocks 24 --ms 20 \
-            --json "$REPORT.json" --markdown "$REPORT.md"
-          test -s "$REPORT.json" && test -s "$REPORT.md" || exit 1
-          cat "$REPORT.md" >> "$GITHUB_STEP_SUMMARY"
+          "$exe" --list-maps | tr -d '\r' > build/maps.txt
+          test -s build/maps.txt
+          mkdir timings
+          while read -r map; do
+            python benchmarks/run.py --exe "$exe" --map "$map" --full --blocks 24 --ms 20 \
+              --json "timings/$map.json" --markdown "timings/$map.md"
+            cat "timings/$map.md" >> "$GITHUB_STEP_SUMMARY"
+          done < build/maps.txt
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ env.REPORT }}
-          path: |
-            ${{ env.REPORT }}.json
-            ${{ env.REPORT }}.md
+          path: timings/
           if-no-files-found: error
-      - name: Compare both algorithms and direct multiplication with exact products
+      - name: Compare every method with the exact product for its map
         shell: bash
         run: |
+          set -euo pipefail
           python -m pip install .
           python -m unittest discover -s tests -p test_stability.py -v
-          python -m stability --output "$REPORT-stability.json"
-          cat "$REPORT-stability.md" >> "$GITHUB_STEP_SUMMARY"
+          while read -r map; do
+            python -m stability --map "$map" --output "accuracy/$map.json"
+            cat "accuracy/$map.md" >> "$GITHUB_STEP_SUMMARY"
+          done < build/maps.txt
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ env.REPORT }}-stability
-          path: |
-            ${{ env.REPORT }}-stability.json
-            ${{ env.REPORT }}-stability.md
-            ${{ env.REPORT }}-stability.cases.jsonl.gz
+          path: accuracy/
           if-no-files-found: error

@@ -30,19 +30,26 @@ OT_API int ot_available(int backend);
  * Returns -1 for an invalid element size. */
 OT_API int ot_select(size_t count, size_t itemsize);
 
-/* Each buffer contains count rows in the basis (1,I,J,K,L). The input
- * buffers may coincide. Output storage must be disjoint from both inputs.
- * No buffers are read or written when count is zero. */
-OT_API int ot_pentarnion_mul_f32(const float *a, const float *b, float *out,
-                                size_t count, int backend);
-OT_API int ot_pentarnion_mul_f64(const double *a, const double *b, double *out,
-                                size_t count, int backend);
+/* Read-only descriptors in kernel ID order. Indices are local to this build.
+ * A null function pointer means the precision is unsupported. */
+typedef int (*ot_f32)(const float *, const float *, float *, size_t, int);
+typedef int (*ot_f64)(const double *, const double *, double *, size_t, int);
+typedef struct {
+    const char *id, *map, *algorithm;
+    size_t left, right, output;
+    int is_default;
+    ot_f32 f32;
+    ot_f64 f64;
+} ot_kernel_info;
 
-/* Same layout and status codes. Guarded rows use direct multiplication. */
-OT_API int ot_pentarnion_mul_guarded44_f32(const float *a, const float *b, float *out,
-                                          size_t count, int backend);
-OT_API int ot_pentarnion_mul_guarded44_f64(const double *a, const double *b, double *out,
-                                          size_t count, int backend);
+OT_API size_t ot_kernel_count(void);
+OT_API const ot_kernel_info *ot_kernel_at(size_t index);
+OT_API int ot_kernel_available(size_t index, int backend);
+OT_API int ot_kernel_select(size_t index, size_t count, size_t itemsize);
+
+/* Each declared function takes two row buffers, a disjoint output, a row
+ * count and a backend. Buffers may be null when the count is zero. */
+#include "opentanuki/registered.h"
 
 #ifdef __cplusplus
 }

@@ -13,14 +13,14 @@ From the repository root, install the current kernels and run
 
 ```sh
 python -m pip install .
-python -m stability --output build/stability.json
+python -m stability --map pentarnion-multiplication --output build/stability.json
 ```
 
 The default seed is 44. For a shorter run, add `--samples 32`. To generate
 another corpus, add `--seed 45`. The
 [manual benchmark workflow](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
 also runs this study after timing. Each platform uploads its own
-`pentarnion-<platform>-<architecture>-stability` artifact.
+`kernels-<platform>-<architecture>-stability` artifact with files named by map.
 
 | File | Contents |
 |---|---|
@@ -45,10 +45,14 @@ benchmark. It is a NumPy comparison method for accuracy. Both algorithms run in 
 every available backend and with automatic selection. A disagreement
 with the scalar circuit stops the run. The tables report each algorithm once.
 
-In `opentanuki-stability-2`, the original circuit retains its `studio44`
-key and `closer` comparison with direct multiplication. The guarded kernel
-uses `guarded-44` and `guarded_closer`. Both comparisons use the same exact
-reference. Each method has its own worst-case indices.
+In `opentanuki-stability-3`, each summary group and raw case has a
+`methods` object keyed by algorithm slug. The old top-level `studio44`
+and `guarded-44` metrics are now `methods["studio-44"]` and
+`methods["guarded-44"]`. The independent `direct` baseline stays separate,
+so a compiled method named `direct` can also participate.
+`closer[algorithm]` replaces the two method-specific comparison fields.
+It records `smaller`, `equal` or `larger` for one case and their counts
+for a group. Only methods supporting the group's precision are included.
 
 ## Measures
 
@@ -111,9 +115,9 @@ path = Path("build/stability.json")
 doc = json.loads(path.read_text(encoding="utf-8"))
 key = ("float64", "near-zero-divisor")
 group = next(g for g in doc["groups"] if (g["dtype"], g["family"]) == key)
-index = group["studio44"]["relative"]["worst_index"]
+index = group["methods"]["studio-44"]["relative"]["worst_index"]
 with gzip.open(path.parent / doc["raw_file"], "rt", encoding="utf-8") as f:
     case = next(r for r in map(json.loads, f)
                 if (r["dtype"], r["family"]) == key and r["index"] == index)
-print(case["a"], case["b"], case["studio44"]["relative"])
+print(case["a"], case["b"], case["methods"]["studio-44"]["relative"])
 ```

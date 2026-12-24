@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=../../../schemas/kernel.schema.json
 id: K000001
+default: true
 name: Studio pentarnion multiplication in 44 operations
 # Provisional database references. Replace all four together before publication.
 placeholder_references: true

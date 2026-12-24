@@ -18,12 +18,18 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m pip install jsonschema PyYAML
+      - run: python -m pip install jsonschema PyYAML numpy
       - run: python tools/validate.py
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOT_BENCHMARKS=ON
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
-      - run: python benchmarks/run.py --batch 1 17 256 --blocks 2 --ms 1 --json smoke.json
+      - run: python -m unittest discover -s tests -p test_registry.py -v
+      - run: python -m unittest discover -s tests -p test_benchmarks.py -v
+      - run: |
+          build/ot_bench --list-maps > build/maps.txt
+          while read -r map; do
+            python benchmarks/run.py --map "$map" --batch 1 17 256 --blocks 2 --ms 1 --json "build/$map.json"
+          done < build/maps.txt
       - run: cmake -S . -B build-scalar -DCMAKE_BUILD_TYPE=Release -DOT_SIMD=OFF
       - run: cmake --build build-scalar --parallel
       - run: ctest --test-dir build-scalar --output-on-failure

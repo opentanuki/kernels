@@ -25,8 +25,12 @@ def table():
 
 class TestStudio(unittest.TestCase):
     def test_wheel(self):
-        self.assertTrue(files(ot).joinpath("kernel.yml").is_file())
-        self.assertTrue(files(ot).joinpath("guarded-44", "kernel.yml").is_file())
+        for kernel in ot.kernels():
+            manifest = files(ot).joinpath("kernels", kernel.map, kernel.algorithm, "kernel.yml")
+            self.assertTrue(manifest.is_file())
+            self.assertIn(kernel.id, manifest.read_text(encoding="utf-8"))
+        self.assertIn("pentarnion-multiplication", ot.available_maps())
+        self.assertTrue({"studio-44", "guarded-44"} <= set(ot.available_algorithms("pentarnion-multiplication")))
         self.assertIn("scalar", ot.available_backends())
         if platform.machine().lower() in ("arm64", "aarch64") and platform.system() != "Windows":
             self.assertIn("neon", ot.available_backends())

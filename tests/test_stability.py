@@ -14,7 +14,8 @@ import opentanuki_kernels as ot
 from stability.__main__ import run
 from stability.inputs import corpus
 from stability.report import markdown
-from stability.studio import direct, evaluate, exact, rational
+from stability.maps.pentarnion_multiplication import direct, exact
+from stability.metrics import evaluate, rational
 from test_python import table
 
 
@@ -39,24 +40,24 @@ class StabilityTests(unittest.TestCase):
             one = np.eye(5, dtype=dtype)[0]
             rounded = one.copy()
             rounded[0] = np.nextafter(dtype(1), dtype(2))
-            row = evaluate(one, one, rounded, one)
-            self.assertEqual(row["studio44"]["normalized"], 2.0)
-            self.assertEqual(row["studio44"]["relative"], np.finfo(dtype).eps)
-            self.assertEqual(row["closer"], "direct")
-            self.assertEqual(evaluate(one, one, rounded, rounded)["closer"], "tie")
-            self.assertEqual(row, evaluate(one, one, rounded, one, digits=170))
+            row = evaluate(one, one, {"test": rounded}, one, exact)
+            self.assertEqual(row["methods"]["test"]["normalized"], 2.0)
+            self.assertEqual(row["methods"]["test"]["relative"], np.finfo(dtype).eps)
+            self.assertEqual(row["closer"]["test"], "larger")
+            self.assertEqual(evaluate(one, one, {"test": rounded}, rounded, exact)["closer"]["test"], "equal")
+            self.assertEqual(row, evaluate(one, one, {"test": rounded}, one, exact, digits=170))
 
     def test_undefined_ratios_and_spurious_coefficients(self):
         one, i, _, k, l = np.eye(5)
         zero = np.zeros(5)
-        row = evaluate(k-l, one+i, i, zero)
+        row = evaluate(k-l, one+i, {"test": i}, zero, exact)
         self.assertTrue(row["zero_product"])
         self.assertIsNone(row["chi"])
-        self.assertIsNone(row["studio44"]["relative"])
-        self.assertIsNone(row["studio44"]["max_coordinate_relative"])
-        self.assertEqual(row["studio44"]["spurious_nonzeros"], 1)
+        self.assertIsNone(row["methods"]["test"]["relative"])
+        self.assertIsNone(row["methods"]["test"]["max_coordinate_relative"])
+        self.assertEqual(row["methods"]["test"]["spurious_nonzeros"], 1)
         self.assertEqual(row["direct"]["normalized"], 0)
-        self.assertIsNone(evaluate(one, zero, zero, zero)["direct"]["normalized"])
+        self.assertIsNone(evaluate(one, zero, {"test": zero}, zero, exact)["direct"]["normalized"])
 
     def test_stress_cases(self):
         for dtype in (np.float32, np.float64):
@@ -102,8 +103,8 @@ class StabilityTests(unittest.TestCase):
     def test_archive_and_summary(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "check.json"
-            first = run(output, 3, 44)
-            self.assertEqual(first["digest"], run(output, 3, 44)["digest"])
+            first = run(output, 3, 44, "pentarnion-multiplication")
+            self.assertEqual(first["digest"], run(output, 3, 44, "pentarnion-multiplication")["digest"])
             self.assertEqual(output.with_suffix(".md").read_text(encoding="utf8"), markdown(first))
             self.assertEqual(json.loads(output.read_text())["cases"], first["cases"])
             self.assertEqual(sum(g["cases"] for g in first["groups"]), first["cases"])
@@ -112,19 +113,19 @@ class StabilityTests(unittest.TestCase):
             self.assertEqual(len(rows), first["cases"])
             self.assertEqual(first["kernels"]["guarded-44"], "K000002")
             for g in first["groups"]:
-                self.assertEqual(sum(g["guarded_closer"].values()), g["cases"])
-                self.assertIn("guarded-44", g)
+                self.assertEqual(sum(g["closer"]["guarded-44"].values()), g["cases"])
+                self.assertIn("guarded-44", g["methods"])
             for row in rows:
-                self.assertIn("guarded-44", row)
-                self.assertIn(row["guarded_closer"], ("guarded-44", "direct", "tie"))
+                self.assertIn("guarded-44", row["methods"])
+                self.assertIn(row["closer"]["guarded-44"], ("smaller", "larger", "equal"))
                 self.assertEqual(tuple(map(Fraction, row["reference"])),
                                  exact(rational(row["a"]), rational(row["b"])))
 
     def test_backend_mismatch_stops_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "failure.json"
-            with patch("stability.__main__.ot.pentarnion_mul",
+            with patch("stability.__main__.ot.apply",
                        side_effect=[np.zeros((25, 5)), np.ones((25, 5))]):
                 with self.assertRaisesRegex(ArithmeticError, "differs from scalar"):
-                    run(output, 1, 44)
+                    run(output, 1, 44, "pentarnion-multiplication")
             self.assertFalse(output.exists())

@@ -48,6 +48,21 @@ static int check_kernel(
 }
 
 int main(void) {
+    CHECK(ot_kernel_count() >= 2);
+    CHECK(!ot_kernel_at(ot_kernel_count()));
+    CHECK(!ot_kernel_available(SIZE_MAX, OT_SCALAR));
+    CHECK(ot_kernel_select(SIZE_MAX, 1, 4) == -1);
+    for (size_t i = 0; i < ot_kernel_count(); ++i) {
+        const ot_kernel_info *info = ot_kernel_at(i);
+        CHECK(info && info->id && info->algorithm && info->map);
+        CHECK(info->left && info->right && info->output);
+        CHECK(info->f32 || info->f64);
+        CHECK(ot_kernel_available(i, OT_AUTO) && ot_kernel_available(i, OT_SCALAR));
+        CHECK(!ot_kernel_available(i, -1));
+        CHECK(ot_kernel_select(i, 128, 3) == -1);
+        CHECK(ot_kernel_select(i, 1, 4) == (info->f32 ? OT_SCALAR : -1));
+        CHECK(ot_kernel_select(i, 1, 8) == (info->f64 ? OT_SCALAR : -1));
+    }
     CHECK(check_kernel(ot_pentarnion_mul_f32, ot_pentarnion_mul_f64) == 0);
     CHECK(check_kernel(ot_pentarnion_mul_guarded44_f32, ot_pentarnion_mul_guarded44_f64) == 0);
     return 0;

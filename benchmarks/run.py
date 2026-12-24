@@ -1,4 +1,4 @@
-"""Run the native Studio benchmark and write paired timings and accuracy reports."""
+"""Run the native kernel benchmark and write paired timings and accuracy reports."""
 import argparse
 import csv
 from datetime import datetime, timezone
@@ -23,7 +23,6 @@ T95 = (
     2.073873, 2.068658, 2.063899, 2.059539, 2.055529, 2.051831, 2.048407,
     2.045230, 2.042272,
 )
-KERNELS = {"studio-44": "K000001", "guarded-44": "K000002"}
 FULL_BATCHES = [1, 2, 4, 8, 16, 17, 256, 257, 4096, 65536]
 WIDTHS = {"scalar": 0, "sse2": 128, "neon": 128, "avx2": 256, "avx512": 512}
 
@@ -91,8 +90,8 @@ def summarize(record, scalar):
     )
 
 
-def benchmark(exe, batch, blocks, ms, backends):
-    output = subprocess.check_output([str(exe), str(batch), str(blocks), str(ms)], text=True)
+def benchmark(exe, batch, blocks, ms, info):
+    output = subprocess.check_output([str(exe), str(batch), str(blocks), str(ms), info["map"]], text=True)
     data = {}
     for row in csv.DictReader(io.StringIO(output)):
         algorithm = row["algorithm"]
@@ -100,7 +99,7 @@ def benchmark(exe, batch, blocks, ms, backends):
         selected = row["selected"]
         lanes = max(1, WIDTHS[selected] // int(dtype[5:]))
         record = data.setdefault((dtype, backend, algorithm), {
-            "algorithm": algorithm, "kernel": KERNELS[algorithm],
+            "algorithm": algorithm, "kernel": info["kernels"][algorithm],
             "batch": batch, "dtype": dtype, "backend": backend,
             "selected": selected, "lanes": lanes,
             "scalar_rows_per_call": batch if lanes == 1 else batch % lanes,
@@ -117,8 +116,8 @@ def benchmark(exe, batch, blocks, ms, backends):
         sample["ns_per_product"] = sample["elapsed_ns"] / sample["products"]
         record["samples"].append(sample)
 
-    expected = {(dtype, b, algorithm) for dtype in ("float32", "float64")
-                for b in backends for algorithm in KERNELS}
+    expected = {(dtype, b, method["algorithm"]) for method in info["methods"]
+                for dtype in method["precisions"] for b in method["backends"]}
     if set(data) != expected or any(len(r["samples"]) != blocks for r in data.values()):
         raise ValueError("Incomplete paired samples")
     for (dtype, backend, algorithm), record in sorted(data.items()):
@@ -140,7 +139,7 @@ def digest(rows):
 def markdown(doc):
     rows = doc["results"]
     lines = [
-        "# Studio pentarnion multiplication at γ = 1", "",
+        f"# Kernel timings for {doc['map']}", "",
         f"**{doc['runner']}** · {doc['processor']} · {doc['machine']} · {doc['platform']}", "",
         f"Commit `{doc['commit']}` · {doc['generated_at']} · "
         f"{doc['compiler']} {doc['build_type']} · pinned CPU "
@@ -150,10 +149,10 @@ def markdown(doc):
         "Speedup is the geometric mean of each algorithm’s scalar time divided by its variant time in the same block. "
         "Values above 1 favor the variant. An interval containing 1 leaves the winner uncertain.", "",
         "All outputs matched their own scalar implementation. Scalar rows count tails "
-        "and batches shorter than one vector. Guarded repairs within vectors are included in the timing.", "",
+        "and batches shorter than one vector. Timing includes all work within each call.", "",
         f"Output digest `{doc['output_sha256']}`", "",
     ]
-    for dtype in ("float32", "float64"):
+    for dtype in sorted({r["dtype"] for r in rows}):
         lines += [f"## {dtype}", "",
                   "| Batch | Algorithm | Requested | Selected | Scalar rows | Mean ns/product | Median ns/product "
                   "| Speedup | 95% interval | Faster blocks |",
@@ -183,6 +182,7 @@ def markdown(doc):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--map", help="map slug, required when several maps are compiled")
     parser.add_argument("--exe", type=Path, default=Path("build/ot_bench"))
     batches = parser.add_mutually_exclusive_group()
     batches.add_argument("--batch", type=int, nargs="+")
@@ -197,10 +197,15 @@ def main():
         parser.error("batch sizes must be positive and distinct")
     exe = args.exe.resolve()
     cpu = pin_cpu()
-    info = json.loads(subprocess.check_output([str(exe), "--metadata"], text=True))
-    rows = [row for n in sizes for row in benchmark(exe, n, args.blocks, args.ms, info["backends"])]
+    maps = subprocess.check_output([str(exe), "--list-maps"], text=True).splitlines()
+    family = args.map or (maps[0] if len(maps) == 1 else None)
+    if family not in maps:
+        parser.error(f"choose --map from {maps}")
+    info = json.loads(subprocess.check_output([str(exe), "--metadata", family], text=True))
+    info["kernels"] = {method["algorithm"]: method["id"] for method in info["methods"]}
+    rows = [row for n in sizes for row in benchmark(exe, n, args.blocks, args.ms, info)]
     report = dict(
-        schema="opentanuki-pentarnion-2", kernels=KERNELS, **info,
+        schema="opentanuki-timing-3", **info,
         platform=platform.platform(), machine=platform.machine(), processor=cpu_name(cpu),
         cpu=cpu, runner=os.getenv("OT_RUNNER", "local"), commit=os.getenv("GITHUB_SHA", "local"),
         run_id=os.getenv("GITHUB_RUN_ID"), generated_at=datetime.now(timezone.utc).isoformat(),

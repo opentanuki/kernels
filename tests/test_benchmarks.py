@@ -39,17 +39,21 @@ class BenchmarkTests(unittest.TestCase):
             output = Path(tmp) / "results.json"
             report = output.with_suffix(".md")
             subprocess.run([sys.executable, str(root / "benchmarks/run.py"),
-                            "--exe", str(driver), "--batch", "1", "17", "--ms", "0.2",
+                            "--exe", str(driver), "--map", "pentarnion-multiplication",
+                            "--batch", "1", "17", "--ms", "0.2",
                             "--blocks", "3", "--json", str(output), "--markdown", str(report)],
                            stdout=subprocess.DEVNULL, check=True)
             doc = json.loads(output.read_text(encoding="utf-8"))
             self.assertEqual(report.read_text(encoding="utf-8"), run.markdown(doc))
             self.assertEqual(doc["output_sha256"], run.digest(doc["results"]))
             self.assertIn("scalar", doc["backends"])
-            self.assertEqual(len(doc["results"]), 8 * len(doc["backends"]))
-            self.assertEqual(doc["kernels"], {"studio-44": "K000001", "guarded-44": "K000002"})
-            tasks = [(b, m) for b in doc["backends"] for m in doc["kernels"]]
+            self.assertEqual(doc["kernels"]["studio-44"], "K000001")
+            self.assertEqual(doc["kernels"]["guarded-44"], "K000002")
+            expected = sum(len(m["precisions"]) * len(m["backends"]) for m in doc["methods"])
+            self.assertEqual(len(doc["results"]), len(doc["batches"]) * expected)
             for row in doc["results"]:
+                tasks = [(b, m["algorithm"]) for b in doc["backends"] for m in doc["methods"]
+                         if b in m["backends"] and row["dtype"] in m["precisions"]]
                 self.assertEqual(row["kernel"], doc["kernels"][row["algorithm"]])
                 self.assertIn(row["algorithm"], report.read_text(encoding="utf-8"))
                 self.assertEqual(len(row["samples"]), 3)
