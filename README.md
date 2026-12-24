@@ -81,6 +81,14 @@ To reproduce the full protocol locally after the native build, run
 python benchmarks/run.py --full --json build/studio44.json --markdown build/studio44.md
 ```
 
+## Measure floating-point error
+
+Run `python -m stability` from the repository root after installing the
+kernels. The [stability study](stability/README.md) compares the circuit
+and direct multiplication with exact rational products in 13,366 cases.
+The manual workflow adds a separate stability artifact with JSON and
+Markdown summaries and a compressed file containing every input and output.
+
 ## Build or download a wheel
 
 ```sh

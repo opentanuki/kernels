@@ -1,0 +1,93 @@
+"""Check the independent reference, undefined ratios and reproducible reports."""
+
+from fractions import Fraction
+import gzip
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+from stability.__main__ import run
+from stability.inputs import corpus
+from stability.report import markdown
+from stability.studio import direct, evaluate, exact, rational
+from test_python import table
+
+
+class StabilityTests(unittest.TestCase):
+    def test_reference_and_direct_against_ordered_table(self):
+        multiplication = table().astype(int)
+        rng = np.random.default_rng(44)
+        for dtype in (np.float32, np.float64):
+            _, left, right = next(corpus(dtype, 1, 44))
+            np.testing.assert_array_equal(direct(left, right).reshape(5, 5, 5), multiplication)
+            for a, b in zip(left, right):
+                self.assertEqual(exact(rational(a), rational(b)),
+                                 tuple(multiplication[a.argmax(), b.argmax()]))
+            a, b = rng.uniform(-1, 1, (2, 5)).astype(dtype)
+            x, y = rational(a), rational(b)
+            ref = tuple(sum(x[i]*y[j]*int(multiplication[i, j, k])
+                            for i in range(5) for j in range(5)) for k in range(5))
+            self.assertEqual(exact(x, y), ref)
+
+    def test_one_ulp_and_exact_tie(self):
+        for dtype in (np.float32, np.float64):
+            one = np.eye(5, dtype=dtype)[0]
+            rounded = one.copy()
+            rounded[0] = np.nextafter(dtype(1), dtype(2))
+            row = evaluate(one, one, rounded, one)
+            self.assertEqual(row["studio44"]["normalized"], 2.0)
+            self.assertEqual(row["studio44"]["relative"], np.finfo(dtype).eps)
+            self.assertEqual(row["closer"], "direct")
+            self.assertEqual(evaluate(one, one, rounded, rounded)["closer"], "tie")
+            self.assertEqual(row, evaluate(one, one, rounded, one, digits=170))
+
+    def test_undefined_ratios_and_spurious_coefficients(self):
+        one, i, _, k, l = np.eye(5)
+        zero = np.zeros(5)
+        row = evaluate(k-l, one+i, i, zero)
+        self.assertTrue(row["zero_product"])
+        self.assertIsNone(row["chi"])
+        self.assertIsNone(row["studio44"]["relative"])
+        self.assertIsNone(row["studio44"]["max_coordinate_relative"])
+        self.assertEqual(row["studio44"]["spurious_nonzeros"], 1)
+        self.assertEqual(row["direct"]["normalized"], 0)
+        self.assertIsNone(evaluate(one, zero, zero, zero)["direct"]["normalized"])
+
+    def test_stress_cases(self):
+        for dtype in (np.float32, np.float64):
+            for family, a, b in corpus(dtype, 8, 44):
+                self.assertEqual(direct(a, b).dtype, dtype)
+                for x, y in zip(a, b):
+                    z = exact(rational(x), rational(y))
+                    if family == "exact-cancellation":
+                        self.assertEqual(z[0], 0)
+                    if family in ("near-zero-divisor", "zero-divisor"):
+                        self.assertEqual(any(z), family == "near-zero-divisor")
+
+    def test_archive_and_summary(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "check.json"
+            first = run(output, 3, 44)
+            self.assertEqual(first["digest"], run(output, 3, 44)["digest"])
+            self.assertEqual(output.with_suffix(".md").read_text(encoding="utf8"), markdown(first))
+            self.assertEqual(json.loads(output.read_text())["cases"], first["cases"])
+            self.assertEqual(sum(g["cases"] for g in first["groups"]), first["cases"])
+            with gzip.open(output.parent / first["raw_file"], "rt", encoding="utf8") as stream:
+                rows = [json.loads(line) for line in stream]
+            self.assertEqual(len(rows), first["cases"])
+            for row in rows:
+                self.assertEqual(tuple(map(Fraction, row["reference"])),
+                                 exact(rational(row["a"]), rational(row["b"])))
+
+    def test_backend_mismatch_stops_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "failure.json"
+            with patch("stability.__main__.ot.pentarnion_mul",
+                       side_effect=[np.zeros((25, 5)), np.ones((25, 5))]):
+                with self.assertRaisesRegex(ArithmeticError, "differs from scalar"):
+                    run(output, 1, 44)
+            self.assertFalse(output.exists())

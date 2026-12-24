@@ -115,6 +115,15 @@ records the precision of that reference. For cross-machine comparisons,
 `output_sha256` summarizes the per-precision and per-batch scalar checksums
 independently of the available variants and timing measurements.
 
+## Stability study
+
+The [stability study](stability/README.md) runs separately from timing.
+It evaluates the product of the stored coefficients in exact rational
+arithmetic, compares the circuit with direct multiplication in the same
+precision and records all inputs. It distinguishes a zero product from
+an unmeasured relative error and checks every available variant against
+the scalar circuit. The manual workflow uploads the results per platform.
+
 ## Distribution
 
 A wheel contains the native shared library, its metadata and a NumPy

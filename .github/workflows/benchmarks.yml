@@ -53,3 +53,18 @@ jobs:
             ${{ env.REPORT }}.json
             ${{ env.REPORT }}.md
           if-no-files-found: error
+      - name: Compare Studio and direct multiplication with exact products
+        shell: bash
+        run: |
+          python -m pip install .
+          python -m unittest discover -s tests -p test_stability.py -v
+          python -m stability --output "$REPORT-stability.json"
+          cat "$REPORT-stability.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.REPORT }}-stability
+          path: |
+            ${{ env.REPORT }}-stability.json
+            ${{ env.REPORT }}-stability.md
+            ${{ env.REPORT }}-stability.cases.jsonl.gz
+          if-no-files-found: error
