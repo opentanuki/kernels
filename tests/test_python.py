@@ -6,6 +6,8 @@ import unittest
 import numpy as np
 import opentanuki_kernels as ot
 
+METHODS = ("studio-44", "guarded-44", "direct")
+
 
 def table():
     # Rows are left factors. Encode only the six independent off-diagonal
@@ -30,7 +32,7 @@ class TestStudio(unittest.TestCase):
             self.assertTrue(manifest.is_file())
             self.assertIn(kernel.id, manifest.read_text(encoding="utf-8"))
         self.assertIn("pentarnion-multiplication", ot.available_maps())
-        self.assertTrue({"studio-44", "guarded-44"} <= set(ot.available_algorithms("pentarnion-multiplication")))
+        self.assertTrue({"studio-44", "guarded-44", "direct"} <= set(ot.available_algorithms("pentarnion-multiplication")))
         self.assertIn("scalar", ot.available_backends())
         if platform.machine().lower() in ("arm64", "aarch64") and platform.system() != "Windows":
             self.assertIn("neon", ot.available_backends())
@@ -40,7 +42,7 @@ class TestStudio(unittest.TestCase):
             eye = np.eye(5, dtype=dtype)
             a, b = np.repeat(eye, 5, axis=0), np.tile(eye, (5, 1))
             for backend in ("auto", *ot.available_backends()):
-                for method in ("studio-44", "guarded-44"):
+                for method in METHODS:
                     out = ot.pentarnion_mul(a, b, algorithm=method, backend=backend)
                     np.testing.assert_array_equal(out.reshape(5, 5, 5), table())
                     self.assertEqual(out.dtype, dtype)
@@ -52,8 +54,8 @@ class TestStudio(unittest.TestCase):
                 a, b = rng.uniform(-1, 1, (2, n, 5)).astype(dtype)
                 ref = np.einsum("ni,nj,ijk->nk", a, b, table(), dtype=np.longdouble)
                 default = ot.pentarnion_mul(a, b)
-                self.assertEqual(default.tobytes(), ot.pentarnion_mul(a, b, algorithm="studio-44").tobytes())
-                for method in ("studio-44", "guarded-44"):
+                self.assertEqual(default.tobytes(), ot.pentarnion_mul(a, b, algorithm="guarded-44").tobytes())
+                for method in METHODS:
                     scalar = ot.pentarnion_mul(a, b, algorithm=method, backend="scalar")
                     np.testing.assert_allclose(scalar, ref, rtol=0, atol=64*np.finfo(dtype).eps)
                     for variant in ("auto", *ot.available_backends()):

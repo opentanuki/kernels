@@ -1,12 +1,13 @@
 # Open TANUKI kernels
 
-Native C17 arithmetic kernels with a NumPy interface. Two algorithms compute
+Native C17 arithmetic kernels with a NumPy interface. Three algorithms compute
 Studio pentarnion multiplication at γ = 1 in single and double precision.
 
 | Python `algorithm` | Method |
 |---|---|
-| [`studio-44`](kernels/pentarnion-multiplication/studio-44) | The original 44-operation circuit. This is the default. |
-| [`guarded-44`](kernels/pentarnion-multiplication/guarded-44) | Balanced sums with direct multiplication for rows with small or large inputs or small outputs. |
+| [`studio-44`](kernels/pentarnion-multiplication/studio-44) | The original 44-operation circuit. |
+| [`guarded-44`](kernels/pentarnion-multiplication/guarded-44) | Balanced sums with direct multiplication for rows with small or large inputs or small outputs. This is the default. |
+| [`direct`](kernels/pentarnion-multiplication/direct) | All 25 coordinate products of Studio's table, with the six antisymmetric pairs formed once. |
 
 ## Try it in Python
 
@@ -36,7 +37,7 @@ a, b = rng.normal(size=(2, 4096, 5))
 print(ot.available_backends())
 print(ot.select_backend(len(a), a.dtype))
 products = ot.pentarnion_mul(a, b)
-guarded = ot.apply("pentarnion-multiplication", a, b, algorithm="guarded-44")
+direct = ot.apply("pentarnion-multiplication", a, b, algorithm="direct")
 reference = ot.pentarnion_mul(a, b, backend="scalar")
 assert products.tobytes() == reference.tobytes()
 ```
@@ -123,8 +124,8 @@ python benchmarks/run.py --map pentarnion-multiplication --full --json build/pen
 ## Measure floating-point error
 
 Run `python -m stability --map pentarnion-multiplication` from the repository root after installing the
-kernels. The [stability study](stability/README.md) compares both kernels
-and direct multiplication with exact rational products in 13,366 cases.
+kernels. The [stability study](stability/README.md) compares every kernel
+and a NumPy direct baseline with exact rational products in 13,366 cases.
 The workflow adds a separate stability artifact with JSON and
 Markdown summaries and a compressed file containing every input and output.
 

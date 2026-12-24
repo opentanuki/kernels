@@ -1,6 +1,6 @@
 # Numerical stability of Studio pentarnion multiplication
 
-This study evaluates `studio-44`, `guarded-44` and direct multiplication on
+This study evaluates every compiled method and a NumPy direct baseline on
 the same stored operands
 and compares their outputs with the exact product at γ = 1 in the ordered
 basis `(1, I, J, K, L)`. It follows the
@@ -41,15 +41,16 @@ products against a separate multiplication table.
 
 The direct baseline evaluates the scalar products and six antisymmetric
 differences in the input precision, following the formula in the native
-benchmark. It is a NumPy comparison method for accuracy. Both algorithms run in the compiled kernels. Each family runs as one batch on
+benchmark. It is a NumPy comparison method for accuracy. The compiled methods, including
+the `direct` kernel, run in the native library. Each family runs as one batch on
 every available backend and with automatic selection. A disagreement
 with the scalar circuit stops the run. The tables report each algorithm once.
 
 In `opentanuki-stability-3`, each summary group and raw case has a
 `methods` object keyed by algorithm slug. The old top-level `studio44`
 and `guarded-44` metrics are now `methods["studio-44"]` and
-`methods["guarded-44"]`. The independent `direct` baseline stays separate,
-so a compiled method named `direct` can also participate.
+`methods["guarded-44"]`. The independent `direct` baseline stays separate
+from the compiled `direct` method.
 `closer[algorithm]` replaces the two method-specific comparison fields.
 It records `smaller`, `equal` or `larger` for one case and their counts
 for a group. Only methods supporting the group's precision are included.

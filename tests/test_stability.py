@@ -88,7 +88,7 @@ class StabilityTests(unittest.TestCase):
                 np.testing.assert_array_equal(expected[start::4], baseline[start::4])
             # Dense rows must really exercise a distinct schedule.
             self.assertFalse(np.array_equal(expected[::4], baseline[::4]))
-            self.assertFalse(np.array_equal(expected[::4], ot.pentarnion_mul(a, b)[::4]))
+            self.assertFalse(np.array_equal(expected[::4], ot.pentarnion_mul(a, b, algorithm="studio-44")[::4]))
             for backend in ("auto", *ot.available_backends()):
                 result = ot.pentarnion_mul(a, b, algorithm="guarded-44", backend=backend)
                 self.assertEqual(result.tobytes(), expected.tobytes())
@@ -99,6 +99,15 @@ class StabilityTests(unittest.TestCase):
                 if family in ("zero-divisor", "near-zero-divisor", "exact-cancellation"):
                     guarded = ot.pentarnion_mul(a, b, algorithm="guarded-44")
                     np.testing.assert_array_equal(guarded, direct(a, b))
+
+    def test_compiled_direct_matches_baseline(self):
+        """The direct method accumulates in the baseline's order and agrees with it on the corpus."""
+        for dtype in (np.float32, np.float64):
+            for family, a, b in corpus(dtype, 33, 44):
+                baseline = direct(a, b)
+                for backend in ("auto", *ot.available_backends()):
+                    result = ot.pentarnion_mul(a, b, algorithm="direct", backend=backend)
+                    self.assertEqual(result.tobytes(), baseline.tobytes(), (dtype, family, backend))
 
     def test_archive_and_summary(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -2,10 +2,14 @@
 #include <stdint.h>
 #include <string.h>
 
+/* Another method names its evaluation file, relative to this directory,
+ * before including this header. */
+#ifndef OT_EVALUATE
 #ifdef OT_GUARDED
 #define OT_EVALUATE "guarded-44/evaluate.inc"
 #else
 #define OT_EVALUATE "studio-44/circuit.inc"
+#endif
 #endif
 #define OT_PAIR(p) (p)[0], (p)[5]
 #define OT_FOUR(p) OT_PAIR(p), OT_PAIR((p) + 10)

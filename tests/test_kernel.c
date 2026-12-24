@@ -48,7 +48,7 @@ static int check_kernel(
 }
 
 int main(void) {
-    CHECK(ot_kernel_count() >= 2);
+    CHECK(ot_kernel_count() >= 3);
     CHECK(!ot_kernel_at(ot_kernel_count()));
     CHECK(!ot_kernel_available(SIZE_MAX, OT_SCALAR));
     CHECK(ot_kernel_select(SIZE_MAX, 1, 4) == -1);
@@ -65,5 +65,6 @@ int main(void) {
     }
     CHECK(check_kernel(ot_pentarnion_mul_f32, ot_pentarnion_mul_f64) == 0);
     CHECK(check_kernel(ot_pentarnion_mul_guarded44_f32, ot_pentarnion_mul_guarded44_f64) == 0);
+    CHECK(check_kernel(ot_pentarnion_mul_direct_f32, ot_pentarnion_mul_direct_f64) == 0);
     return 0;
 }

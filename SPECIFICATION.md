@@ -1,7 +1,7 @@
 # Open TANUKI kernels, version 1
 
 A kernel evaluates a map on one or more rows of coefficients. A variant
-implements the same computation for a particular instruction set. Two kernels compute the Studio pentarnion product at γ = 1.
+implements the same computation for a particular instruction set. Three kernels compute the Studio pentarnion product at γ = 1.
 
 ## Catalogue links
 
@@ -91,6 +91,8 @@ Check `ot_abi_version()` when loading the library.
 | `ot_pentarnion_mul_f64(a, b, out, count, backend)` | 64-bit double |
 | `ot_pentarnion_mul_guarded44_f32(a, b, out, count, backend)` | 32-bit float |
 | `ot_pentarnion_mul_guarded44_f64(a, b, out, count, backend)` | 64-bit double |
+| `ot_pentarnion_mul_direct_f32(a, b, out, count, backend)` | 32-bit float |
+| `ot_pentarnion_mul_direct_f64(a, b, out, count, backend)` | 64-bit double |
 
 The header includes `opentanuki/registered.h`. CMake generates and installs
 both the declarations and their library. `ot_kernel_count()` gives the number
@@ -151,6 +153,16 @@ I² = J² = K² = L² = −2. The algorithm keeps the input precision throughout
 The 44-operation count covers only the balanced circuit. Screening and direct
 recomputation cost extra. These empirical cutoffs target unit-scale inputs.
 They provide no error guarantee, especially near cancellation.
+
+The [direct kernel](kernels/pentarnion-multiplication/direct) forms all 25
+coordinate products of Studio's ordered table in the integral basis. Each of
+the six antisymmetric pairs a_i b_j − a_j b_i is formed once and added to
+two coordinates, for 25 products, 4 doublings and 26 additions or
+subtractions. The guarded kernel's fallback uses the same
+[formula](kernels/pentarnion-multiplication/definition.inc). It accumulates
+in the order of the stability study's direct baseline but doubles each
+squared term after its product rather than before, which avoids an overflow
+when the other factor is small. The two agree byte for byte on the study's inputs.
 
 All backends for a given algorithm evaluate the same formula with contraction and reassociation
 disabled. Test finite inputs against the ordered basis table and compare
@@ -239,8 +251,8 @@ independently of the available variants and timing measurements.
 
 The [stability study](stability/README.md) runs separately from timing.
 It evaluates the product of the stored coefficients in exact rational
-arithmetic, compares both algorithms with direct multiplication in the same
-precision and records all inputs. It distinguishes a zero product from
+arithmetic, compares every algorithm with direct multiplication in NumPy in
+the same precision and records all inputs. It distinguishes a zero product from
 an unmeasured relative error and checks every available variant against
 the scalar circuit. The workflow uploads the results per platform.
 

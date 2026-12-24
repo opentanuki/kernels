@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=../../../schemas/kernel.schema.json
 id: K000002
+default: true
 name: guarded-44
 # Provisional database references. Replace all four together before publication.
 placeholder_references: true
