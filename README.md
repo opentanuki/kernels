@@ -55,6 +55,32 @@ For a scalar-only C build, add `-DOT_SIMD=OFF` when configuring CMake.
 See [the specification](SPECIFICATION.md) for the C interface, numerical
 assumptions and timing protocol.
 
+## Run the full benchmarks
+
+Open [Full kernel benchmarks](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml),
+choose **Run workflow**, and select the branch or tag to test. Each runner
+builds the native library in Release mode and runs the correctness tests.
+The full suite runs only on request. Pushes and pull requests retain the
+short Linux timing check.
+
+| Platform | Variants measured when available |
+|---|---|
+| Linux and macOS, x86-64 | Scalar, SSE2, AVX2, AVX-512 and automatic selection |
+| Linux and macOS, ARM64 | Scalar, NEON and automatic selection |
+| Windows, x86-64 | Scalar and automatic selection with MSVC |
+
+Read the Markdown tables in the run summary or download a
+`studio44-<platform>-<architecture>` artifact. Each contains the report
+and a JSON file with the raw observations. Compare output digests across
+machines to check agreement. Hosted runners can share hardware, so use a
+dedicated machine to confirm small speed differences.
+
+To reproduce the full protocol locally after the native build, run
+
+```sh
+python benchmarks/run.py --full --json build/studio44.json --markdown build/studio44.md
+```
+
 ## Build or download a wheel
 
 ```sh

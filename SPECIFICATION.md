@@ -84,20 +84,36 @@ and shapes. There is no implicit broadcasting.
 
 ## Benchmark protocol
 
-The native driver generates a reproducible pair of batches with coefficients
-in [-1, 1) before conversion to the chosen precision. For each variant it
-checks scalar agreement and runs two warmup calls. Each of 24 blocks times
-the variants in a shuffled order. A sample repeats the native call until
-its measured interval spans at least 20 ms. The timer includes dispatch and
-row packing. Allocation, validation, Python calls and reporting are outside
-the timed interval.
+The [full workflow](.github/workflows/benchmarks.yml) follows
+[fastCD's SIMD protocol](https://github.com/TANUKI-CD/fastCD/blob/af730aa9b843d77eab3dccd8732a4200eefa56ea/benchmarks/simd.py).
+It times both precisions at 1, 2, 4, 8, 16, 17, 256, 257, 4096 and 65536
+products per call. The odd sizes exercise scalar tails. The driver uses
+the smallest whole number of batches containing at least 256 products per
+pass. All variants receive the same operands, generated from seed 44 in
+[-1, 1) before conversion to the chosen precision.
 
-The report preserves the sample times and pass counts. It gives mean and
-median nanoseconds per product and the geometric mean of the scalar time
-divided by the variant time in each block. Error is measured per coefficient
-against direct multiplication in C `long double`, whose precision depends
-on the platform. All variants must match the scalar result byte for byte,
-so they share its mean and maximum absolute errors.
+The Python driver pins the native child to one allowed CPU where supported,
+preferring the highest advertised maximum frequency. After two warmup
+passes, each variant doubles its pass count until calibration reaches
+20 ms. That count stays fixed for all 24 timed blocks. Actual sample
+durations can vary. Each block rotates the order of the variants and uses
+a different stack offset within 4096 bytes. The timer includes dispatch
+and row packing. Allocation, validation, Python calls and reporting fall
+outside the timed interval.
+
+A sample records the block, position, stack offset, passes, products and
+elapsed nanoseconds. Divide elapsed time by the number of products for the
+time per product. The speedup is the geometric mean of scalar time divided
+by variant time in the same block. The 95% Student t intervals use the
+block times for the mean and the paired log ratios for the speedup, with
+the latter endpoints converted back by exponentiation.
+
+The driver compares each output with the scalar result byte for byte.
+A mismatch stops the run. Mean and maximum absolute errors compare scalar
+coefficients with direct multiplication in C `long double`. The report
+records the precision of that reference. For cross-machine comparisons,
+`output_sha256` summarizes the per-precision and per-batch scalar checksums
+independently of the available variants and timing measurements.
 
 ## Distribution
 

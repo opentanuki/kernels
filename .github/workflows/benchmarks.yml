@@ -1,0 +1,55 @@
+name: Full kernel benchmarks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    name: Studio 44 on ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: linux-x86_64, runner: ubuntu-latest}
+          - {target: linux-arm64, runner: ubuntu-24.04-arm}
+          - {target: macos-x86_64, runner: macos-15-intel}
+          - {target: macos-arm64, runner: macos-15}
+          - {target: windows-x86_64, runner: windows-latest}
+    env:
+      OT_RUNNER: ${{ matrix.runner }}
+      REPORT: studio44-${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Build the native driver and test the kernels
+        shell: bash
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOT_BENCHMARKS=ON -DBUILD_TESTING=ON
+          cmake --build build --config Release --parallel
+          ctest --test-dir build -C Release --output-on-failure
+          python -m unittest discover -s tests -p test_benchmarks.py -v
+      - name: Measure every available backend
+        shell: bash
+        run: |
+          exe=build/ot_bench
+          if [[ "$RUNNER_OS" == Windows ]]; then exe=build/Release/ot_bench.exe; fi
+          python benchmarks/run.py --exe "$exe" --full --blocks 24 --ms 20 \
+            --json "$REPORT.json" --markdown "$REPORT.md"
+          test -s "$REPORT.json" && test -s "$REPORT.md" || exit 1
+          cat "$REPORT.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.REPORT }}
+          path: |
+            ${{ env.REPORT }}.json
+            ${{ env.REPORT }}.md
+          if-no-files-found: error

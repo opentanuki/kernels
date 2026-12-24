@@ -51,4 +51,12 @@ endif()
 if(OT_BENCHMARKS)
     add_executable(ot_bench benchmarks/bench.c)
     target_link_libraries(ot_bench PRIVATE otkernels)
+    target_compile_definitions(ot_bench PRIVATE
+        OT_COMPILER="${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}"
+        OT_CONFIG="$<CONFIG>")
+    if(MSVC)
+        target_compile_options(ot_bench PRIVATE /fp:strict)
+    else()
+        target_compile_options(ot_bench PRIVATE -fno-fast-math -ffp-contract=off)
+    endif()
 endif()
