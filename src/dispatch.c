@@ -9,7 +9,8 @@ int ot_available(int backend) {
     case OT_SCALAR: return 1;
 #ifdef OT_X86
     case OT_SSE2: return 1;  /* Baseline on x86-64. */
-    case OT_AVX2: return !!__builtin_cpu_supports("avx2");
+    case OT_AVX2: return __builtin_cpu_supports("avx2") &&
+                         __builtin_cpu_supports("fma");
     case OT_AVX512: return __builtin_cpu_supports("avx2") &&
                            __builtin_cpu_supports("avx512f");
 #endif
@@ -21,13 +22,17 @@ int ot_available(int backend) {
 }
 
 typedef void (*ot_batch)(const void *, const void *, void *, size_t);
+typedef void (*ot_planar)(const void *, const void *, void *, size_t, size_t);
 typedef struct {
     ot_kernel_info info;
     ot_batch functions[OT_NEON + 1][2];
+    ot_planar planar[OT_NEON + 1][2];
 } entry;
 
 static int execute(size_t index, const void *a, const void *b, void *out,
                    size_t count, size_t itemsize, int backend);
+static int execute_planar(size_t index, const void *a, const void *b, void *out,
+                          size_t count, size_t stride, size_t itemsize, int backend);
 #include "registry.inc"
 
 size_t ot_kernel_count(void) { return sizeof registry / sizeof *registry; }
@@ -78,5 +83,26 @@ static int execute(size_t index, const void *a, const void *b, void *out,
     ot_batch fn = registry[index].functions[backend][itemsize == 8];
     if (!fn || !ot_available(backend)) return OT_UNAVAILABLE;
     if (count) fn(a, b, out, count);
+    return OT_OK;
+}
+
+/* The last element of a planar buffer lies at (width - 1) * stride + count - 1. */
+static int planar_fits(size_t width, size_t count, size_t stride, size_t itemsize) {
+    size_t limit = SIZE_MAX / itemsize;
+    return count <= limit && (width <= 1 || stride <= (limit - count) / (width - 1));
+}
+
+static int execute_planar(size_t index, const void *a, const void *b, void *out,
+                          size_t count, size_t stride, size_t itemsize, int backend) {
+    const ot_kernel_info *info = &registry[index].info;
+    if (backend < OT_AUTO || backend > OT_NEON || (count && stride < count) ||
+        !planar_fits(info->left, count, stride, itemsize) ||
+        !planar_fits(info->right, count, stride, itemsize) ||
+        !planar_fits(info->output, count, stride, itemsize) || (count && (!a || !b || !out)))
+        return OT_INVALID;
+    if (backend == OT_AUTO) backend = select_backend(index, count, itemsize);
+    ot_planar fn = registry[index].planar[backend][itemsize == 8];
+    if (!fn || !ot_available(backend)) return OT_UNAVAILABLE;
+    if (count) fn(a, b, out, count, stride);
     return OT_OK;
 }

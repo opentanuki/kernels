@@ -76,11 +76,15 @@ static void *allocate(size_t count, size_t width, size_t bytes) {
 
 #define REAL double
 #define FIELD f64
+#define PLANAR_FIELD planar_f64
+#define PLANARIZE planarize64
 #define BENCH bench64
 #define OBSERVE observe64
 #include "timing.inc"
 #define REAL float
 #define FIELD f32
+#define PLANAR_FIELD planar_f32
+#define PLANARIZE planarize32
 #define BENCH bench32
 #define OBSERVE observe32
 #include "timing.inc"
@@ -101,7 +105,7 @@ static void metadata(const study *map) {
                info->f32 && info->f64 ? "," : "", info->f64 ? "\"float64\"" : "");
         for (int k = OT_AUTO; k <= OT_NEON; ++k)
             if (ot_kernel_available(i, k)) printf("%s\"%s\"", k ? "," : "", names[k]);
-        printf("]}");
+        printf("],\"layouts\":[\"rows\"%s]}", info->planar_f32 || info->planar_f64 ? ",\"planar\"" : "");
         first = 0;
     }
     puts("]}");
@@ -133,7 +137,7 @@ int main(int argc, char **argv) {
     double ms = strtod(argv[3], NULL);
     if (n < 1 || n > 10000000 || blocks < 1 || blocks > 10000 ||
         !(ms >= 0.1 && ms <= 60000)) return 2;
-    puts("algorithm,dtype,backend,selected,block,position,stack_offset,passes,products,"
+    puts("algorithm,dtype,backend,layout,selected,block,position,stack_offset,passes,products,"
          "elapsed_ns,mean_abs_error,max_abs_error,checksum");
     bench32(map, (size_t)n, (int)blocks, ms/1000);
     bench64(map, (size_t)n, (int)blocks, ms/1000);

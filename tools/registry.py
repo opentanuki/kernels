@@ -13,13 +13,19 @@ ROOT = Path(__file__).resolve().parents[1]
 BACKENDS = {
     "scalar": ("generic", set()),
     "sse2": ("x86_64", {"sse2"}),
-    "avx2": ("x86_64", {"avx2"}),
+    "avx2": ("x86_64", {"avx2", "fma"}),
     "avx512": ("x86_64", {"avx2", "avx512f"}),
     "neon": ("aarch64", {"neon"}),
 }
 TYPES = {"float32": ("float", "f32"), "float64": ("double", "f64")}
-RESERVED = {"ot_kernel_info", "ot_f32", "ot_f64", "ot_abi_version", "ot_available", "ot_select", "ot_kernel_count",
-            "ot_kernel_at", "ot_kernel_available", "ot_kernel_select"}
+RESERVED = {"ot_kernel_info", "ot_f32", "ot_f64", "ot_planar_f32", "ot_planar_f64", "ot_abi_version",
+            "ot_available", "ot_select", "ot_kernel_count", "ot_kernel_at", "ot_kernel_available",
+            "ot_kernel_select"}
+
+
+def planar_symbol(symbol):
+    """The planar entry point of a method that declares planar: true."""
+    return symbol + "_planar"
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -49,7 +55,10 @@ def discover(root=ROOT):
         kid = record["id"]
         if kid in records or not re.fullmatch(r"K[0-9]{6}", kid):
             raise ValueError(f"{path}: invalid or duplicate kernel ID {kid!r}")
-        for symbol in record["symbols"].values():
+        names = list(record["symbols"].values())
+        if record.get("planar"):
+            names += [planar_symbol(s) for s in names]
+        for symbol in names:
             if (not re.fullmatch(r"ot_[a-z0-9_]+", symbol) or symbol in symbols
                     or symbol.startswith(("ot_impl_", "ot_reference_"))):
                 raise ValueError(f"{path}: invalid, reserved or duplicate symbol {symbol!r}")
@@ -114,25 +123,32 @@ def generate(records, output, backends):
         size = record["output_dimension"]
         symbols = record["symbols"]
         default = int(record.get("default", False))
+        planar = bool(record.get("planar"))
         sources.append(f"ot_manifest({directory} {family} {method})")
         names = ", ".join(symbols.get(dtype, "NULL") for dtype in TYPES)
+        planar_names = ", ".join(planar_symbol(symbols[dtype]) if planar and dtype in symbols else "NULL"
+                                 for dtype in TYPES)
         entries.append(f'    {{ {{"{kid}", "{family}", "{method}", {left}, {right}, '
-                       f'{size}, {default}, {names}}}, {{')
+                       f'{size}, {default}, {names}, {planar_names}}}, {{')
+        tables = {"": [], "planar_": []}
         for backend in backends:
             if backend not in record["variants"]:
                 continue
             source = record["variants"][backend]["source"]
             sources.append(f"ot_source({directory}/{source} {kid} {backend})")
-            functions = []
-            for dtype, (_, suffix) in TYPES.items():
-                name = f"ot_impl_{kid}_{backend}_{suffix}"
-                if dtype in symbols:
-                    private.append(f"void {name}(const void *, const void *, void *, size_t);")
-                    functions.append(name)
-                else:
-                    functions.append("NULL")
-            entries.append(f'        [OT_{backend.upper()}] = {{{", ".join(functions)}}},')
-        entries.append("    } },")
+            for layout, extra in (("", ""), ("planar_", ", size_t")):
+                if layout and not planar:
+                    continue
+                functions = []
+                for dtype, (_, suffix) in TYPES.items():
+                    name = f"ot_impl_{kid}_{backend}_{layout}{suffix}"
+                    if dtype in symbols:
+                        private.append(f"void {name}(const void *, const void *, void *, size_t{extra});")
+                        functions.append(name)
+                    else:
+                        functions.append("NULL")
+                tables[layout].append(f'        [OT_{backend.upper()}] = {{{", ".join(functions)}}},')
+        entries.extend([*tables[""], "    }, {", *tables["planar_"], "    } },"])
         for dtype, (ctype, _) in TYPES.items():
             if dtype not in symbols:
                 continue
@@ -142,6 +158,13 @@ def generate(records, output, backends):
             wrappers.extend([proto + " {",
                              f"    return execute({index}, a, b, out, n, sizeof({ctype}), backend);",
                              "}"])
+            if planar:
+                proto = (f"int {planar_symbol(symbols[dtype])}(const {ctype} *a, const {ctype} *b, "
+                         f"{ctype} *out, size_t n, size_t stride, int backend)")
+                public.append(f"OT_API {proto};")
+                wrappers.extend([proto + " {",
+                                 f"    return execute_planar({index}, a, b, out, n, stride, sizeof({ctype}), "
+                                 "backend);", "}"])
     write(output / "sources.cmake", sources + [f"ot_map({f})" for f in families])
     write(output / "opentanuki/registered.h", public)
     write(output / "registry.inc", private + ["static const entry registry[] = {",

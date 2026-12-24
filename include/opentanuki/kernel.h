@@ -31,15 +31,22 @@ OT_API int ot_available(int backend);
 OT_API int ot_select(size_t count, size_t itemsize);
 
 /* Read-only descriptors in kernel ID order. Indices are local to this build.
- * A null function pointer means the precision is unsupported. */
+ * A null function pointer means the precision or layout is unsupported.
+ * Row entry points take consecutive rows of coefficients. Planar entry
+ * points take a row count and a stride, and coefficient j of row i lies at
+ * position j * stride + i of each buffer. */
 typedef int (*ot_f32)(const float *, const float *, float *, size_t, int);
 typedef int (*ot_f64)(const double *, const double *, double *, size_t, int);
+typedef int (*ot_planar_f32)(const float *, const float *, float *, size_t, size_t, int);
+typedef int (*ot_planar_f64)(const double *, const double *, double *, size_t, size_t, int);
 typedef struct {
     const char *id, *map, *algorithm;
     size_t left, right, output;
     int is_default;
     ot_f32 f32;
     ot_f64 f64;
+    ot_planar_f32 planar_f32;
+    ot_planar_f64 planar_f64;
 } ot_kernel_info;
 
 OT_API size_t ot_kernel_count(void);
@@ -47,8 +54,10 @@ OT_API const ot_kernel_info *ot_kernel_at(size_t index);
 OT_API int ot_kernel_available(size_t index, int backend);
 OT_API int ot_kernel_select(size_t index, size_t count, size_t itemsize);
 
-/* Each declared function takes two row buffers, a disjoint output, a row
- * count and a backend. Buffers may be null when the count is zero. */
+/* Each declared row function takes two row buffers, a disjoint output, a
+ * row count and a backend. A planar function, named with the suffix
+ * _planar, also takes the stride after the row count. Buffers may be null
+ * when the count is zero. */
 #include "opentanuki/registered.h"
 
 #ifdef __cplusplus

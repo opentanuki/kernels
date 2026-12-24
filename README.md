@@ -40,12 +40,18 @@ products = ot.pentarnion_mul(a, b)
 direct = ot.apply("pentarnion-multiplication", a, b, algorithm="direct")
 reference = ot.pentarnion_mul(a, b, backend="scalar")
 assert products.tobytes() == reference.tobytes()
+planar = ot.pentarnion_mul(np.asfortranarray(a), np.asfortranarray(b))
+assert np.array_equal(planar, products)
 ```
 
 Inputs have matching shape `(..., 5)` and matching `float32` or `float64`
 coefficients. The last axis follows the basis `(1, I, J, K, L)`.
 Automatic selection uses the widest available vector that fits the batch.
 Use the benchmark to identify the fastest variant on a particular machine.
+Fortran-ordered inputs, such as the transpose of a `(5, n)` array, keep each
+coefficient contiguous. They run the planar kernels without copying and
+return a Fortran-ordered result. This avoids repacking rows into vectors,
+which is the largest cost of a row-layout call.
 
 ## Register another method
 

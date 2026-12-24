@@ -16,6 +16,7 @@ _lib.ot_abi_version.argtypes = []
 if _lib.ot_abi_version() != 1:
     raise ImportError("Open TANUKI kernel ABI version 1 is required")
 _function = ct.CFUNCTYPE(ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_size_t, ct.c_int)
+_planar = ct.CFUNCTYPE(ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_size_t, ct.c_size_t, ct.c_int)
 
 
 class _Info(ct.Structure):
@@ -23,6 +24,7 @@ class _Info(ct.Structure):
         ("id", ct.c_char_p), ("map", ct.c_char_p), ("algorithm", ct.c_char_p),
         ("left", ct.c_size_t), ("right", ct.c_size_t), ("output", ct.c_size_t),
         ("is_default", ct.c_int), ("f32", _function), ("f64", _function),
+        ("planar_f32", _planar), ("planar_f64", _planar),
     ]
 
 
@@ -48,6 +50,7 @@ class Kernel:
     default: bool
     precisions: tuple[str, ...]
     backends: tuple[str, ...]
+    layouts: tuple[str, ...] = ("rows",)
 
 
 def _read_registry():
@@ -55,11 +58,12 @@ def _read_registry():
     for i in range(_lib.ot_kernel_count()):
         info = _lib.ot_kernel_at(i).contents
         funcs = {name: fn for name, fn in (("float32", info.f32), ("float64", info.f64)) if fn}
+        planar = {name: fn for name, fn in (("float32", info.planar_f32), ("float64", info.planar_f64)) if fn}
         backends = tuple(name for k, name in enumerate(_names) if k and _lib.ot_kernel_available(i, k))
         kernel = Kernel(info.id.decode(), info.map.decode(), info.algorithm.decode(),
                         (info.left, info.right), info.output, bool(info.is_default),
-                        tuple(funcs), backends)
-        groups.setdefault(kernel.map, {})[kernel.algorithm] = (kernel, i, funcs)
+                        tuple(funcs), backends, ("rows", "planar") if planar else ("rows",))
+        groups.setdefault(kernel.map, {})[kernel.algorithm] = (kernel, i, funcs, planar)
     return groups
 
 
@@ -118,7 +122,7 @@ def select_backend(count, dtype=np.float64, *, map=None, algorithm=None):
         raise ValueError("count must be a nonnegative machine integer")
     if map is None and algorithm is None:
         return _names[_lib.ot_select(int(count), dtype.itemsize)]
-    kernel, index, _ = _resolve(map, algorithm)
+    kernel, index, _, _ = _resolve(map, algorithm)
     selected = _lib.ot_kernel_select(index, int(count), dtype.itemsize)
     if selected < 0:
         raise TypeError(f"{kernel.algorithm} does not support {dtype}")
@@ -126,8 +130,14 @@ def select_backend(count, dtype=np.float64, *, map=None, algorithm=None):
 
 
 def apply(map, a, b, *, algorithm=None, backend="auto"):
-    """Evaluate a binary map on two arrays with matching batch dimensions."""
-    kernel, _, functions = _resolve(map, algorithm)
+    """Evaluate a binary map on two arrays with matching batch dimensions.
+
+    When both inputs are Fortran-ordered, each coefficient is contiguous and
+    the method's planar kernel runs without copying. The result is then
+    Fortran-ordered as well. Other inputs use the row kernel and a C-ordered
+    result, after copying any input that is not C-ordered.
+    """
+    kernel, _, functions, planar = _resolve(map, algorithm)
     a, b = np.asarray(a), np.asarray(b)
     if (not a.ndim or not b.ndim or a.shape[:-1] != b.shape[:-1] or
             (a.shape[-1], b.shape[-1]) != kernel.input_dimensions):
@@ -136,12 +146,18 @@ def apply(map, a, b, *, algorithm=None, backend="auto"):
         raise TypeError(f"inputs must share a native dtype in {kernel.precisions}")
     if backend not in _names:
         raise ValueError(f"unknown backend {backend!r}, expected one of {_names}")
-    a = np.require(a, requirements=["C", "A"])
-    b = np.require(b, requirements=["C", "A"])
-    out = np.empty((*a.shape[:-1], kernel.output_dimension), dtype=a.dtype)
-    status = functions[a.dtype.name](
-        a.ctypes.data, b.ctypes.data, out.ctypes.data, a.size // a.shape[-1], _names.index(backend)
-    )
+    count = a.size // a.shape[-1]
+    if (a.dtype.name in planar and a.ndim > 1 and all(x.flags.f_contiguous and x.flags.aligned for x in (a, b))
+            and not (a.flags.c_contiguous and b.flags.c_contiguous)):
+        out = np.empty((*a.shape[:-1], kernel.output_dimension), dtype=a.dtype, order="F")
+        status = planar[a.dtype.name](a.ctypes.data, b.ctypes.data, out.ctypes.data, count, count,
+                                      _names.index(backend))
+    else:
+        a = np.require(a, requirements=["C", "A"])
+        b = np.require(b, requirements=["C", "A"])
+        out = np.empty((*a.shape[:-1], kernel.output_dimension), dtype=a.dtype)
+        status = functions[a.dtype.name](a.ctypes.data, b.ctypes.data, out.ctypes.data, count,
+                                         _names.index(backend))
     if status == 2:
         raise RuntimeError(f"{backend} is unavailable for {kernel.algorithm} on this CPU")
     if status:

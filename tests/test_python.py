@@ -72,6 +72,30 @@ class TestStudio(unittest.TestCase):
                 out = ot.pentarnion_mul(a, b, algorithm="guarded-44", backend=backend)
                 np.testing.assert_array_equal(out, a)
 
+    def test_planar(self):
+        """Fortran-ordered inputs run the planar kernels and match the row kernels byte for byte."""
+        rng = np.random.default_rng(45)
+        kernels = {k.algorithm: k for k in ot.kernels("pentarnion-multiplication")}
+        for dtype in (np.float32, np.float64):
+            for shape in ((1, 5), (7, 5), (33, 5), (257, 5), (3, 11, 5)):
+                a, b = (np.asfortranarray(rng.uniform(-1, 1, shape).astype(dtype)) for _ in range(2))
+                for method in METHODS:
+                    self.assertEqual(kernels[method].layouts, ("rows", "planar"))
+                    rows = ot.pentarnion_mul(np.ascontiguousarray(a), np.ascontiguousarray(b),
+                                             algorithm=method, backend="scalar")
+                    for backend in ("auto", *ot.available_backends()):
+                        out = ot.pentarnion_mul(a, b, algorithm=method, backend=backend)
+                        self.assertTrue(out.flags.f_contiguous)
+                        self.assertEqual(np.ascontiguousarray(out).tobytes(), rows.tobytes(),
+                                         (shape, dtype, method, backend))
+            # A planar (5, n) array passes as its transpose, and so does the result.
+            x, y = rng.uniform(-1, 1, (2, 5, 19)).astype(dtype)
+            out = ot.pentarnion_mul(x.T, y.T)
+            self.assertTrue(out.T.flags.c_contiguous)
+            np.testing.assert_array_equal(out, ot.pentarnion_mul(x.T.copy(), y.T.copy()))
+            # Mixed layouts use the row kernel.
+            self.assertTrue(ot.pentarnion_mul(x.T, y.T.copy()).flags.c_contiguous)
+
     def test_layout(self):
         a = np.arange(60.).reshape(2, 6, 5)[:, ::-1, :]
         one = np.zeros_like(a)

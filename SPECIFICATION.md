@@ -16,6 +16,7 @@ follows the [kernel schema](schemas/kernel.schema.json).
 | `circuit` | The sequence of arithmetic operations evaluated by each variant. |
 | `implementation` | The software record to which benchmark results belong. |
 | `default` | Select this method when a caller omits the algorithm. |
+| `planar` | Also export planar entry points. |
 | `symbols` | The C entry point for each supported coefficient type. |
 | `variants` | The source file and processor requirements of each implementation. |
 
@@ -54,6 +55,10 @@ identifiers. The kernel ID and public C symbols must be globally unique.
    ```
 
    A vector implementation can call `OT_SCALAR_IMPL(f64)` on remaining rows.
+   A method with `planar: true` also defines `OT_PLANAR_IMPL(f64)` with the
+   additional `size_t stride` parameter described under the C interface.
+   Its vector variants can call `OT_SCALAR_PLANAR_IMPL(f64)` on remaining
+   rows. The pentarnion template defines both layouts for every method.
 4. Run `python tools/validate.py` and rebuild. The same validator runs at
    configure time. The generator writes only to the build directory.
    CMake tracks additions, removals and edits to manifests.
@@ -99,7 +104,8 @@ both the declarations and their library. `ot_kernel_count()` gives the number
 of entries. `ot_kernel_at(index)` returns a read-only descriptor or a null
 pointer outside the registry. Use IDs for persistent references. Indices
 can change between builds. Each descriptor gives the input and output
-widths, algorithm, map, default flag and typed function pointers.
+widths, algorithm, map, default flag and typed function pointers for rows
+and, when the method declares `planar: true`, for planar buffers.
 `ot_kernel_available` and `ot_kernel_select` account for the method's
 compiled variants as well as CPU support.
 
@@ -108,6 +114,16 @@ coefficients in the order `(1, I, J, K, L)`. Row i of the output equals
 row i of a multiplied on the right by row i of b. The input buffers may
 overlap. The caller supplies separate writable output storage. No workspace
 is required. For zero rows, all three pointers may be null.
+
+Each function also has a planar counterpart with the suffix `_planar`, such
+as `ot_pentarnion_mul_f64_planar(a, b, out, count, stride, backend)`. Its
+buffers hold one array per coefficient, `stride` elements apart, so
+coefficient j of row i lies at position `j * stride + i`. A stride smaller
+than the count returns `OT_INVALID`. Pointers offset by i with the same
+stride select rows i onward, so threads can share one planar buffer.
+Avoid strides that are multiples of 4096 bytes: on a Xeon Gold 6148, 4096
+rows with stride 4096 ran about 50% slower than with stride 4160, because
+the coefficient arrays competed for the same cache sets.
 
 A call returns `OT_OK` on success, `OT_INVALID` for an invalid backend,
 a missing required pointer or an overflowing size, and `OT_UNAVAILABLE` for
@@ -124,7 +140,7 @@ alignment. The library has no mutable selection state.
 |---|---|---:|---:|
 | scalar | All builds | 1 | 1 |
 | sse2 | x86-64 | 4 | 2 |
-| avx2 | x86-64 with AVX2 | 8 | 4 |
+| avx2 | x86-64 with AVX2 and FMA | 8 | 4 |
 | avx512 | x86-64 with AVX2 and AVX-512F | 16 | 8 |
 | neon | AArch64 with Advanced SIMD | 4 | 2 |
 
@@ -133,17 +149,24 @@ GCC and Clang compile each explicit vector width separately with
 settings. The dispatcher checks
 optional x86 features before entering those functions. MSVC builds use
 the scalar implementation. A requested variant handles complete vectors
-and passes any remaining rows to the scalar implementation. Automatic
+and passes any remaining rows to the scalar implementation. The avx512
+variants move each block of rows with two-source permutes from
+[`transpose.h`](kernels/pentarnion-multiplication/transpose.h). The other
+variants build each coefficient vector one element at a time. Planar
+buffers need no transposition. Automatic
 selection chooses the widest supported complete vector, falling back to
 scalar for a single product. This rule makes no prediction about speed.
 
 ## Arithmetic and tests
 
 The [circuit](kernels/pentarnion-multiplication/studio-44/circuit.inc)
-uses 11 products of linear forms and 33 additions or subtractions. Its
-cost model treats signs and scaling by powers of two as free. The compiled
-code still performs scaling, which can overflow or underflow. Cancellation
-can affect small coefficients. No numerical error bound is claimed.
+uses 11 products and 33 gates of the form v + w·u, where the weight w is
+±1, ±2 or ±1/2. Each gate is one addition or one fused multiply-add, so the
+avx2, avx512 and neon variants execute 44 arithmetic instructions. Scalar
+and sse2 code evaluates each of the 14 weighted gates as a scaling followed
+by an addition. Scaling by a power of two is exact, so both forms round
+identically unless a scaled value overflows or leaves the normal range.
+Cancellation can affect small coefficients. No numerical error bound is claimed.
 
 The [guarded kernel](kernels/pentarnion-multiplication/guarded-44) uses the
 same 11 products and combines them with balanced sums. Each row uses direct
@@ -165,11 +188,13 @@ squared term after its product rather than before, which avoids an overflow
 when the other factor is small. The two agree byte for byte on the study's inputs.
 
 All backends for a given algorithm evaluate the same formula with contraction and reassociation
-disabled. Test finite inputs against the ordered basis table and compare
+disabled. A fused multiply-add appears only in a gate whose weight is a power of two. Test finite inputs against the ordered basis table and compare
 the bytes of vector and scalar outputs under the same floating-point
-environment. Tests cover empty batches, partial vectors and unsupported
-variants. The Python wrapper copies strided or unaligned inputs as needed
-and returns a new array. Inputs must have matching native floating types
+environment. Planar outputs must equal row outputs byte for byte. Tests
+cover empty batches, partial vectors, strides larger than the count and
+unsupported variants. The Python wrapper copies strided or unaligned inputs
+as needed and returns a new array. When both inputs are Fortran-ordered it
+calls the planar kernel without copying and returns a Fortran-ordered array. Inputs must have matching native floating types
 and shapes. There is no implicit broadcasting.
 
 ## Incremental measurements
@@ -224,28 +249,34 @@ The Python driver pins the native child to one allowed CPU where supported,
 preferring the highest advertised maximum frequency. After two warmup
 passes, each variant doubles its pass count until calibration reaches
 20 ms. That count stays fixed for all 24 timed blocks. Actual sample
-durations can vary. Each block rotates the order of all algorithm and backend pairs and uses
-a different stack offset within 4096 bytes. The timer includes dispatch
-and row packing. Allocation, validation, Python calls and reporting fall
+durations can vary. Each block rotates the order of all combinations of
+algorithm, backend and layout, and uses a different stack offset within
+4096 bytes. The timer includes dispatch and row packing. Planar calls take
+consecutive slices of planar buffers whose stride is the row count plus 64.
+Allocation, validation, Python calls and reporting fall
 outside the timed interval.
 
 A sample records the block, position, stack offset, passes, products and
 elapsed nanoseconds. Divide elapsed time by the number of products for the
-time per product. The speedup is the geometric mean of the same algorithm’s scalar time divided
-by variant time in the same block. The 95% Student t intervals use the
+time per product. The speedup is the geometric mean of the scalar time for
+the same algorithm and layout divided by variant time in the same block. The 95% Student t intervals use the
 block times for the mean and the paired log ratios for the speedup, with
 the latter endpoints converted back by exponentiation.
 
-The timing report (`opentanuki-timing-3`) identifies each row by
-algorithm, kernel ID, precision, batch size and requested backend. The
-scalar row count describes dispatch and tails. A guarded lane can also
-recompute a product directly within a vector. The timer includes that cost.
-The driver compares each output with its own scalar result byte for byte.
+The timing report (`opentanuki-timing-4`) identifies each row by
+algorithm, kernel ID, precision, batch size, requested backend and layout,
+`rows` or `planar`. The
+scalar row count describes dispatch and tails. A guarded vector block with
+a screened lane recomputes the whole block directly and keeps the screened
+lanes. The timer includes that cost.
+The driver compares each output, converted to rows if it is planar, with
+the method's scalar row result byte for byte.
 A mismatch stops the run. Mean and maximum absolute errors compare scalar
 coefficients with direct multiplication in C `long double`. The report
 records the precision of that reference. For cross-machine comparisons,
-`output_sha256` summarizes the scalar checksums by algorithm, precision and batch
-independently of the available variants and timing measurements.
+`output_sha256` summarizes the scalar row-layout checksums by algorithm,
+precision and batch independently of the available variants, layouts and
+timing measurements.
 
 ## Stability study
 

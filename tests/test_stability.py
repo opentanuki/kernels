@@ -109,6 +109,18 @@ class StabilityTests(unittest.TestCase):
                     result = ot.pentarnion_mul(a, b, algorithm="direct", backend=backend)
                     self.assertEqual(result.tobytes(), baseline.tobytes(), (dtype, family, backend))
 
+    def test_planar_matches_rows(self):
+        """Every method gives the same bytes for planar and row inputs on the corpus."""
+        for dtype in (np.float32, np.float64):
+            for family, a, b in corpus(dtype, 33, 44):
+                fa, fb = np.asfortranarray(a), np.asfortranarray(b)
+                for method in ot.available_algorithms("pentarnion-multiplication"):
+                    rows = ot.pentarnion_mul(a, b, algorithm=method, backend="scalar")
+                    for backend in ("auto", *ot.available_backends()):
+                        out = ot.pentarnion_mul(fa, fb, algorithm=method, backend=backend)
+                        self.assertEqual(np.ascontiguousarray(out).tobytes(), rows.tobytes(),
+                                         (dtype, family, method, backend))
+
     def test_archive_and_summary(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "check.json"

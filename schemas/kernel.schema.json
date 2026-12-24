@@ -23,6 +23,7 @@
     "input_dimensions": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1, "maximum": 2147483647}, "description": "Number of coefficients in each input, in argument order."},
     "output_dimension": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "Number of coefficients returned for one evaluation."},
     "layout": {"const": "row-major", "description": "The coefficients of one element occupy consecutive positions."},
+    "planar": {"type": "boolean", "description": "Also export planar entry points, named with the suffix _planar, in which coefficient j of element i lies at position j * stride + i."},
     "batched": {"const": true, "description": "Version 1 accepts a batch of independent pairs of rows."},
     "symbols": {
       "type": "object", "minProperties": 1,
@@ -39,7 +40,7 @@
         "required": ["architecture", "requires", "source"],
         "properties": {
           "architecture": {"enum": ["generic", "x86_64", "aarch64"], "description": "Processor family supported by this variant."},
-          "requires": {"type": "array", "items": {"enum": ["sse2", "avx2", "avx512f", "neon"]}, "uniqueItems": true, "description": "Instruction sets that must all be available before the variant runs."},
+          "requires": {"type": "array", "items": {"enum": ["sse2", "avx2", "fma", "avx512f", "neon"]}, "uniqueItems": true, "description": "Instruction sets that must all be available before the variant runs."},
           "source": {"type": "string", "pattern": "^[a-z0-9_]+[.]c$", "description": "C source file beside kernel.yml."}
         }
       }

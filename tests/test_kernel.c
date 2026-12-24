@@ -47,6 +47,49 @@ static int check_kernel(
     return 0;
 }
 
+/* Planar outputs equal the scalar row outputs byte for byte. A stride larger
+ * than the row count leaves the gap after each coefficient array untouched. */
+#define PLANAR_CHECK(NAME, REAL, ROWS, PLANAR) \
+static int NAME(const ot_kernel_info *info) { \
+    enum { N = 35, STRIDE = 41 }; \
+    REAL a[5*N], b[5*N], rows[5*N], pa[5*STRIDE], pb[5*STRIDE], out[5*STRIDE]; \
+    if (!info->PLANAR) return 0; \
+    if (info->left != 5 || info->right != 5 || info->output != 5) return 1; \
+    for (int i = 0; i < 5*N; ++i) { \
+        a[i] = (REAL)((i % 13 - 6) / 11.0); \
+        b[i] = (REAL)((i % 17 - 8) / 7.0); \
+    } \
+    CHECK(info->ROWS(a, b, rows, N, OT_SCALAR) == OT_OK); \
+    for (size_t i = 0; i < N; ++i) \
+        for (size_t j = 0; j < 5; ++j) { \
+            pa[j*STRIDE + i] = a[5*i + j]; \
+            pb[j*STRIDE + i] = b[5*i + j]; \
+        } \
+    for (int k = OT_AUTO; k <= OT_NEON; ++k) { \
+        if (!ot_available(k)) { \
+            CHECK(info->PLANAR(pa, pb, out, N, STRIDE, k) == OT_UNAVAILABLE); \
+            continue; \
+        } \
+        for (size_t n = 0; n <= N; ++n) { \
+            for (size_t i = 0; i < 5*STRIDE; ++i) out[i] = 1234; \
+            CHECK(info->PLANAR(pa, pb, out, n, STRIDE, k) == OT_OK); \
+            for (size_t j = 0; j < 5; ++j) \
+                for (size_t i = 0; i < STRIDE; ++i) { \
+                    if (i < n) CHECK(memcmp(&out[j*STRIDE + i], &rows[5*i + j], sizeof(REAL)) == 0); \
+                    else CHECK(out[j*STRIDE + i] == 1234); \
+                } \
+        } \
+    } \
+    CHECK(info->PLANAR(NULL, NULL, NULL, 0, 0, OT_AUTO) == OT_OK); \
+    CHECK(info->PLANAR(pa, pb, out, 10, 9, OT_AUTO) == OT_INVALID); \
+    CHECK(info->PLANAR(NULL, pb, out, 1, 1, OT_AUTO) == OT_INVALID); \
+    CHECK(info->PLANAR(pa, pb, out, 2, SIZE_MAX / 2, OT_AUTO) == OT_INVALID); \
+    CHECK(info->PLANAR(pa, pb, out, 1, 1, 99) == OT_INVALID); \
+    return 0; \
+}
+PLANAR_CHECK(check_planar64, double, f64, planar_f64)
+PLANAR_CHECK(check_planar32, float, f32, planar_f32)
+
 int main(void) {
     CHECK(ot_kernel_count() >= 3);
     CHECK(!ot_kernel_at(ot_kernel_count()));
@@ -62,6 +105,9 @@ int main(void) {
         CHECK(ot_kernel_select(i, 128, 3) == -1);
         CHECK(ot_kernel_select(i, 1, 4) == (info->f32 ? OT_SCALAR : -1));
         CHECK(ot_kernel_select(i, 1, 8) == (info->f64 ? OT_SCALAR : -1));
+        CHECK(!info->planar_f32 || info->f32);
+        CHECK(!info->planar_f64 || info->f64);
+        CHECK(check_planar64(info) == 0 && check_planar32(info) == 0);
     }
     CHECK(check_kernel(ot_pentarnion_mul_f32, ot_pentarnion_mul_f64) == 0);
     CHECK(check_kernel(ot_pentarnion_mul_guarded44_f32, ot_pentarnion_mul_guarded44_f64) == 0);

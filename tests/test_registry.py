@@ -95,6 +95,7 @@ class RegistryTests(unittest.TestCase):
         doc.update(id="K999999", name="Test vector scaling", input_dimensions=[1, 2],
                    output_dimension=2, symbols={"float64": "ot_scale_f64"})
         del doc["basis"]
+        del doc["planar"]
         (other / "kernel.yml").write_text(yaml.safe_dump(doc))
         (other / "scalar.c").write_text("""
 #include "internal.h"
@@ -158,8 +159,11 @@ else:
                                  for k in ("timing", "stability"))
             self.assertEqual(set(timing["kernels"]), {slug})
             self.assertEqual(timing["kernels"], stability["kernels"])
-            self.assertEqual([(r["dtype"], r["backend"]) for r in timing["results"]
-                              if r["algorithm"] == slug], [("float64", "auto"), ("float64", "scalar")] * 2)
+            layouts = ["rows", "planar"] if family == "pentarnion-multiplication" else ["rows"]
+            self.assertEqual([(r["dtype"], r["backend"], r["layout"]) for r in timing["results"]
+                              if r["algorithm"] == slug],
+                             [("float64", backend, layout) for backend in ("auto", "scalar")
+                              for layout in sorted(layouts)] * 2)
             for group in stability["groups"]:
                 self.assertEqual(slug in group["methods"], group["dtype"] == "float64")
                 if family == "scale":
