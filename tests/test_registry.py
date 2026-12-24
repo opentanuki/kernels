@@ -12,6 +12,7 @@ import unittest
 import yaml
 
 from tools.registry import ROOT, discover, generate
+from test_benchmarks import check_native_report
 
 
 class RegistryTests(unittest.TestCase):
@@ -139,20 +140,31 @@ except TypeError:
 else:
     raise AssertionError("unsupported precision accepted")
 """)
+        # Run report tests on fixtures alone. The production methods were
+        # exercised above for correctness and have separate CI measurements.
+        subset = self.root / "measure.txt"
+        subset.write_text("K999998\nK999999\n")
+        run("cmake", "-S", ".", "-B", "build", f"-DOT_KERNEL_SELECTION={subset.as_posix()}")
+        run(*build)
+        run("cmake", "--install", "build", "--config", "Release", "--prefix", "python")
         for family, slug in (("pentarnion-multiplication", "scalar-copy"), ("scale", "direct")):
             run(sys.executable, "benchmarks/run.py", "--exe", exe, "--map", family,
-                "--batch", "17", "--blocks", "2", "--ms", "0.1", "--json", "timing.json")
+                "--batch", "1", "17", "--blocks", "3", "--ms", "0.1",
+                "--json", "timing.json", "--markdown", "timing.md")
+            check_native_report(self, self.root / "timing.json")
             run(sys.executable, "-m", "stability", "--map", family, "--samples", "2",
                 "--output", "stability.json")
             timing, stability = (json.loads((self.root / f"{k}.json").read_text())
                                  for k in ("timing", "stability"))
+            self.assertEqual(set(timing["kernels"]), {slug})
             self.assertEqual(timing["kernels"], stability["kernels"])
             self.assertEqual([(r["dtype"], r["backend"]) for r in timing["results"]
-                              if r["algorithm"] == slug], [("float64", "auto"), ("float64", "scalar")])
+                              if r["algorithm"] == slug], [("float64", "auto"), ("float64", "scalar")] * 2)
             for group in stability["groups"]:
                 self.assertEqual(slug in group["methods"], group["dtype"] == "float64")
                 if family == "scale":
                     self.assertEqual(group["methods"][slug]["absolute"]["max"], 0)
+        run("cmake", "-S", ".", "-B", "build", "-DOT_KERNEL_SELECTION=")
         shutil.rmtree(self.extra)
         run(*build)
         registered = json.loads(run(exe, "--metadata", "pentarnion-multiplication"))

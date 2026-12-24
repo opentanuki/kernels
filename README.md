@@ -79,13 +79,26 @@ For a scalar-only C build, add `-DOT_SIMD=OFF` when configuring CMake.
 See [the specification](SPECIFICATION.md) for the C interface, numerical
 assumptions and timing protocol.
 
-## Run the full benchmarks
+## Incremental benchmarks
 
-Open [Full kernel benchmarks](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml),
-choose **Run workflow**, and select the branch or tag to test. Each runner
-builds the native library in Release mode and runs the correctness tests.
-The full suite runs only on request. Pushes and pull requests retain the
-short Linux timing check.
+[Kernel benchmarks](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
+measures the kernels affected by a change. Pull requests get a short Linux
+check. A push to `main` runs the full protocol on the five platforms below
+for the selected kernels. Choose **Run workflow** to measure every kernel.
+
+| Change | Measurements |
+|---|---|
+| Add or edit a method’s manifest or C sources | That method only |
+| Edit a shared map template | All methods of that map |
+| Edit a map’s timing or stability reference | Only the corresponding study for that map |
+| Edit shared runtime code or build configuration | All affected methods |
+| Edit documentation or delete a method | None for those files |
+
+The `measurement-plan` artifact lists the selected IDs and commit. Results
+cover only that selection. Consult earlier runs for unchanged methods.
+[Selection rules and local reproduction](SPECIFICATION.md#incremental-measurements)
+explain how to check a particular Git range. Normal wheel builds and
+correctness tests still cover the complete registry.
 
 | Platform | Variants measured when available |
 |---|---|
@@ -112,7 +125,7 @@ python benchmarks/run.py --map pentarnion-multiplication --full --json build/pen
 Run `python -m stability --map pentarnion-multiplication` from the repository root after installing the
 kernels. The [stability study](stability/README.md) compares both kernels
 and direct multiplication with exact rational products in 13,366 cases.
-The manual workflow adds a separate stability artifact with JSON and
+The workflow adds a separate stability artifact with JSON and
 Markdown summaries and a compressed file containing every input and output.
 
 ## Build or download a wheel

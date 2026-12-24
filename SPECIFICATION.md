@@ -160,6 +160,44 @@ variants. The Python wrapper copies strided or unaligned inputs as needed
 and returns a new array. Inputs must have matching native floating types
 and shapes. There is no implicit broadcasting.
 
+## Incremental measurements
+
+On a push to `main`, compare the tree before the push with the final commit.
+On a pull request, compare the base with GitHub’s test merge. A rename
+counts as a deletion and an addition. Only IDs present at the head can run.
+A missing base or a manual dispatch selects the full registry. A rerun
+uses the original event range. The next push compares against its immediate
+base even if an earlier job failed. Rerun failed jobs to fill missing results.
+
+The [planner](tools/ci_benchmarks.py) treats files inside a method directory
+as private to that method. Put shared code at the map root or in its
+`common/` or `shared/` directory. Changes to `src/`, `include/`,
+`CMakeLists.txt`, `pyproject.toml` or the registry generator invalidate both
+studies globally. A change to a map reference selects only that map and
+study. Changes to the common timing harness affect timing only. Changes to
+the stability harness or Python wrapper affect stability only.
+
+The planner validates all manifests. The measurement job builds a temporary
+library using `OT_KERNEL_SELECTION`, a file with one selected kernel ID per
+line. When both studies have the same selection they share one build. No
+unselected method enters the timing rotation or the stability comparisons.
+The independent reference and scalar checks run for every selected method.
+Each report uses the standard format and covers only the measured subset.
+Pairwise comparisons across different runs do not share timing blocks.
+
+After installing the build dependencies and NumPy, run a short check on
+the latest commit from the repository root.
+
+```sh
+python tools/ci_benchmarks.py plan --base "$(git rev-parse HEAD^)"
+python tools/ci_benchmarks.py run plan.json --smoke
+```
+
+Use `plan --full` for all kernels. Omit `--smoke` for full sample counts.
+The short check uses batches of 1, 17 and 256 over two timing blocks
+and eight pairs per generated stability family. Reports go to `timings/`
+and `accuracy/`. A plan is valid only for its recorded head commit.
+
 ## Benchmark protocol
 
 The [full workflow](.github/workflows/benchmarks.yml) follows
@@ -204,7 +242,7 @@ It evaluates the product of the stored coefficients in exact rational
 arithmetic, compares both algorithms with direct multiplication in the same
 precision and records all inputs. It distinguishes a zero product from
 an unmeasured relative error and checks every available variant against
-the scalar circuit. The manual workflow uploads the results per platform.
+the scalar circuit. The workflow uploads the results per platform.
 
 ## Distribution
 

@@ -83,6 +83,20 @@ def discover(root=ROOT):
     return [records[k] for k in sorted(records)]
 
 
+def selected(records, selection):
+    """Restrict only the measurement build. Validate the whole catalogue first."""
+    if selection is None:
+        return records
+    ids = selection.read_text(encoding="utf-8").splitlines()
+    requested = set(ids)
+    if not ids or len(ids) != len(requested):
+        raise ValueError("Expected a nonempty list of distinct kernel IDs")
+    missing = requested.difference(r["id"] for r in records)
+    if missing:
+        raise ValueError(f"Unknown kernel IDs in {selection}: {sorted(missing)}")
+    return [r for r in records if r["id"] in requested]
+
+
 def write(path, lines):
     text = "\n".join(lines) + "\n"
     if not path.exists() or path.read_text(encoding="utf-8") != text:
@@ -140,5 +154,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("backends", nargs="+", choices=BACKENDS)
+    parser.add_argument("--selection", type=Path)
     args = parser.parse_args()
-    generate(discover(), args.output, args.backends)
+    generate(selected(discover(), args.selection), args.output, args.backends)

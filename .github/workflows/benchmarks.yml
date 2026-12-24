@@ -1,28 +1,64 @@
-name: Full kernel benchmarks
+name: Kernel benchmarks
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  select:
+    name: Select affected kernels
+    runs-on: ubuntu-latest
+    outputs:
+      timing: ${{ steps.plan.outputs.timing }}
+      stability: ${{ steps.plan.outputs.stability }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install PyYAML jsonschema
+      - id: plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            python tools/ci_benchmarks.py plan --full
+          else
+            python tools/ci_benchmarks.py plan --base "$BASE_SHA"
+          fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: measurement-plan
+          path: plan.json
+          if-no-files-found: error
+
   benchmark:
-    name: Registered kernels on ${{ matrix.target }}
+    needs: select
+    if: needs.select.outputs.timing == 'true' || needs.select.outputs.stability == 'true'
+    name: Measure on ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {target: linux-x86_64, runner: ubuntu-latest}
-          - {target: linux-arm64, runner: ubuntu-24.04-arm}
-          - {target: macos-x86_64, runner: macos-15-intel}
-          - {target: macos-arm64, runner: macos-15}
-          - {target: windows-x86_64, runner: windows-latest}
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request' &&
+          '[{"target":"linux-x86_64","runner":"ubuntu-latest"}]' ||
+          '[{"target":"linux-x86_64","runner":"ubuntu-latest"},
+            {"target":"linux-arm64","runner":"ubuntu-24.04-arm"},
+            {"target":"macos-x86_64","runner":"macos-15-intel"},
+            {"target":"macos-arm64","runner":"macos-15"},
+            {"target":"windows-x86_64","runner":"windows-latest"}]') }}
     env:
       OT_RUNNER: ${{ matrix.runner }}
-      REPORT: kernels-${{ matrix.target }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -30,45 +66,28 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: Build the native driver and test the kernels
-        shell: bash
-        run: |
-          python -m pip install PyYAML jsonschema
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOT_BENCHMARKS=ON -DBUILD_TESTING=ON
-          cmake --build build --config Release --parallel
-          ctest --test-dir build -C Release --output-on-failure
-          python -m unittest discover -s tests -p test_benchmarks.py -v
-      - name: Time every registered method on its supported backends
-        shell: bash
-        run: |
-          set -euo pipefail
-          exe=build/ot_bench
-          if [[ "$RUNNER_OS" == Windows ]]; then exe=build/Release/ot_bench.exe; fi
-          "$exe" --list-maps | tr -d '\r' > build/maps.txt
-          test -s build/maps.txt
-          mkdir timings
-          while read -r map; do
-            python benchmarks/run.py --exe "$exe" --map "$map" --full --blocks 24 --ms 20 \
-              --json "timings/$map.json" --markdown "timings/$map.md"
-            cat "timings/$map.md" >> "$GITHUB_STEP_SUMMARY"
-          done < build/maps.txt
-      - uses: actions/upload-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
-          name: ${{ env.REPORT }}
+          name: measurement-plan
+          path: build/plan
+      - run: python -m pip install PyYAML jsonschema numpy
+      - name: Measure selected kernels
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            python tools/ci_benchmarks.py run build/plan/plan.json --smoke
+          else
+            python tools/ci_benchmarks.py run build/plan/plan.json
+          fi
+      - uses: actions/upload-artifact@v6
+        if: needs.select.outputs.timing == 'true'
+        with:
+          name: kernels-${{ matrix.target }}
           path: timings/
           if-no-files-found: error
-      - name: Compare every method with the exact product for its map
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m pip install .
-          python -m unittest discover -s tests -p test_stability.py -v
-          while read -r map; do
-            python -m stability --map "$map" --output "accuracy/$map.json"
-            cat "accuracy/$map.md" >> "$GITHUB_STEP_SUMMARY"
-          done < build/maps.txt
       - uses: actions/upload-artifact@v6
+        if: needs.select.outputs.stability == 'true'
         with:
-          name: ${{ env.REPORT }}-stability
+          name: kernels-${{ matrix.target }}-stability
           path: accuracy/
           if-no-files-found: error

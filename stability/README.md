@@ -18,8 +18,8 @@ python -m stability --map pentarnion-multiplication --output build/stability.jso
 
 The default seed is 44. For a shorter run, add `--samples 32`. To generate
 another corpus, add `--seed 45`. The
-[manual benchmark workflow](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
-also runs this study after timing. Each platform uploads its own
+[benchmark workflow](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
+runs this study for selected kernels. Each platform uploads its own
 `kernels-<platform>-<architecture>-stability` artifact with files named by map.
 
 | File | Contents |

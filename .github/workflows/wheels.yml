@@ -25,11 +25,7 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
       - run: python -m unittest discover -s tests -p test_registry.py -v
       - run: python -m unittest discover -s tests -p test_benchmarks.py -v
-      - run: |
-          build/ot_bench --list-maps > build/maps.txt
-          while read -r map; do
-            python benchmarks/run.py --map "$map" --batch 1 17 256 --blocks 2 --ms 1 --json "build/$map.json"
-          done < build/maps.txt
+      - run: python -m unittest discover -s tests -p test_ci_benchmarks.py -v
       - run: cmake -S . -B build-scalar -DCMAKE_BUILD_TYPE=Release -DOT_SIMD=OFF
       - run: cmake --build build-scalar --parallel
       - run: ctest --test-dir build-scalar --output-on-failure
