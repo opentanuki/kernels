@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   select:
-    name: Select affected kernels
+    name: Select affected implementations
     runs-on: ubuntu-latest
     outputs:
       timing: ${{ steps.plan.outputs.timing }}
@@ -71,7 +71,7 @@ jobs:
           name: measurement-plan
           path: build/plan
       - run: python -m pip install PyYAML jsonschema numpy
-      - name: Measure selected kernels
+      - name: Measure selected implementations
         shell: bash
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
