@@ -30,14 +30,21 @@ def check_native_report(test, output):
     doc = json.loads(output.read_text(encoding="utf-8"))
     test.assertEqual(report.read_text(encoding="utf-8"), run.markdown(doc))
     test.assertEqual(doc["output_sha256"], run.digest(doc["results"]))
+    test.assertEqual(doc["schema"], "opentanuki-timing-5")
     test.assertIn("scalar", doc["backends"])
-    expected = sum(len(m["precisions"]) * len(m["backends"]) * len(m["layouts"]) for m in doc["methods"])
+    methods = doc["implementations"]
+    expected = sum(len(m["precisions"]) * len(m["backends"]) * len(m["layouts"]) for m in methods.values())
     test.assertEqual(len(doc["results"]), len(doc["batches"]) * expected)
     for row in doc["results"]:
-        tasks = [(b, m["algorithm"], layout) for b in doc["backends"] for m in doc["methods"]
+        tasks = [(b, slug, layout) for b in doc["backends"] for slug, m in methods.items()
                  if b in m["backends"] and row["dtype"] in m["precisions"] for layout in m["layouts"]]
-        test.assertEqual(row["kernel"], doc["kernels"][row["algorithm"]])
-        test.assertIn(row["algorithm"], report.read_text(encoding="utf-8"))
+        method = methods[row["implementation"]]
+        test.assertEqual(row["implementation_id"], method["id"])
+        test.assertEqual(row["kernel"], method["kernels"][row["selected"]])
+        if row["backend"] != "auto":
+            test.assertEqual(row["selected"], row["backend"])
+        test.assertIn(f"| {row['implementation']} | {row['layout']} | {row['backend']} | {row['selected']} "
+                      f"| {row['kernel']} |", report.read_text(encoding="utf-8"))
         test.assertEqual(len(row["samples"]), doc["blocks"])
         if row["batch"] == 1:
             test.assertEqual(row["scalar_rows_per_call"], 1)
@@ -46,7 +53,7 @@ def check_native_report(test, output):
         test.assertEqual(len({s["passes"] for s in row["samples"]}), 1)
         for block, sample in enumerate(row["samples"]):
             test.assertEqual(sample["stack_offset"], 16 * (256 * block // doc["blocks"]))
-            index = tasks.index((row["backend"], row["algorithm"], row["layout"]))
+            index = tasks.index((row["backend"], row["implementation"], row["layout"]))
             test.assertEqual(sample["position"], (index-block) % len(tasks))
             rows = row["batch"] * math.ceil(256/row["batch"])
             test.assertEqual(sample["products"], sample["passes"] * rows)

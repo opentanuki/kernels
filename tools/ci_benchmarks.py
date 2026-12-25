@@ -26,7 +26,7 @@ def changes(base, root=ROOT):
         raise ValueError("Expected the full base commit SHA")
     if subprocess.run(["git", "cat-file", "-e", base + "^{commit}"], cwd=root,
                       stderr=subprocess.DEVNULL).returncode:
-        print(f"Base {base} is unavailable. Measuring all current kernels.", file=sys.stderr)
+        print(f"Base {base} is unavailable. Measuring all current implementations.", file=sys.stderr)
         return None
     diff = subprocess.check_output(
         ["git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD", "--"], cwd=root
@@ -35,13 +35,13 @@ def changes(base, root=ROOT):
 
 
 def plan(records, paths):
-    """Select live IDs. A change to a reference affects only its map and suite."""
-    by_method = {}
+    """Select live implementation IDs. A change to a reference affects only its map and suite."""
+    by_slug = {}
     families = defaultdict(set)
     for row in records:
-        by_method[row["family"], row["method"]] = row["id"]
+        by_slug[row["family"], row["slug"]] = row["id"]
         families[row["family"]].add(row["id"])
-    all_ids = set(by_method.values())
+    all_ids = set(by_slug.values())
     wanted = {suite: set() for suite in SUITES}
     common = set()
     if paths is None:
@@ -63,11 +63,12 @@ def plan(records, paths):
             if len(parts) == 3:
                 # Shared per-map templates, coefficients and headers.
                 common.update(families.get(family, ()))
-            elif (family, parts[2]) in by_method:
-                common.add(by_method[family, parts[2]])
+            elif (family, parts[2]) in by_slug:
+                # Files in an implementation directory belong to it alone
+                common.add(by_slug[family, parts[2]])
             elif name.endswith((".inc", ".h")) and parts[2] in ("common", "shared"):
                 common.update(families.get(family, ()))
-            # Removed methods have no current implementation to measure.
+            # Removed implementations have nothing left to measure
         elif name.startswith("benchmarks/maps/") and path.suffix == ".c":
             wanted["timing"].update(families.get(path.stem, ()))
         elif name.startswith("stability/maps/") and path.suffix == ".py":
@@ -99,7 +100,7 @@ def prepare(base, output):
                 print(f"{suite}={str(bool(selection[suite])).lower()}", file=stream)
     if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
-            print("## Kernel measurements\n", file=stream)
+            print("## Implementation measurements\n", file=stream)
             for suite in SUITES:
                 ids = [kid for group in selection[suite].values() for kid in group]
                 print(f"- {suite.capitalize()} · {len(ids)} selected", file=stream)
@@ -114,7 +115,7 @@ def call(*args, **kwargs):
 def measure(doc, smoke):
     if doc["head"] != git_head():
         raise ValueError("Measurement plan does not match the checked-out commit")
-    # Reuse the library when both suites select the same set of kernels.
+    # Reuse the library when both suites select the same implementations
     groups = defaultdict(list)
     for suite in SUITES:
         ids = tuple(sorted(kid for group in doc[suite].values() for kid in group))
@@ -129,7 +130,7 @@ def measure(doc, smoke):
             build = work / "build"
             call("cmake", "-S", ".", "-B", build, "-DCMAKE_BUILD_TYPE=Release",
                  "-DBUILD_TESTING=OFF", "-DSKBUILD=ON", f"-DPython_EXECUTABLE={sys.executable}",
-                 f"-DOT_KERNEL_SELECTION={selection.as_posix()}",
+                 f"-DOT_IMPLEMENTATION_SELECTION={selection.as_posix()}",
                  "-DOT_BENCHMARKS=" + ("ON" if "timing" in suites else "OFF"))
             call("cmake", "--build", build, "--config", "Release", "--parallel")
             exe = build / ("Release/ot_bench.exe" if sys.platform == "win32" else "ot_bench")
@@ -154,8 +155,9 @@ def measure(doc, smoke):
                              "--samples", "8" if smoke else "512",
                              env=dict(os.environ, PYTHONPATH=str(stage)))
                     report = json.loads(output.read_text(encoding="utf-8"))
-                    if report["map"] != family or sorted(report["kernels"].values()) != expected:
-                        raise ValueError(f"Unexpected kernels in {output}")
+                    measured = sorted(m["id"] for m in report["implementations"].values())
+                    if report["map"] != family or measured != expected:
+                        raise ValueError(f"Unexpected implementations in {output}")
                     if "GITHUB_STEP_SUMMARY" in os.environ and summary_budget > 0:
                         summary = output.with_suffix(".md").read_text(encoding="utf-8")
                         summary_budget -= len(summary.encode("utf-8")) + 1

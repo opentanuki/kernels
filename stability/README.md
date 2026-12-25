@@ -1,7 +1,7 @@
 # Numerical stability of Studio pentarnion multiplication
 
-This study evaluates every compiled method and a NumPy direct baseline on
-the same stored operands
+This study evaluates every compiled implementation and a NumPy direct
+baseline on the same stored operands
 and compares their outputs with the exact product at γ = 1 in the ordered
 basis `(1, I, J, K, L)`. It follows the
 [fastCD stability study](https://github.com/TANUKI-CD/fastCD/blob/af730aa9b843d77eab3dccd8732a4200eefa56ea/docs/stability.md)
@@ -19,14 +19,14 @@ python -m stability --map pentarnion-multiplication --output build/stability.jso
 The default seed is 44. For a shorter run, add `--samples 32`. To generate
 another corpus, add `--seed 45`. The
 [benchmark workflow](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
-runs this study for selected kernels. Each platform uploads its own
+runs this study for selected implementations. Each platform uploads its own
 `kernels-<platform>-<architecture>-stability` artifact with files named by map.
 
 | File | Contents |
 |---|---|
 | `stability.md` | Accuracy tables by precision and input family. |
-| `stability.json` | Summary statistics, worst-case indices, seed, environment and backends checked. |
-| `stability.cases.jsonl.gz` | One JSON record per case with both operands, the exact rational coefficients as strings, all three outputs and their errors. |
+| `stability.json` | Summary statistics, worst-case indices, implementation and kernel IDs, seed, environment and backends checked. |
+| `stability.cases.jsonl.gz` | One JSON record per case with both operands, the exact rational coefficients as strings, the output of every implementation and of the baseline and their errors. |
 
 The study requires NumPy and the installed kernels. The measurement code
 lives in the source tree. No additional numerical library is required.
@@ -41,19 +41,21 @@ products against a separate multiplication table.
 
 The direct baseline evaluates the scalar products and six antisymmetric
 differences in the input precision, following the formula in the native
-benchmark. It is a NumPy comparison method for accuracy. The compiled methods, including
-the `direct` kernel, run in the native library. Each family runs as one batch on
-every available backend and with automatic selection. A disagreement
-with the scalar circuit stops the run. The tables report each algorithm once.
+benchmark. It is a NumPy comparison method for accuracy. The compiled
+implementations, including `direct`, run in the native library. Each family
+runs as one batch on every available kernel and with automatic selection. A
+disagreement with the scalar kernel of the same implementation stops the
+run, so the tables report each implementation once.
 
-In `opentanuki-stability-3`, each summary group and raw case has a
-`methods` object keyed by algorithm slug. The old top-level `studio44`
-and `guarded-44` metrics are now `methods["studio-44"]` and
-`methods["guarded-44"]`. The independent `direct` baseline stays separate
-from the compiled `direct` method.
-`closer[algorithm]` replaces the two method-specific comparison fields.
-It records `smaller`, `equal` or `larger` for one case and their counts
-for a group. Only methods supporting the group's precision are included.
+In `opentanuki-stability-4`, each summary group and raw case has a
+`methods` object keyed by implementation slug, such as
+`methods["guarded-44"]`. The top-level `implementations` object maps each
+slug to its implementation ID, algorithm slug, the kernel ID of every
+compiled backend and the backends checked. The independent `direct` baseline
+stays separate from the compiled `direct` implementation. For each slug,
+`closer[slug]` records `smaller`, `equal` or `larger` for one case and their
+counts for a group. Only implementations supporting the group's precision
+are included.
 
 ## Measures
 

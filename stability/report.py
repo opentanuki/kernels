@@ -54,7 +54,8 @@ def markdown(doc):
         f"commit `{doc['commit']}`", "",
         f"{doc['cases']:,} cases · seed {doc['seed']} · NumPy {doc['numpy']} · "
         f"checked {', '.join(doc['backends'])}", "",
-        "Every tested backend matched its own scalar implementation byte for byte. "
+        "Implementations: " + " · ".join(f"{slug} `{m['id']}`" for slug, m in doc["implementations"].items()), "",
+        "Every tested backend matched the scalar kernel of its implementation byte for byte. "
         "The reference is the exact product of the stored inputs. "
         "The direct baseline rounds in the input precision.", "",
         "η divides the error norm by unit roundoff times the two input norms. "
@@ -66,8 +67,9 @@ def markdown(doc):
         if not rows:
             continue
         lines += [f"## {dtype} · unit roundoff `2^-{bits}`", "",
-                  "The last column compares each method with direct multiplication using exact squared errors.", "",
-                  "| Family | Method | Cases | Median η | Direct median η | p95 η | p99 η | Max η "
+                  "The last column compares each implementation with direct multiplication using exact squared "
+                  "errors.", "",
+                  "| Family | Implementation | Cases | Median η | Direct median η | p95 η | p99 η | Max η "
                   "| Smaller / equal / larger |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
         for row in rows:
             baseline = fmt(row["direct"]["normalized"]["median"])
@@ -79,7 +81,7 @@ def markdown(doc):
         lines += ["", "### Cancellation errors", "",
                   "Relative errors omit exact zero products. Coordinate ratios omit exact zero "
                   "coordinates. The last column counts those coordinates returned as nonzero.", "",
-                  "| Family | Method | Zero products | Max relative | Max coordinate relative "
+                  "| Family | Implementation | Zero products | Max relative | Max coordinate relative "
                   "| Spurious |", "|---|---|---:|---:|---:|---:|"]
         for row in rows:
             for method, data in [*row["methods"].items(), ("Direct baseline", row["direct"])]:

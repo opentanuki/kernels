@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Open TANUKI implementation",
+  "description": "Code realizing one algorithm for a map, with one kernel for each backend routine, the layout of its coefficients and the processors on which each kernel can run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "name", "algorithm_slug", "map", "algorithm", "circuit", "abi_version",
+    "input_dimensions", "output_dimension", "layout", "batched", "symbols", "variants"
+  ],
+  "properties": {
+    "id": {"type": "string", "pattern": "^I[0-9]{6}$", "description": "Permanent identifier of the implementation."},
+    "default": {"type": "boolean", "default": false, "description": "Select this implementation when a caller names no implementation and several candidates remain, either all implementations of the map or those realizing the requested algorithm. At most one implementation per map may be the default."},
+    "name": {"type": "string", "minLength": 1, "description": "Name of the operation and the method used to compute it."},
+    "algorithm_slug": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "description": "Name of the realized algorithm, which callers can use to select the default implementation among those realizing it."},
+    "placeholder_references": {"type": "boolean", "default": false, "description": "True while the catalogue identifiers are examples awaiting assignment."},
+    "map": {"type": "string", "pattern": "^M[0-9]{6,}$", "description": "Map computed by the implementation."},
+    "algorithm": {"type": "string", "pattern": "^A[0-9]{6,}$", "description": "Algorithm realized by the implementation."},
+    "circuit": {"type": "string", "pattern": "^C[0-9]{6,}$", "description": "Primary circuit evaluated by every kernel, specifying the arithmetic operations."},
+    "fallback": {
+      "type": "object", "additionalProperties": false,
+      "required": ["circuit", "when"],
+      "description": "An alternative circuit for the same map and the rule by which every kernel uses it. The operation count of the primary circuit excludes the test and any recomputation.",
+      "properties": {
+        "circuit": {"type": "string", "pattern": "^C[0-9]{6,}$", "description": "Circuit used to compute the alternative result."},
+        "when": {"type": "string", "minLength": 1, "description": "Conditions under which a kernel selects or recomputes an output with the alternative circuit."}
+      }
+    },
+    "abi_version": {"const": 2, "description": "Version of the calling convention defined in kernel.h."},
+    "parameters": {"type": "object", "description": "Parameter values fixed when the implementation is compiled."},
+    "basis": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true, "description": "Basis elements in coefficient order when the inputs and output share one basis."},
+    "input_dimensions": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1, "maximum": 2147483647}, "description": "Number of coefficients in each input, in argument order."},
+    "output_dimension": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "Number of coefficients returned for one evaluation."},
+    "layout": {"const": "row-major", "description": "The coefficients of one element occupy consecutive positions."},
+    "planar": {"type": "boolean", "description": "Also export planar entry points, named with the suffix _planar, in which coefficient j of element i lies at position j * stride + i."},
+    "batched": {"const": true, "description": "Every entry point accepts a batch of independent pairs of rows."},
+    "symbols": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": {"enum": ["float32", "float64"]},
+      "additionalProperties": {"type": "string", "pattern": "^ot_[a-z0-9_]+$"},
+      "description": "Exported C function for each coefficient type."
+    },
+    "variants": {
+      "type": "object", "required": ["scalar"],
+      "propertyNames": {"enum": ["scalar", "sse2", "avx2", "avx512", "neon"]},
+      "description": "Kernels selected by the dispatcher on supported processors, keyed by backend.",
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": ["kernel", "architecture", "requires", "source"],
+        "properties": {
+          "kernel": {"type": "string", "pattern": "^K[0-9]{6}$", "description": "Permanent identifier of the native routine for this backend."},
+          "architecture": {"enum": ["generic", "x86_64", "aarch64"], "description": "Processor family supported by this kernel."},
+          "requires": {"type": "array", "items": {"enum": ["sse2", "avx2", "fma", "avx512f", "neon"]}, "uniqueItems": true, "description": "Instruction sets that must all be available before the kernel runs."},
+          "source": {"type": "string", "pattern": "^[a-z0-9_]+[.]c$", "description": "C source file beside implementation.yml."}
+        }
+      }
+    }
+  }
+}

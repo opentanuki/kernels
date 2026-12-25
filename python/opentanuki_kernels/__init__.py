@@ -1,73 +1,104 @@
-"""NumPy interface to the kernels registered in this native library."""
+"""NumPy interface to the implementations registered in this native library."""
 
 import ctypes as ct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import sys
+from types import MappingProxyType
+from typing import Mapping, NamedTuple
 
 import numpy as np
 
-__all__ = ["Kernel", "kernels", "available_maps", "available_algorithms", "available_backends",
-           "select_backend", "apply", "pentarnion_mul"]
+__all__ = ["Implementation", "implementations", "available_maps", "available_implementations",
+           "available_algorithms", "available_backends", "select_backend", "select_kernel", "apply",
+           "pentarnion_mul"]
 _names = ("auto", "scalar", "sse2", "avx2", "avx512", "neon")
 _ext = {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
 _lib = ct.CDLL(str(Path(__file__).with_name("otkernels" + _ext)))
 _lib.ot_abi_version.argtypes = []
-if _lib.ot_abi_version() != 1:
-    raise ImportError("Open TANUKI kernel ABI version 1 is required")
+if _lib.ot_abi_version() != 2:
+    raise ImportError("Kernel library ABI version 2 is required")
 _function = ct.CFUNCTYPE(ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_size_t, ct.c_int)
 _planar = ct.CFUNCTYPE(ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_size_t, ct.c_size_t, ct.c_int)
 
 
 class _Info(ct.Structure):
     _fields_ = [
-        ("id", ct.c_char_p), ("map", ct.c_char_p), ("algorithm", ct.c_char_p),
+        ("id", ct.c_char_p), ("map", ct.c_char_p), ("slug", ct.c_char_p),
+        ("algorithm", ct.c_char_p), ("circuit", ct.c_char_p),
         ("left", ct.c_size_t), ("right", ct.c_size_t), ("output", ct.c_size_t),
         ("is_default", ct.c_int), ("f32", _function), ("f64", _function),
         ("planar_f32", _planar), ("planar_f64", _planar),
+        ("kernels", ct.c_char_p * len(_names)),
     ]
 
 
-_lib.ot_kernel_count.argtypes = []
-_lib.ot_kernel_count.restype = ct.c_size_t
-_lib.ot_kernel_at.argtypes = [ct.c_size_t]
-_lib.ot_kernel_at.restype = ct.POINTER(_Info)
-_lib.ot_kernel_available.argtypes = [ct.c_size_t, ct.c_int]
-_lib.ot_kernel_select.argtypes = [ct.c_size_t, ct.c_size_t, ct.c_size_t]
+_lib.ot_implementation_count.argtypes = []
+_lib.ot_implementation_count.restype = ct.c_size_t
+_lib.ot_implementation_at.argtypes = [ct.c_size_t]
+_lib.ot_implementation_at.restype = ct.POINTER(_Info)
+_lib.ot_implementation_available.argtypes = [ct.c_size_t, ct.c_int]
+_lib.ot_implementation_select.argtypes = [ct.c_size_t, ct.c_size_t, ct.c_size_t]
+_lib.ot_implementation_kernel.argtypes = [ct.c_size_t, ct.c_size_t, ct.c_size_t]
+_lib.ot_implementation_kernel.restype = ct.c_char_p
 _lib.ot_available.argtypes = [ct.c_int]
 _lib.ot_select.argtypes = [ct.c_size_t, ct.c_size_t]
 
 
 @dataclass(frozen=True)
-class Kernel:
-    """A compiled method with its supported precisions and usable CPU backends."""
+class Implementation:
+    """Compiled code realizing one algorithm for a map, with one kernel per backend.
+
+    The slug names the implementation within its map, and the algorithm slug
+    names the algorithm it realizes. The circuit is the catalogue ID of the
+    primary circuit. The kernels mapping gives the kernel ID of every backend
+    compiled into this library, while backends lists the compiled backends
+    that this CPU can run.
+    """
 
     id: str
+    slug: str
     map: str
     algorithm: str
-    input_dimensions: tuple[int, int]
-    output_dimension: int
-    default: bool
+    circuit: str
+    kernels: Mapping[str, str] = field(hash=False)
     precisions: tuple[str, ...]
     backends: tuple[str, ...]
-    layouts: tuple[str, ...] = ("rows",)
+    layouts: tuple[str, ...]
+    default: bool
+    input_dimensions: tuple[int, int]
+    output_dimension: int
+
+
+class _Entry(NamedTuple):
+    implementation: Implementation
+    index: int
+    functions: dict
+    planar: dict
 
 
 def _read_registry():
-    groups = {}
-    for i in range(_lib.ot_kernel_count()):
-        info = _lib.ot_kernel_at(i).contents
+    entries = []
+    for i in range(_lib.ot_implementation_count()):
+        info = _lib.ot_implementation_at(i).contents
         funcs = {name: fn for name, fn in (("float32", info.f32), ("float64", info.f64)) if fn}
         planar = {name: fn for name, fn in (("float32", info.planar_f32), ("float64", info.planar_f64)) if fn}
-        backends = tuple(name for k, name in enumerate(_names) if k and _lib.ot_kernel_available(i, k))
-        kernel = Kernel(info.id.decode(), info.map.decode(), info.algorithm.decode(),
-                        (info.left, info.right), info.output, bool(info.is_default),
-                        tuple(funcs), backends, ("rows", "planar") if planar else ("rows",))
-        groups.setdefault(kernel.map, {})[kernel.algorithm] = (kernel, i, funcs, planar)
-    return groups
+        backends = tuple(name for k, name in enumerate(_names) if k and _lib.ot_implementation_available(i, k))
+        kernels = {name: info.kernels[k].decode() for k, name in enumerate(_names) if info.kernels[k]}
+        implementation = Implementation(
+            info.id.decode(), info.slug.decode(), info.map.decode(), info.algorithm.decode(),
+            info.circuit.decode(), MappingProxyType(kernels), tuple(funcs), backends,
+            ("rows", "planar") if planar else ("rows",), bool(info.is_default),
+            (info.left, info.right), info.output)
+        entries.append(_Entry(implementation, i, funcs, planar))
+    return entries
 
 
-_registry = _read_registry()
+_entries = _read_registry()
+_registry = {}
+for _entry in _entries:
+    _registry.setdefault(_entry.implementation.map, {})[_entry.implementation.slug] = _entry
+_by_id = {entry.implementation.id: entry for entry in _entries}
 
 
 def available_maps():
@@ -81,90 +112,152 @@ def _group(map):
     return _registry[map]
 
 
-def kernels(map=None):
-    """List the registered kernels, optionally restricted to one map."""
-    groups = _registry.values() if map is None else [_group(map)]
-    return tuple(item[0] for group in groups for item in group.values())
+def implementations(map=None):
+    """List the registered implementations in ID order, optionally restricted to one map."""
+    if map is not None:
+        _group(map)
+    return tuple(e.implementation for e in _entries if map is None or e.implementation.map == map)
 
 
-def available_algorithms(map):
-    """Return the algorithm slugs registered for a map."""
+def available_implementations(map):
+    """Return the implementation slugs registered for a map in ID order."""
     return tuple(_group(map))
 
 
-def _resolve(map, algorithm):
+def available_algorithms(map):
+    """Return the algorithm slugs realized by the implementations of a map."""
+    return tuple(dict.fromkeys(e.implementation.algorithm for e in _group(map).values()))
+
+
+def _choose(options, map, implementation=None, algorithm=None):
+    """Choose among the implementations of one map.
+
+    An implementation slug or ID selects that implementation, and an
+    algorithm slug must then agree with it. Otherwise the candidates are all
+    options or those realizing the algorithm. A single candidate is chosen
+    directly, and several resolve to the default among them.
+    """
+    if implementation is not None:
+        chosen = [x for x in options if implementation in (x.slug, x.id)]
+        if not chosen:
+            raise ValueError(f"unknown implementation {implementation!r} for {map!r}, "
+                             f"expected one of {tuple(x.slug for x in options)}")
+        if algorithm is not None and chosen[0].algorithm != algorithm:
+            raise ValueError(f"implementation {implementation!r} realizes {chosen[0].algorithm!r}, "
+                             f"not {algorithm!r}")
+        return chosen[0]
+    candidates = options
+    if algorithm is not None:
+        candidates = [x for x in options if x.algorithm == algorithm]
+        if not candidates:
+            raise ValueError(f"unknown algorithm {algorithm!r} for {map!r}, expected one of "
+                             f"{tuple(dict.fromkeys(x.algorithm for x in options))}")
+    if len(candidates) == 1:
+        return candidates[0]
+    # A map has at most one default
+    for candidate in candidates:
+        if candidate.default:
+            return candidate
+    raise ValueError(f"ambiguous choice for {map!r}, specify an implementation from "
+                     f"{tuple(x.slug for x in candidates)}")
+
+
+def _resolve(map, implementation=None, algorithm=None):
+    if map is None:
+        if implementation in _by_id:
+            map = _by_id[implementation].implementation.map
+        elif len(_registry) == 1:
+            map = next(iter(_registry))
+        else:
+            raise ValueError(f"specify a map, expected one of {available_maps()}")
     group = _group(map)
-    if algorithm is None:
-        if len(group) == 1:
-            return next(iter(group.values()))
-        for entry in group.values():
-            if entry[0].default:
-                return entry
-        raise ValueError(f"specify an algorithm for {map!r}, expected one of {tuple(group)}")
-    if algorithm not in group:
-        raise ValueError(f"unknown algorithm {algorithm!r}, expected one of {tuple(group)}")
-    return group[algorithm]
+    chosen = _choose(tuple(e.implementation for e in group.values()), map, implementation, algorithm)
+    return group[chosen.slug]
 
 
-def available_backends(*, map=None, algorithm=None):
-    """Return CPU backends, optionally restricted to one method."""
-    if map is not None or algorithm is not None:
-        return _resolve(map, algorithm)[0].backends
-    return tuple(name for i, name in enumerate(_names) if i and _lib.ot_available(i))
+def available_backends(*, map=None, implementation=None, algorithm=None):
+    """Return CPU backends, optionally restricted to one implementation."""
+    if map is None and implementation is None and algorithm is None:
+        return tuple(name for i, name in enumerate(_names) if i and _lib.ot_available(i))
+    return _resolve(map, implementation, algorithm).implementation.backends
 
 
-def select_backend(count, dtype=np.float64, *, map=None, algorithm=None):
-    """Predict automatic dispatch for a batch, optionally for one method."""
+def _batch(count, dtype):
     dtype = np.dtype(dtype)
     if dtype not in (np.dtype("float32"), np.dtype("float64")):
         raise TypeError("expected native float32 or float64")
     if not isinstance(count, (int, np.integer)) or not 0 <= int(count) <= sys.maxsize:
         raise ValueError("count must be a nonnegative machine integer")
-    if map is None and algorithm is None:
-        return _names[_lib.ot_select(int(count), dtype.itemsize)]
-    kernel, index, _, _ = _resolve(map, algorithm)
-    selected = _lib.ot_kernel_select(index, int(count), dtype.itemsize)
+    return int(count), dtype
+
+
+def select_backend(count, dtype=np.float64, *, map=None, implementation=None, algorithm=None):
+    """Predict automatic dispatch for a batch, optionally for one implementation."""
+    count, dtype = _batch(count, dtype)
+    if map is None and implementation is None and algorithm is None:
+        return _names[_lib.ot_select(count, dtype.itemsize)]
+    entry = _resolve(map, implementation, algorithm)
+    selected = _lib.ot_implementation_select(entry.index, count, dtype.itemsize)
     if selected < 0:
-        raise TypeError(f"{kernel.algorithm} does not support {dtype}")
+        raise TypeError(f"{entry.implementation.slug} does not support {dtype}")
     return _names[selected]
 
 
-def apply(map, a, b, *, algorithm=None, backend="auto"):
+def select_kernel(count, dtype=np.float64, *, map=None, implementation=None, algorithm=None):
+    """Return the ID of the kernel that automatic dispatch runs for a batch.
+
+    The implementation is chosen as in apply. The map may be omitted when it
+    is the only one compiled or when the implementation is given by its ID.
+    """
+    count, dtype = _batch(count, dtype)
+    entry = _resolve(map, implementation, algorithm)
+    kernel = _lib.ot_implementation_kernel(entry.index, count, dtype.itemsize)
+    if kernel is None:
+        raise TypeError(f"{entry.implementation.slug} does not support {dtype}")
+    return kernel.decode()
+
+
+def apply(map, a, b, *, implementation=None, algorithm=None, backend="auto"):
     """Evaluate a binary map on two arrays with matching batch dimensions.
 
+    The implementation is given by its slug or ID. Without one, an algorithm
+    slug restricts the candidates to the implementations realizing it, and
+    the map's only candidate or its default among several is used.
+
     When both inputs are Fortran-ordered, each coefficient is contiguous and
-    the method's planar kernel runs without copying. The result is then
-    Fortran-ordered as well. Other inputs use the row kernel and a C-ordered
-    result, after copying any input that is not C-ordered.
+    the implementation's planar kernel runs without copying. The result is
+    then Fortran-ordered as well. Other inputs use the row kernel and a
+    C-ordered result, after copying any input that is not C-ordered.
     """
-    kernel, _, functions, planar = _resolve(map, algorithm)
+    impl, _, functions, planar = _resolve(map, implementation, algorithm)
     a, b = np.asarray(a), np.asarray(b)
     if (not a.ndim or not b.ndim or a.shape[:-1] != b.shape[:-1] or
-            (a.shape[-1], b.shape[-1]) != kernel.input_dimensions):
-        raise ValueError(f"expected matching batches with last dimensions {kernel.input_dimensions}")
+            (a.shape[-1], b.shape[-1]) != impl.input_dimensions):
+        raise ValueError(f"expected matching batches with last dimensions {impl.input_dimensions}")
     if a.dtype != b.dtype or not a.dtype.isnative or a.dtype.name not in functions:
-        raise TypeError(f"inputs must share a native dtype in {kernel.precisions}")
+        raise TypeError(f"inputs must share a native dtype in {impl.precisions}")
     if backend not in _names:
         raise ValueError(f"unknown backend {backend!r}, expected one of {_names}")
     count = a.size // a.shape[-1]
     if (a.dtype.name in planar and a.ndim > 1 and all(x.flags.f_contiguous and x.flags.aligned for x in (a, b))
             and not (a.flags.c_contiguous and b.flags.c_contiguous)):
-        out = np.empty((*a.shape[:-1], kernel.output_dimension), dtype=a.dtype, order="F")
+        out = np.empty((*a.shape[:-1], impl.output_dimension), dtype=a.dtype, order="F")
         status = planar[a.dtype.name](a.ctypes.data, b.ctypes.data, out.ctypes.data, count, count,
                                       _names.index(backend))
     else:
         a = np.require(a, requirements=["C", "A"])
         b = np.require(b, requirements=["C", "A"])
-        out = np.empty((*a.shape[:-1], kernel.output_dimension), dtype=a.dtype)
+        out = np.empty((*a.shape[:-1], impl.output_dimension), dtype=a.dtype)
         status = functions[a.dtype.name](a.ctypes.data, b.ctypes.data, out.ctypes.data, count,
                                          _names.index(backend))
     if status == 2:
-        raise RuntimeError(f"{backend} is unavailable for {kernel.algorithm} on this CPU")
+        raise RuntimeError(f"{backend} is unavailable for {impl.slug} on this CPU")
     if status:
         raise ValueError(f"invalid kernel call (status {status})")
     return out
 
 
-def pentarnion_mul(a, b, *, algorithm=None, backend="auto"):
+def pentarnion_mul(a, b, *, implementation=None, algorithm=None, backend="auto"):
     """Multiply Studio pentarnions at gamma=1 in the basis (1, I, J, K, L)."""
-    return apply("pentarnion-multiplication", a, b, algorithm=algorithm, backend=backend)
+    return apply("pentarnion-multiplication", a, b, implementation=implementation,
+                 algorithm=algorithm, backend=backend)

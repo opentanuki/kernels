@@ -3,4 +3,5 @@ from registry import discover
 
 if __name__ == "__main__":
     for record in discover():
-        print(f"Validated {record['id']} in {record['family']}/{record['method']}")
+        kernels = ", ".join(f"{backend} {variant['kernel']}" for backend, variant in record["variants"].items())
+        print(f"Validated {record['id']} in {record['family']}/{record['slug']} with kernels {kernels}")

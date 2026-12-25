@@ -83,41 +83,41 @@ class StabilityTests(unittest.TestCase):
             b[3::4, 0] = 2 * np.sum(a[3::4, 1:] * b[3::4, 1:], axis=1)
             baseline = direct(a, b)
             self.assertTrue(np.all(np.abs(baseline[3::4, 0]) < lo))
-            expected = ot.pentarnion_mul(a, b, algorithm="guarded-44", backend="scalar")
+            expected = ot.pentarnion_mul(a, b, implementation="guarded-44", backend="scalar")
             for start in (1, 2, 3):
                 np.testing.assert_array_equal(expected[start::4], baseline[start::4])
             # Dense rows must really exercise a distinct schedule.
             self.assertFalse(np.array_equal(expected[::4], baseline[::4]))
-            self.assertFalse(np.array_equal(expected[::4], ot.pentarnion_mul(a, b, algorithm="studio-44")[::4]))
+            self.assertFalse(np.array_equal(expected[::4], ot.pentarnion_mul(a, b, implementation="studio-44")[::4]))
             for backend in ("auto", *ot.available_backends()):
-                result = ot.pentarnion_mul(a, b, algorithm="guarded-44", backend=backend)
+                result = ot.pentarnion_mul(a, b, implementation="guarded-44", backend=backend)
                 self.assertEqual(result.tobytes(), expected.tobytes())
 
     def test_guarded_cancellation(self):
         for dtype in (np.float32, np.float64):
             for family, a, b in corpus(dtype, 33, 44):
                 if family in ("zero-divisor", "near-zero-divisor", "exact-cancellation"):
-                    guarded = ot.pentarnion_mul(a, b, algorithm="guarded-44")
+                    guarded = ot.pentarnion_mul(a, b, implementation="guarded-44")
                     np.testing.assert_array_equal(guarded, direct(a, b))
 
     def test_compiled_direct_matches_baseline(self):
-        """The direct method accumulates in the baseline's order and agrees with it on the corpus."""
+        """The direct implementation accumulates in the baseline's order and agrees with it on the corpus."""
         for dtype in (np.float32, np.float64):
             for family, a, b in corpus(dtype, 33, 44):
                 baseline = direct(a, b)
                 for backend in ("auto", *ot.available_backends()):
-                    result = ot.pentarnion_mul(a, b, algorithm="direct", backend=backend)
+                    result = ot.pentarnion_mul(a, b, implementation="direct", backend=backend)
                     self.assertEqual(result.tobytes(), baseline.tobytes(), (dtype, family, backend))
 
     def test_planar_matches_rows(self):
-        """Every method gives the same bytes for planar and row inputs on the corpus."""
+        """Every implementation gives the same bytes for planar and row inputs on the corpus."""
         for dtype in (np.float32, np.float64):
             for family, a, b in corpus(dtype, 33, 44):
                 fa, fb = np.asfortranarray(a), np.asfortranarray(b)
-                for method in ot.available_algorithms("pentarnion-multiplication"):
-                    rows = ot.pentarnion_mul(a, b, algorithm=method, backend="scalar")
+                for method in ot.available_implementations("pentarnion-multiplication"):
+                    rows = ot.pentarnion_mul(a, b, implementation=method, backend="scalar")
                     for backend in ("auto", *ot.available_backends()):
-                        out = ot.pentarnion_mul(fa, fb, algorithm=method, backend=backend)
+                        out = ot.pentarnion_mul(fa, fb, implementation=method, backend=backend)
                         self.assertEqual(np.ascontiguousarray(out).tobytes(), rows.tobytes(),
                                          (dtype, family, method, backend))
 
@@ -132,7 +132,11 @@ class StabilityTests(unittest.TestCase):
             with gzip.open(output.parent / first["raw_file"], "rt", encoding="utf8") as stream:
                 rows = [json.loads(line) for line in stream]
             self.assertEqual(len(rows), first["cases"])
-            self.assertEqual(first["kernels"]["guarded-44"], "K000002")
+            guarded = first["implementations"]["guarded-44"]
+            self.assertEqual((guarded["id"], guarded["algorithm"]), ("I000002", "guarded-44"))
+            self.assertEqual(guarded["kernels"]["scalar"], "K000006")
+            self.assertEqual(guarded["backends"], ["auto", *ot.available_backends(implementation="I000002")])
+            self.assertEqual(first["schema"], "opentanuki-stability-4")
             for g in first["groups"]:
                 self.assertEqual(sum(g["closer"]["guarded-44"].values()), g["cases"])
                 self.assertIn("guarded-44", g["methods"])

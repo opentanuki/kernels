@@ -24,9 +24,9 @@ if(APPLE AND CMAKE_OSX_ARCHITECTURES)
 endif()
 # A metadata edit, addition or removal triggers a fresh configure.
 find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
-file(GLOB_RECURSE manifests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/kernels/kernel.yml")
+file(GLOB_RECURSE manifests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/kernels/implementation.yml")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${manifests} tools/registry.py schemas/kernel.schema.json)
+    ${manifests} tools/registry.py schemas/implementation.schema.json)
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(backends scalar)
 if(OT_SIMD AND NOT MSVC AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -38,22 +38,25 @@ if(OT_SIMD AND NOT MSVC AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         list(APPEND backends neon)
     endif()
 endif()
-set(OT_KERNEL_SELECTION "" CACHE FILEPATH "Optional measurement subset, one kernel ID per line")
+set(OT_IMPLEMENTATION_SELECTION "" CACHE FILEPATH
+    "Optional measurement subset, one implementation ID per line")
 set(selection_args)
-if(OT_KERNEL_SELECTION)
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${OT_KERNEL_SELECTION}")
-    list(APPEND selection_args --selection "${OT_KERNEL_SELECTION}")
+if(OT_IMPLEMENTATION_SELECTION)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${OT_IMPLEMENTATION_SELECTION}")
+    list(APPEND selection_args --selection "${OT_IMPLEMENTATION_SELECTION}")
 endif()
 execute_process(COMMAND "${Python_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/registry.py"
     "${generated}" ${backends} ${selection_args} RESULT_VARIABLE registry_result)
 if(NOT registry_result EQUAL 0)
-    message(FATAL_ERROR "Kernel registration failed. Check the manifests and Python build dependencies.")
+    message(FATAL_ERROR "Implementation registration failed. Check the manifests and Python build dependencies.")
 endif()
 
-function(ot_source file id backend)
+# Each source defines one kernel. Its vector routines pass remaining rows to
+# the scalar kernel of the same implementation.
+function(ot_source file kernel scalar backend)
     target_sources(otkernels PRIVATE "${file}")
     set_source_files_properties("${file}" PROPERTIES
-        COMPILE_DEFINITIONS "OT_KERNEL_ID=${id};OT_VARIANT=${backend}")
+        COMPILE_DEFINITIONS "OT_KERNEL_ID=${kernel};OT_SCALAR_KERNEL_ID=${scalar}")
     if(NOT backend STREQUAL "scalar")
         set_property(SOURCE "${file}" APPEND PROPERTY COMPILE_OPTIONS -fno-tree-vectorize)
         if(backend STREQUAL "avx2")
@@ -64,10 +67,10 @@ function(ot_source file id backend)
     endif()
 endfunction()
 
-function(ot_manifest directory family method)
+function(ot_manifest directory family slug)
     if(SKBUILD)
-        install(FILES "${directory}/kernel.yml"
-                DESTINATION "opentanuki_kernels/kernels/${family}/${method}")
+        install(FILES "${directory}/implementation.yml"
+                DESTINATION "opentanuki_kernels/kernels/${family}/${slug}")
     endif()
 endfunction()
 

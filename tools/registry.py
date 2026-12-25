@@ -1,4 +1,4 @@
-"""Validate kernel manifests and emit build inputs in deterministic ID order."""
+"""Validate implementation manifests and emit build inputs in deterministic ID order."""
 
 import argparse
 import json
@@ -18,13 +18,15 @@ BACKENDS = {
     "neon": ("aarch64", {"neon"}),
 }
 TYPES = {"float32": ("float", "f32"), "float64": ("double", "f64")}
-RESERVED = {"ot_kernel_info", "ot_f32", "ot_f64", "ot_planar_f32", "ot_planar_f64", "ot_abi_version",
-            "ot_available", "ot_select", "ot_kernel_count", "ot_kernel_at", "ot_kernel_available",
-            "ot_kernel_select"}
+RESERVED = {"ot_implementation_info", "ot_f32", "ot_f64", "ot_planar_f32", "ot_planar_f64",
+            "ot_abi_version", "ot_available", "ot_select", "ot_implementation_count",
+            "ot_implementation_at", "ot_implementation_available", "ot_implementation_select",
+            "ot_implementation_kernel"}
+SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 
 
 def planar_symbol(symbol):
-    """The planar entry point of a method that declares planar: true."""
+    """The planar entry point of an implementation that declares planar: true."""
     return symbol + "_planar"
 
 
@@ -37,24 +39,23 @@ class UniqueLoader(yaml.SafeLoader):
 
 
 def discover(root=ROOT):
-    schema = json.loads((root / "schemas/kernel.schema.json").read_text(encoding="utf-8"))
+    schema = json.loads((root / "schemas/implementation.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
-    records, signatures, defaults = {}, {}, set()
+    records, signatures, defaults, kernels = {}, {}, set(), set()
     symbols = RESERVED.copy()
-    for path in sorted((root / "kernels").rglob("kernel.yml")):
+    for path in sorted((root / "kernels").rglob("implementation.yml")):
         parts = path.relative_to(root / "kernels").parts
-        if len(parts) != 3 or not all(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", s)
-                                      for s in parts[:2]):
-            raise ValueError(f"{path}: expected kernels/<map-slug>/<method-slug>/kernel.yml")
-        family, method, _ = parts
+        if len(parts) != 3 or not all(re.fullmatch(SLUG, s) for s in parts[:2]):
+            raise ValueError(f"{path}: expected kernels/<map-slug>/<implementation-slug>/implementation.yml")
+        family, slug, _ = parts
         record = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueLoader)
         error = next(validator.iter_errors(record), None)
         if error:
             raise ValueError(f"{path}: {error.json_path}: {error.message}")
-        kid = record["id"]
-        if kid in records or not re.fullmatch(r"K[0-9]{6}", kid):
-            raise ValueError(f"{path}: invalid or duplicate kernel ID {kid!r}")
+        iid = record["id"]
+        if iid in records or not re.fullmatch(r"I[0-9]{6}", iid):
+            raise ValueError(f"{path}: invalid or duplicate implementation ID {iid!r}")
         names = list(record["symbols"].values())
         if record.get("planar"):
             names += [planar_symbol(s) for s in names]
@@ -77,18 +78,24 @@ def discover(root=ROOT):
         for backend, variant in record["variants"].items():
             if (variant["architecture"], set(variant["requires"])) != BACKENDS[backend]:
                 raise ValueError(f"{path}: inconsistent requirements for {backend}")
+            kid = variant["kernel"]
+            if kid in kernels or not re.fullmatch(r"K[0-9]{6}", kid):
+                raise ValueError(f"{path}: invalid or duplicate kernel ID {kid!r}")
+            kernels.add(kid)
             source = variant["source"]
             if not re.fullmatch(r"[a-z0-9_]+[.]c", source) or source in sources:
                 raise ValueError(f"{path}: invalid or repeated variant source {source!r}")
             sources.add(source)
             if not (path.parent / source).is_file():
                 raise FileNotFoundError(path.parent / source)
-        refs = [record[k] for k in ("map", "algorithm", "circuit", "implementation")]
+        refs = [record[k] for k in ("map", "algorithm", "circuit")]
+        if "fallback" in record:
+            refs.append(record["fallback"]["circuit"])
         if any(int(ref[1:]) == 0 for ref in refs) and not record.get("placeholder_references"):
             raise ValueError(f"{path}: unmarked placeholder references")
-        records[kid] = dict(record, family=family, method=method)
+        records[iid] = dict(record, family=family, slug=slug)
     if not records:
-        raise ValueError("No kernel metadata found")
+        raise ValueError("No implementation manifests found")
     return [records[k] for k in sorted(records)]
 
 
@@ -99,10 +106,10 @@ def selected(records, selection):
     ids = selection.read_text(encoding="utf-8").splitlines()
     requested = set(ids)
     if not ids or len(ids) != len(requested):
-        raise ValueError("Expected a nonempty list of distinct kernel IDs")
+        raise ValueError("Expected a nonempty list of distinct implementation IDs")
     missing = requested.difference(r["id"] for r in records)
     if missing:
-        raise ValueError(f"Unknown kernel IDs in {selection}: {sorted(missing)}")
+        raise ValueError(f"Unknown implementation IDs in {selection}: {sorted(missing)}")
     return [r for r in records if r["id"] in requested]
 
 
@@ -117,38 +124,43 @@ def generate(records, output, backends):
     sources, public, private, entries, wrappers = [], [], [], [], []
     families = sorted({r["family"] for r in records})
     for index, record in enumerate(records):
-        kid, family, method = record["id"], record["family"], record["method"]
-        directory = f"kernels/{family}/{method}"
+        iid, family, slug = record["id"], record["family"], record["slug"]
+        directory = f"kernels/{family}/{slug}"
         left, right = record["input_dimensions"]
         size = record["output_dimension"]
         symbols = record["symbols"]
         default = int(record.get("default", False))
         planar = bool(record.get("planar"))
-        sources.append(f"ot_manifest({directory} {family} {method})")
+        compiled = [b for b in backends if b in record["variants"]]
+        scalar = record["variants"]["scalar"]["kernel"]
+        sources.append(f"ot_manifest({directory} {family} {slug})")
         names = ", ".join(symbols.get(dtype, "NULL") for dtype in TYPES)
         planar_names = ", ".join(planar_symbol(symbols[dtype]) if planar and dtype in symbols else "NULL"
                                  for dtype in TYPES)
-        entries.append(f'    {{ {{"{kid}", "{family}", "{method}", {left}, {right}, '
-                       f'{size}, {default}, {names}, {planar_names}}}, {{')
+        kernels = ", ".join(f'[OT_{b.upper()}] = "{record["variants"][b]["kernel"]}"' for b in compiled)
+        entries.append(f'    {{ {{"{iid}", "{family}", "{slug}", "{record["algorithm_slug"]}", '
+                       f'"{record["circuit"]}", {left}, {right}, {size}, {default}, {names}, '
+                       f'{planar_names}, {{{kernels}}}}}, {{')
         tables = {"": [], "planar_": []}
-        for backend in backends:
-            if backend not in record["variants"]:
-                continue
-            source = record["variants"][backend]["source"]
-            sources.append(f"ot_source({directory}/{source} {kid} {backend})")
+        for backend in compiled:
+            variant = record["variants"][backend]
+            kid = variant["kernel"]
+            sources.append(f"ot_source({directory}/{variant['source']} {kid} {scalar} {backend})")
             for layout, extra in (("", ""), ("planar_", ", size_t")):
                 if layout and not planar:
                     continue
                 functions = []
                 for dtype, (_, suffix) in TYPES.items():
-                    name = f"ot_impl_{kid}_{backend}_{layout}{suffix}"
+                    name = f"ot_impl_{kid}_{layout}{suffix}"
                     if dtype in symbols:
                         private.append(f"void {name}(const void *, const void *, void *, size_t{extra});")
                         functions.append(name)
                     else:
                         functions.append("NULL")
                 tables[layout].append(f'        [OT_{backend.upper()}] = {{{", ".join(functions)}}},')
-        entries.extend([*tables[""], "    }, {", *tables["planar_"], "    } },"])
+        # C17 forbids empty braces, so a missing planar table is written as zero
+        planar_tables = tables["planar_"] if planar else ["        {NULL},"]
+        entries.extend([*tables[""], "    }, {", *planar_tables, "    } },"])
         for dtype, (ctype, _) in TYPES.items():
             if dtype not in symbols:
                 continue

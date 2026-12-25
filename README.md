@@ -1,13 +1,18 @@
 # Open TANUKI kernels
 
-Native C17 arithmetic kernels with a NumPy interface. Three algorithms compute
+Native C17 arithmetic kernels with a NumPy interface. An implementation
+realizes one algorithm and provides one kernel, a native routine with its own
+ID, for each instruction set it supports. Three implementations compute
 Studio pentarnion multiplication at γ = 1 in single and double precision.
 
-| Python `algorithm` | Method |
-|---|---|
-| [`studio-44`](kernels/pentarnion-multiplication/studio-44) | The original 44-operation circuit. |
-| [`guarded-44`](kernels/pentarnion-multiplication/guarded-44) | Balanced sums with direct multiplication for rows with small or large inputs or small outputs. This is the default. |
-| [`direct`](kernels/pentarnion-multiplication/direct) | All 25 coordinate products of Studio's table, with the six antisymmetric pairs formed once. |
+| Python `implementation` | ID | Kernels | Method |
+|---|---|---|---|
+| [`studio-44`](kernels/pentarnion-multiplication/studio-44) | `I000001` | `K000001`–`K000005` | The original 44-operation circuit. |
+| [`guarded-44`](kernels/pentarnion-multiplication/guarded-44) | `I000002` | `K000006`–`K000010` | Balanced sums with direct multiplication for rows with small or large inputs or small outputs. This is the default. |
+| [`direct`](kernels/pentarnion-multiplication/direct) | `I000003` | `K000011`–`K000015` | All 25 coordinate products of Studio's table, with the six antisymmetric pairs formed once. |
+
+The kernels of each implementation are its scalar, SSE2, AVX2, AVX-512 and
+NEON routines, in that order.
 
 ## Try it in Python
 
@@ -24,8 +29,8 @@ import numpy as np
 import opentanuki_kernels as ot
 
 print(ot.available_maps())
-print(ot.available_algorithms("pentarnion-multiplication"))
-print(ot.kernels())
+print(ot.available_implementations("pentarnion-multiplication"))
+print(ot.implementations())
 
 j = np.array([0, 0, 1, 0, 0], dtype=np.float64)
 l = np.array([0, 0, 0, 0, 1], dtype=np.float64)
@@ -35,9 +40,9 @@ print(ot.pentarnion_mul(l, j))  #  I + K
 rng = np.random.default_rng(44)
 a, b = rng.normal(size=(2, 4096, 5))
 print(ot.available_backends())
-print(ot.select_backend(len(a), a.dtype))
+print(ot.select_backend(len(a), a.dtype), ot.select_kernel(len(a), a.dtype))
 products = ot.pentarnion_mul(a, b)
-direct = ot.apply("pentarnion-multiplication", a, b, algorithm="direct")
+direct = ot.apply("pentarnion-multiplication", a, b, implementation="direct")
 reference = ot.pentarnion_mul(a, b, backend="scalar")
 assert products.tobytes() == reference.tobytes()
 planar = ot.pentarnion_mul(np.asfortranarray(a), np.asfortranarray(b))
@@ -46,22 +51,25 @@ assert np.array_equal(planar, products)
 
 Inputs have matching shape `(..., 5)` and matching `float32` or `float64`
 coefficients. The last axis follows the basis `(1, I, J, K, L)`.
-Automatic selection uses the widest available vector that fits the batch.
-Use the benchmark to identify the fastest variant on a particular machine.
+Pass `implementation` as a slug or an ID, or omit it to use the default.
+Automatic selection uses the widest available vector that fits the batch,
+and `select_kernel` returns the ID of the kernel it runs. Use the benchmark
+to identify the fastest kernel on a particular machine.
 Fortran-ordered inputs, such as the transpose of a `(5, n)` array, keep each
 coefficient contiguous. They run the planar kernels without copying and
 return a Fortran-ordered result. This avoids repacking rows into vectors,
 which is the largest cost of a row-layout call.
 
-## Register another method
+## Register another implementation
 
-Add a directory at `kernels/<map>/<method>/` with a `kernel.yml` and its C
-sources. The directory names identify the map and method in Python and
-the reports. The manifest supplies the kernel ID, dimensions, public C
-symbols and supported backends. See the [registration guide](SPECIFICATION.md#registration)
+Add a directory at `kernels/<map>/<implementation>/` with an
+`implementation.yml` and its C sources. The directory names identify the map
+and implementation in Python and the reports. The manifest supplies the
+implementation ID, a kernel ID and source file for each supported backend,
+the dimensions and the public C symbols. See the [registration guide](SPECIFICATION.md#registration)
 for the source convention and the references needed for a new map.
 
-Rebuild the library or reinstall the wheel to use the new method. CMake
+Rebuild the library or reinstall the wheel to use the new implementation. CMake
 generates the registry under the build directory. Python and both benchmark
 tools read that registry. The installed wheel only needs NumPy at runtime.
 
@@ -89,25 +97,27 @@ assumptions and timing protocol.
 ## Incremental benchmarks
 
 [Kernel benchmarks](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
-measures the kernels affected by a change. Pull requests get a short Linux
-check. A push to `main` runs the full protocol on the five platforms below
-for the selected kernels. Choose **Run workflow** to measure every kernel.
+measures the implementations affected by a change. Pull requests get a short
+Linux check. A push to `main` runs the full protocol on the five platforms
+below for the selected implementations. Choose **Run workflow** to measure
+every implementation.
 
 | Change | Measurements |
 |---|---|
-| Add or edit a method’s manifest or C sources | That method only |
-| Edit a shared map template | All methods of that map |
+| Add or edit an implementation’s manifest or C sources | That implementation only |
+| Edit a shared map template | All implementations of that map |
 | Edit a map’s timing or stability reference | Only the corresponding study for that map |
-| Edit shared runtime code or build configuration | All affected methods |
-| Edit documentation or delete a method | None for those files |
+| Edit shared runtime code or build configuration | All affected implementations |
+| Edit documentation or delete an implementation | None for those files |
 
-The `measurement-plan` artifact lists the selected IDs and commit. Results
-cover only that selection. Consult earlier runs for unchanged methods.
+The `measurement-plan` artifact lists the selected implementation IDs and
+the commit. Results cover only that selection. Consult earlier runs for
+unchanged implementations.
 [Selection rules and local reproduction](SPECIFICATION.md#incremental-measurements)
 explain how to check a particular Git range. Normal wheel builds and
 correctness tests still cover the complete registry.
 
-| Platform | Variants measured when available |
+| Platform | Kernels measured when available |
 |---|---|
 | Linux and macOS, x86-64 | Scalar, SSE2, AVX2, AVX-512 and automatic selection |
 | Linux and macOS, ARM64 | Scalar, NEON and automatic selection |
@@ -115,8 +125,9 @@ correctness tests still cover the complete registry.
 
 Read the Markdown tables in the run summary or download a
 `kernels-<platform>-<architecture>` artifact. Each contains a Markdown report
-and JSON observations for each compiled map. Each speedup
-compares a backend to its own algorithm’s scalar time. To compare algorithms,
+and JSON observations for each compiled map. Each row names the
+implementation and the kernel that ran. Each speedup compares a backend with
+the scalar kernel of the same implementation. To compare implementations,
 use the times for the same batch, precision and backend. Compare digests across
 machines to check agreement. Hosted runners can share hardware, so use a
 dedicated machine to confirm small speed differences.
@@ -130,8 +141,10 @@ python benchmarks/run.py --map pentarnion-multiplication --full --json build/pen
 ## Measure floating-point error
 
 Run `python -m stability --map pentarnion-multiplication` from the repository root after installing the
-kernels. The [stability study](stability/README.md) compares every kernel
-and a NumPy direct baseline with exact rational products in 13,366 cases.
+kernels. The [stability study](stability/README.md) compares every
+implementation and a NumPy direct baseline with exact rational products in
+13,366 cases, after checking each available kernel against the scalar kernel
+of its implementation.
 The workflow adds a separate stability artifact with JSON and
 Markdown summaries and a compressed file containing every input and output.
 
@@ -156,7 +169,8 @@ python -m pip install PyYAML jsonschema
 python tools/validate.py
 ```
 
-Both examples use placeholder database identifiers. All builds and tests run
+The manifests carry permanent implementation and kernel IDs but placeholder
+map, algorithm and circuit identifiers. All builds and tests run
 independently of the catalogue and the Open TANUKI API.
 
 The SIMD organization and paired benchmark design follow

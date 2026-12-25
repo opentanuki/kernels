@@ -1,4 +1,4 @@
-"""Measure the accuracy of registered kernels against exact rational products."""
+"""Measure the accuracy of registered implementations against exact rational products."""
 
 import argparse
 from datetime import datetime, timezone
@@ -24,15 +24,15 @@ def run(output, samples, seed, map_slug=None):
     if map_slug not in maps:
         raise ValueError(f"choose --map from {maps}")
     profile = import_module(".maps." + map_slug.replace("-", "_"), package=__package__)
-    kernels = ot.kernels(map_slug)
+    implementations = ot.implementations(map_slug)
     output.parent.mkdir(parents=True, exist_ok=True)
     raw = output.with_suffix(".cases.jsonl.gz")
     groups = []
     digest = hashlib.sha256()
-    backends = list(dict.fromkeys(b for k in kernels for b in ("auto", *k.backends)))
+    backends = list(dict.fromkeys(b for k in implementations for b in ("auto", *k.backends)))
     with gzip.open(raw, "wt", encoding="utf-8", newline="\n") as archive:
         for dtype in (np.float32, np.float64):
-            methods = [k for k in kernels if dtype.__name__ in k.precisions]
+            methods = [k for k in implementations if dtype.__name__ in k.precisions]
             if not methods:
                 continue
             for family, a, b in profile.corpus(dtype, samples, seed):
@@ -41,20 +41,20 @@ def run(output, samples, seed, map_slug=None):
                         or baseline.dtype != dtype or not np.isfinite(baseline).all()):
                     raise ArithmeticError(f"Invalid baseline in {dtype.__name__}/{family}")
                 results = {}
-                for kernel in methods:
-                    algorithm = kernel.algorithm
-                    circuit = ot.apply(map_slug, a, b, algorithm=algorithm, backend="scalar")
+                for method in methods:
+                    slug = method.slug
+                    circuit = ot.apply(map_slug, a, b, implementation=method.id, backend="scalar")
                     if not np.isfinite(circuit).all():
-                        raise ArithmeticError(f"Nonfinite product in {algorithm}/{dtype.__name__}/{family}")
-                    for backend in ("auto", *kernel.backends):
+                        raise ArithmeticError(f"Nonfinite product in {slug}/{dtype.__name__}/{family}")
+                    for backend in ("auto", *method.backends):
                         if backend == "scalar":
                             continue
-                        other = ot.apply(map_slug, a, b, algorithm=algorithm, backend=backend)
+                        other = ot.apply(map_slug, a, b, implementation=method.id, backend=backend)
                         if other.tobytes() != circuit.tobytes():
                             raise ArithmeticError(
-                                f"{backend} differs from scalar in {algorithm}/{dtype.__name__}/{family}"
+                                f"{backend} differs from scalar in {slug}/{dtype.__name__}/{family}"
                             )
-                    results[algorithm] = circuit
+                    results[slug] = circuit
                 for values in (a, b, *results.values(), baseline):
                     digest.update(values.tobytes())
                 rows = []
@@ -71,10 +71,10 @@ def run(output, samples, seed, map_slug=None):
                 groups.append(summarize(dtype.__name__, family, rows))
 
     doc = dict(
-        schema="opentanuki-stability-3", map=map_slug,
-        kernels={k.algorithm: k.id for k in kernels},
-        methods=[dict(algorithm=k.algorithm, id=k.id, precisions=list(k.precisions),
-                      backends=["auto", *k.backends]) for k in kernels],
+        schema="opentanuki-stability-4", map=map_slug,
+        implementations={k.slug: dict(id=k.id, algorithm=k.algorithm, kernels=dict(k.kernels),
+                                      precisions=list(k.precisions), backends=["auto", *k.backends])
+                         for k in implementations},
         seed=seed, samples=samples,
         cases=sum(g["cases"] for g in groups), groups=groups, raw_file=raw.name,
         digest=digest.hexdigest(), scalar_agreement=True, backends=backends,

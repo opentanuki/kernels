@@ -24,7 +24,7 @@ int ot_available(int backend) {
 typedef void (*ot_batch)(const void *, const void *, void *, size_t);
 typedef void (*ot_planar)(const void *, const void *, void *, size_t, size_t);
 typedef struct {
-    ot_kernel_info info;
+    ot_implementation_info info;
     ot_batch functions[OT_NEON + 1][2];
     ot_planar planar[OT_NEON + 1][2];
 } entry;
@@ -35,26 +35,26 @@ static int execute_planar(size_t index, const void *a, const void *b, void *out,
                           size_t count, size_t stride, size_t itemsize, int backend);
 #include "registry.inc"
 
-size_t ot_kernel_count(void) { return sizeof registry / sizeof *registry; }
+size_t ot_implementation_count(void) { return sizeof registry / sizeof *registry; }
 
-const ot_kernel_info *ot_kernel_at(size_t index) {
-    return index < ot_kernel_count() ? &registry[index].info : NULL;
+const ot_implementation_info *ot_implementation_at(size_t index) {
+    return index < ot_implementation_count() ? &registry[index].info : NULL;
 }
 
-int ot_kernel_available(size_t index, int backend) {
-    if (index >= ot_kernel_count() || !ot_available(backend)) return 0;
+int ot_implementation_available(size_t index, int backend) {
+    if (index >= ot_implementation_count() || !ot_available(backend)) return 0;
     return backend == OT_AUTO || registry[index].functions[backend][0] ||
            registry[index].functions[backend][1];
 }
 
-/* Global queries preserve the original CPU-only selection API. */
+/* Index SIZE_MAX selects by CPU support alone, as ot_select reports. */
 static int select_backend(size_t index, size_t count, size_t itemsize) {
     static const int order[] = {OT_AVX512, OT_AVX2, OT_SSE2, OT_NEON};
     static const int width[] = {64, 32, 16, 16};
     if (itemsize != 4 && itemsize != 8) return -1;
     for (size_t i = 0; i < sizeof order / sizeof *order; ++i) {
         if (count < width[i] / itemsize) continue;
-        if (index == SIZE_MAX ? ot_available(order[i]) : ot_kernel_available(index, order[i]))
+        if (index == SIZE_MAX ? ot_available(order[i]) : ot_implementation_available(index, order[i]))
             return order[i];
     }
     return OT_SCALAR;
@@ -64,16 +64,21 @@ int ot_select(size_t count, size_t itemsize) {
     return select_backend(SIZE_MAX, count, itemsize);
 }
 
-int ot_kernel_select(size_t index, size_t count, size_t itemsize) {
-    const ot_kernel_info *info = ot_kernel_at(index);
+int ot_implementation_select(size_t index, size_t count, size_t itemsize) {
+    const ot_implementation_info *info = ot_implementation_at(index);
     if (!info || (itemsize == 4 && !info->f32) || (itemsize == 8 && !info->f64))
         return -1;
     return select_backend(index, count, itemsize);
 }
 
+const char *ot_implementation_kernel(size_t index, size_t count, size_t itemsize) {
+    int backend = ot_implementation_select(index, count, itemsize);
+    return backend < 0 ? NULL : registry[index].info.kernels[backend];
+}
+
 static int execute(size_t index, const void *a, const void *b, void *out,
                    size_t count, size_t itemsize, int backend) {
-    const ot_kernel_info *info = &registry[index].info;
+    const ot_implementation_info *info = &registry[index].info;
     size_t rows = SIZE_MAX / itemsize;
     if (backend < OT_AUTO || backend > OT_NEON ||
         count > rows / info->left || count > rows / info->right ||
@@ -94,7 +99,7 @@ static int planar_fits(size_t width, size_t count, size_t stride, size_t itemsiz
 
 static int execute_planar(size_t index, const void *a, const void *b, void *out,
                           size_t count, size_t stride, size_t itemsize, int backend) {
-    const ot_kernel_info *info = &registry[index].info;
+    const ot_implementation_info *info = &registry[index].info;
     if (backend < OT_AUTO || backend > OT_NEON || (count && stride < count) ||
         !planar_fits(info->left, count, stride, itemsize) ||
         !planar_fits(info->right, count, stride, itemsize) ||

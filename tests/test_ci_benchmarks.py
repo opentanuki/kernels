@@ -10,25 +10,25 @@ from tools.registry import selected
 
 
 RECORDS = [
-    dict(id="K000001", family="first-map", method="original"),
-    dict(id="K000002", family="first-map", method="added"),
-    dict(id="K000003", family="second", method="original"),
+    dict(id="I000001", family="first-map", slug="original"),
+    dict(id="I000002", family="first-map", slug="added"),
+    dict(id="I000003", family="second", slug="original"),
 ]
-FIRST = {"first-map": ["K000001", "K000002"]}
-ALL = {**FIRST, "second": ["K000003"]}
+FIRST = {"first-map": ["I000001", "I000002"]}
+ALL = {**FIRST, "second": ["I000003"]}
 
 
 class SelectionTests(unittest.TestCase):
-    def test_new_and_modified_methods(self):
-        paths = {"kernels/first-map/added/kernel.yml", "kernels/first-map/added/avx2.c",
+    def test_new_and_modified_implementations(self):
+        paths = {"kernels/first-map/added/implementation.yml", "kernels/first-map/added/avx2.c",
                  "kernels/first-map/added/sub/helper.inc", "kernels/second/original/README.md"}
-        only = {"first-map": ["K000002"]}
+        only = {"first-map": ["I000002"]}
         self.assertEqual(plan(RECORDS, paths), dict(timing=only, stability=only))
         paths.add("kernels/second/original/scalar.c")
-        self.assertEqual(plan(RECORDS, paths)["timing"], {**only, "second": ["K000003"]})
+        self.assertEqual(plan(RECORDS, paths)["timing"], {**only, "second": ["I000003"]})
 
-    def test_removed_methods_and_unrelated_changes(self):
-        paths = {"kernels/first-map/retired/kernel.yml", "kernels/first-map/retired/old.c",
+    def test_removed_implementations_and_unrelated_changes(self):
+        paths = {"kernels/first-map/retired/implementation.yml", "kernels/first-map/retired/old.c",
                  "kernels/first-map/README.md", "tests/test_kernel.c", "README.md"}
         for changed in (set(), paths):
             self.assertEqual(plan(RECORDS, changed), dict(timing={}, stability={}))
@@ -48,16 +48,16 @@ class SelectionTests(unittest.TestCase):
                          dict(timing=ALL, stability={}))
         self.assertEqual(plan(RECORDS, {"stability/metrics.py", "python/wrapper.py",
                                         "kernels/first-map/added/avx512.c"}),
-                         dict(timing={"first-map": ["K000002"]}, stability=ALL))
+                         dict(timing={"first-map": ["I000002"]}, stability=ALL))
 
     def test_selection_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "ids.txt"
-            for invalid in ("", "K000001\nK000001", "K000009"):
+            for invalid in ("", "I000001\nI000001", "I000009", "K000001"):
                 p.write_text(invalid)
                 with self.assertRaises(ValueError):
                     selected(RECORDS, p)
-            p.write_text("K000003\nK000001\n")
+            p.write_text("I000003\nI000001\n")
             self.assertEqual(selected(RECORDS, p), [RECORDS[0], RECORDS[2]])
             self.assertEqual(selected(RECORDS, None), RECORDS)
 
@@ -78,7 +78,7 @@ class SelectionTests(unittest.TestCase):
             self.assertIsNone(changes("1" * 40, root))
             with self.assertRaises(ValueError):
                 changes("--help", root)
-            a = "kernels/first-map/added/kernel.yml"
+            a = "kernels/first-map/added/implementation.yml"
             b = "kernels/second/original/with spaces.inc"
             for path in (a, b):
                 (root / path).parent.mkdir(parents=True)

@@ -52,7 +52,7 @@ static uint64_t checksum(const void *buf, size_t size) {
 static const char *names[] = {"auto", "scalar", "sse2", "avx2", "avx512", "neon"};
 
 /* The registry supplies all implementations. Each map supplies one
- * independent long-double reference regardless of its method count. */
+ * independent long-double reference regardless of its implementation count. */
 #define OT_MAP(slug, fn) void fn(const long double *, const long double *, long double *);
 #include "maps.inc"
 #undef OT_MAP
@@ -95,20 +95,27 @@ static void metadata(const study *map) {
            OT_COMPILER, OT_CONFIG, LDBL_MANT_DIG, map->slug);
     for (int k = OT_AUTO; k <= OT_NEON; ++k)
         if (ot_available(k)) printf("%s\"%s\"", k ? "," : "", names[k]);
-    printf("],\"methods\":[");
+    printf("],\"implementations\":{");
     int first = 1;
-    for (size_t i = 0; i < ot_kernel_count(); ++i) {
-        const ot_kernel_info *info = ot_kernel_at(i);
+    for (size_t i = 0; i < ot_implementation_count(); ++i) {
+        const ot_implementation_info *info = ot_implementation_at(i);
         if (strcmp(info->map, map->slug)) continue;
-        printf("%s{\"algorithm\":\"%s\",\"id\":\"%s\",\"precisions\":[%s%s%s],\"backends\":[",
-               first ? "" : ",", info->algorithm, info->id, info->f32 ? "\"float32\"" : "",
+        printf("%s\"%s\":{\"id\":\"%s\",\"algorithm\":\"%s\",\"kernels\":{",
+               first ? "" : ",", info->slug, info->id, info->algorithm);
+        const char *separator = "";
+        for (int k = OT_SCALAR; k <= OT_NEON; ++k) {
+            if (!info->kernels[k]) continue;
+            printf("%s\"%s\":\"%s\"", separator, names[k], info->kernels[k]);
+            separator = ",";
+        }
+        printf("},\"precisions\":[%s%s%s],\"backends\":[", info->f32 ? "\"float32\"" : "",
                info->f32 && info->f64 ? "," : "", info->f64 ? "\"float64\"" : "");
         for (int k = OT_AUTO; k <= OT_NEON; ++k)
-            if (ot_kernel_available(i, k)) printf("%s\"%s\"", k ? "," : "", names[k]);
+            if (ot_implementation_available(i, k)) printf("%s\"%s\"", k ? "," : "", names[k]);
         printf("],\"layouts\":[\"rows\"%s]}", info->planar_f32 || info->planar_f64 ? ",\"planar\"" : "");
         first = 0;
     }
-    puts("]}");
+    puts("}}");
 }
 
 int main(int argc, char **argv) {
@@ -137,8 +144,8 @@ int main(int argc, char **argv) {
     double ms = strtod(argv[3], NULL);
     if (n < 1 || n > 10000000 || blocks < 1 || blocks > 10000 ||
         !(ms >= 0.1 && ms <= 60000)) return 2;
-    puts("algorithm,dtype,backend,layout,selected,block,position,stack_offset,passes,products,"
-         "elapsed_ns,mean_abs_error,max_abs_error,checksum");
+    puts("implementation,dtype,backend,layout,selected,kernel,block,position,stack_offset,passes,"
+         "products,elapsed_ns,mean_abs_error,max_abs_error,checksum");
     bench32(map, (size_t)n, (int)blocks, ms/1000);
     bench64(map, (size_t)n, (int)blocks, ms/1000);
     return 0;

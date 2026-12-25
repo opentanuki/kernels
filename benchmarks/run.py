@@ -94,14 +94,17 @@ def benchmark(exe, batch, blocks, ms, info):
     output = subprocess.check_output([str(exe), str(batch), str(blocks), str(ms), info["map"]], text=True)
     data = {}
     for row in csv.DictReader(io.StringIO(output)):
-        algorithm = row["algorithm"]
+        slug = row["implementation"]
         dtype, backend, layout = row["dtype"], row["backend"], row["layout"]
         selected = row["selected"]
+        # The kernel that ran belongs to the selected backend, including for auto
+        if row["kernel"] != info["implementations"][slug]["kernels"][selected]:
+            raise ValueError(f"Kernel {row['kernel']} does not match {slug}/{selected}")
         lanes = max(1, WIDTHS[selected] // int(dtype[5:]))
-        record = data.setdefault((dtype, backend, algorithm, layout), {
-            "algorithm": algorithm, "kernel": info["kernels"][algorithm],
-            "batch": batch, "dtype": dtype, "backend": backend, "layout": layout,
-            "selected": selected, "lanes": lanes,
+        record = data.setdefault((dtype, backend, slug, layout), {
+            "implementation": slug, "implementation_id": info["implementations"][slug]["id"],
+            "kernel": row["kernel"], "batch": batch, "dtype": dtype, "backend": backend,
+            "layout": layout, "selected": selected, "lanes": lanes,
             "scalar_rows_per_call": batch if lanes == 1 else batch % lanes,
             "mean_abs_error": float(row["mean_abs_error"]),
             "max_abs_error": float(row["max_abs_error"]),
@@ -116,22 +119,23 @@ def benchmark(exe, batch, blocks, ms, info):
         sample["ns_per_product"] = sample["elapsed_ns"] / sample["products"]
         record["samples"].append(sample)
 
-    expected = {(dtype, b, method["algorithm"], layout) for method in info["methods"]
+    expected = {(dtype, b, slug, layout) for slug, method in info["implementations"].items()
                 for dtype in method["precisions"] for b in method["backends"] for layout in method["layouts"]}
     if set(data) != expected or any(len(r["samples"]) != blocks for r in data.values()):
         raise ValueError("Incomplete paired samples")
-    for (dtype, backend, algorithm, layout), record in sorted(data.items()):
-        scalar = data[dtype, "scalar", algorithm, layout]
-        if record["checksum"] != data[dtype, "scalar", algorithm, "rows"]["checksum"]:
+    for (dtype, backend, slug, layout), record in sorted(data.items()):
+        scalar = data[dtype, "scalar", slug, layout]
+        if record["checksum"] != data[dtype, "scalar", slug, "rows"]["checksum"]:
             raise ValueError("Inconsistent scalar checksum")
         summarize(record, scalar["samples"])
-        print(f"{algorithm:10} {dtype} {batch:7} {backend:7} {layout:6} {record['median_ns']:9.2f} ns/product "
+        print(f"{slug:10} {dtype} {batch:7} {backend:7} {layout:6} {record['kernel']} "
+              f"{record['median_ns']:9.2f} ns/product "
               f"{record['paired_speedup']:5.2f}x  max abs {record['max_abs_error']:.3g}")
         yield record
 
 
 def digest(rows):
-    hashes = sorted((r["algorithm"], r["dtype"], r["batch"], r["checksum"])
+    hashes = sorted((r["implementation"], r["dtype"], r["batch"], r["checksum"])
                     for r in rows if r["backend"] == "scalar" and r["layout"] == "rows")
     return hashlib.sha256(json.dumps(hashes, separators=(",", ":")).encode()).hexdigest()
 
@@ -145,38 +149,41 @@ def markdown(doc):
         f"{doc['compiler']} {doc['build_type']} · pinned CPU "
         f"{doc['cpu'] if doc['cpu'] is not None else 'unavailable'}", "",
         f"{doc['blocks']} paired blocks, {doc['warmup']} warmup passes and a "
-        f"{doc['min_ms']:g} ms calibration target. Each pass covers at least 256 products.",
-        "Speedup is the geometric mean of the scalar time for the same algorithm and layout divided by the "
+        f"{doc['min_ms']:g} ms calibration target. Each pass covers at least 256 products.", "",
+        "Implementations: " + " · ".join(f"{slug} `{m['id']}`" for slug, m in doc["implementations"].items()), "",
+        "Each row names the kernel that ran. For automatic selection, it is the kernel of the selected backend.",
+        "",
+        "Speedup is the geometric mean of the scalar time for the same implementation and layout divided by the "
         "variant time in the same block. "
         "Values above 1 favor the variant. An interval containing 1 leaves the winner uncertain.", "",
-        "All outputs, in both layouts, matched their own scalar row implementation. Scalar rows count tails "
-        "and batches shorter than one vector. Timing includes all work within each call.", "",
+        "All outputs, in both layouts, matched the scalar row kernel of their implementation. Scalar rows "
+        "count tails and batches shorter than one vector. Timing includes all work within each call.", "",
         f"Output digest `{doc['output_sha256']}`", "",
     ]
     for dtype in sorted({r["dtype"] for r in rows}):
         lines += [f"## {dtype}", "",
-                  "| Batch | Algorithm | Layout | Requested | Selected | Scalar rows | Mean ns/product "
-                  "| Median ns/product | Speedup | 95% interval | Faster blocks |",
-                  "|---:|---|---|---|---|---:|---:|---:|---:|---:|---:|"]
+                  "| Batch | Implementation | Layout | Requested | Selected | Kernel | Scalar rows "
+                  "| Mean ns/product | Median ns/product | Speedup | 95% interval | Faster blocks |",
+                  "|---:|---|---|---|---|---|---:|---:|---:|---:|---:|---:|"]
         for r in rows:
             if r["dtype"] != dtype:
                 continue
             low, high = r["speedup_ci95"]
             ci = "—" if low is None else f"{low:.3f}–{high:.3f}"
-            lines.append(f"| {r['batch']} | {r['algorithm']} | {r['layout']} | {r['backend']} | {r['selected']} | "
-                         f"{r['scalar_rows_per_call']} | {r['mean_ns']:.3f} | "
+            lines.append(f"| {r['batch']} | {r['implementation']} | {r['layout']} | {r['backend']} | "
+                         f"{r['selected']} | {r['kernel']} | {r['scalar_rows_per_call']} | {r['mean_ns']:.3f} | "
                          f"{r['median_ns']:.3f} | {r['paired_speedup']:.3f}× | "
                          f"{ci} | {r['faster_blocks']}/{doc['blocks']} |")
         lines.append("")
     lines += ["## Accuracy", "",
               f"Absolute coefficient errors against direct multiplication in C `long double` "
               f"({doc['long_double_bits']} significand bits). These are observed errors on the "
-              "test corpus. All backends and layouts for a given algorithm share the same values.", "",
-              "| Precision | Batch | Algorithm | Mean absolute error | Maximum absolute error | Output checksum |",
+              "test corpus. All kernels and layouts of an implementation share the same values.", "",
+              "| Precision | Batch | Implementation | Mean absolute error | Maximum absolute error | Output checksum |",
               "|---|---:|---|---:|---:|---|"]
     for r in rows:
         if r["backend"] == "scalar" and r["layout"] == "rows":
-            lines.append(f"| {r['dtype']} | {r['batch']} | {r['algorithm']} | {r['mean_abs_error']:.4g} | "
+            lines.append(f"| {r['dtype']} | {r['batch']} | {r['implementation']} | {r['mean_abs_error']:.4g} | "
                          f"{r['max_abs_error']:.4g} | `{r['checksum']}` |")
     return "\n".join(lines) + "\n"
 
@@ -203,10 +210,9 @@ def main():
     if family not in maps:
         parser.error(f"choose --map from {maps}")
     info = json.loads(subprocess.check_output([str(exe), "--metadata", family], text=True))
-    info["kernels"] = {method["algorithm"]: method["id"] for method in info["methods"]}
     rows = [row for n in sizes for row in benchmark(exe, n, args.blocks, args.ms, info)]
     report = dict(
-        schema="opentanuki-timing-4", **info,
+        schema="opentanuki-timing-5", **info,
         platform=platform.platform(), machine=platform.machine(), processor=cpu_name(cpu),
         cpu=cpu, runner=os.getenv("OT_RUNNER", "local"), commit=os.getenv("GITHUB_SHA", "local"),
         run_id=os.getenv("GITHUB_RUN_ID"), generated_at=datetime.now(timezone.utc).isoformat(),

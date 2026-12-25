@@ -50,7 +50,7 @@ static int check_kernel(
 /* Planar outputs equal the scalar row outputs byte for byte. A stride larger
  * than the row count leaves the gap after each coefficient array untouched. */
 #define PLANAR_CHECK(NAME, REAL, ROWS, PLANAR) \
-static int NAME(const ot_kernel_info *info) { \
+static int NAME(const ot_implementation_info *info) { \
     enum { N = 35, STRIDE = 41 }; \
     REAL a[5*N], b[5*N], rows[5*N], pa[5*STRIDE], pb[5*STRIDE], out[5*STRIDE]; \
     if (!info->PLANAR) return 0; \
@@ -90,24 +90,67 @@ static int NAME(const ot_kernel_info *info) { \
 PLANAR_CHECK(check_planar64, double, f64, planar_f64)
 PLANAR_CHECK(check_planar32, float, f32, planar_f32)
 
+/* An ID is a letter followed by six digits. */
+static int is_id(const char *id, char prefix) {
+    if (!id || id[0] != prefix || strlen(id) != 7) return 0;
+    for (int i = 1; i < 7; ++i)
+        if (id[i] < '0' || id[i] > '9') return 0;
+    return 1;
+}
+
+/* Every compiled backend has its own kernel, and automatic selection reports
+ * the kernel of the backend it selects. */
+static int check_kernels(size_t index, const ot_implementation_info *info) {
+    CHECK(!info->kernels[OT_AUTO] && is_id(info->kernels[OT_SCALAR], 'K'));
+    for (int k = OT_SCALAR; k <= OT_NEON; ++k) {
+        if (!info->kernels[k]) {
+            CHECK(!ot_implementation_available(index, k));
+            continue;
+        }
+        CHECK(is_id(info->kernels[k], 'K'));
+        for (int m = OT_SCALAR; m < k; ++m)
+            CHECK(!info->kernels[m] || strcmp(info->kernels[m], info->kernels[k]));
+    }
+    CHECK(!ot_implementation_kernel(index, 128, 3));
+    for (size_t itemsize = 4; itemsize <= 8; itemsize += 4)
+        for (size_t count = 0; count <= 40; ++count) {
+            int backend = ot_implementation_select(index, count, itemsize);
+            const char *kernel = ot_implementation_kernel(index, count, itemsize);
+            if (backend < 0) CHECK(!kernel);
+            else CHECK(kernel && kernel == info->kernels[backend]);
+        }
+    return 0;
+}
+
 int main(void) {
-    CHECK(ot_kernel_count() >= 3);
-    CHECK(!ot_kernel_at(ot_kernel_count()));
-    CHECK(!ot_kernel_available(SIZE_MAX, OT_SCALAR));
-    CHECK(ot_kernel_select(SIZE_MAX, 1, 4) == -1);
-    for (size_t i = 0; i < ot_kernel_count(); ++i) {
-        const ot_kernel_info *info = ot_kernel_at(i);
-        CHECK(info && info->id && info->algorithm && info->map);
+    CHECK(ot_implementation_count() >= 3);
+    CHECK(!ot_implementation_at(ot_implementation_count()));
+    CHECK(!ot_implementation_available(SIZE_MAX, OT_SCALAR));
+    CHECK(ot_implementation_select(SIZE_MAX, 1, 4) == -1);
+    CHECK(!ot_implementation_kernel(SIZE_MAX, 1, 8));
+    for (size_t i = 0; i < ot_implementation_count(); ++i) {
+        const ot_implementation_info *info = ot_implementation_at(i);
+        CHECK(info && is_id(info->id, 'I') && info->slug && info->algorithm && info->map);
+        CHECK(info->circuit && info->circuit[0] == 'C');
         CHECK(info->left && info->right && info->output);
         CHECK(info->f32 || info->f64);
-        CHECK(ot_kernel_available(i, OT_AUTO) && ot_kernel_available(i, OT_SCALAR));
-        CHECK(!ot_kernel_available(i, -1));
-        CHECK(ot_kernel_select(i, 128, 3) == -1);
-        CHECK(ot_kernel_select(i, 1, 4) == (info->f32 ? OT_SCALAR : -1));
-        CHECK(ot_kernel_select(i, 1, 8) == (info->f64 ? OT_SCALAR : -1));
+        CHECK(ot_implementation_available(i, OT_AUTO) && ot_implementation_available(i, OT_SCALAR));
+        CHECK(!ot_implementation_available(i, -1));
+        CHECK(ot_implementation_select(i, 128, 3) == -1);
+        CHECK(ot_implementation_select(i, 1, 4) == (info->f32 ? OT_SCALAR : -1));
+        CHECK(ot_implementation_select(i, 1, 8) == (info->f64 ? OT_SCALAR : -1));
         CHECK(!info->planar_f32 || info->f32);
         CHECK(!info->planar_f64 || info->f64);
         CHECK(check_planar64(info) == 0 && check_planar32(info) == 0);
+        CHECK(check_kernels(i, info) == 0);
+        /* Implementations follow ID order, and kernel IDs are unique across the registry. */
+        for (size_t j = 0; j < i; ++j) {
+            const ot_implementation_info *other = ot_implementation_at(j);
+            CHECK(strcmp(other->id, info->id) < 0);
+            for (int k = OT_SCALAR; k <= OT_NEON; ++k)
+                for (int m = OT_SCALAR; m <= OT_NEON; ++m)
+                    CHECK(!info->kernels[k] || !other->kernels[m] || strcmp(info->kernels[k], other->kernels[m]));
+        }
     }
     CHECK(check_kernel(ot_pentarnion_mul_f32, ot_pentarnion_mul_f64) == 0);
     CHECK(check_kernel(ot_pentarnion_mul_guarded44_f32, ot_pentarnion_mul_guarded44_f64) == 0);

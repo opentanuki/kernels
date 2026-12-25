@@ -1,48 +1,63 @@
-# Open TANUKI kernels, version 1
+# Open TANUKI kernels, version 2
 
-A kernel evaluates a map on one or more rows of coefficients. A variant
-implements the same computation for a particular instruction set. Three kernels compute the Studio pentarnion product at γ = 1.
+An implementation evaluates a map on one or more rows of coefficients by
+realizing one algorithm. For each backend instruction set it supports, it
+provides one kernel, a native routine with its own permanent ID. Three
+implementations compute the Studio pentarnion product at γ = 1, each with
+scalar, SSE2, AVX2, AVX-512 and NEON kernels.
 
 ## Catalogue links
 
-Each kernel has a directory under `kernels/{map}/{method}/`. Its
-[`kernel.yml`](kernels/pentarnion-multiplication/studio-44/kernel.yml)
-follows the [kernel schema](schemas/kernel.schema.json).
+Each implementation has a directory under `kernels/{map}/{implementation}/`.
+Its [`implementation.yml`](kernels/pentarnion-multiplication/studio-44/implementation.yml)
+follows the [implementation schema](schemas/implementation.schema.json).
+The manifest's `id` is the implementation ID, of the form `I` followed by
+six digits, and every entry of `variants` names one kernel by an ID of the
+form `K` followed by six digits.
 
 | Field | Meaning |
 |---|---|
-| `map` | The mathematical operation computed by the kernel. |
-| `algorithm` | The procedure used to compute that operation. |
-| `circuit` | The sequence of arithmetic operations evaluated by each variant. |
-| `implementation` | The software record to which benchmark results belong. |
-| `default` | Select this method when a caller omits the algorithm. |
+| `map` | The mathematical operation computed by the implementation. |
+| `algorithm` | The procedure realized by the implementation. |
+| `algorithm_slug` | The name under which callers select that algorithm. |
+| `circuit` | The primary sequence of arithmetic operations evaluated by every kernel. |
+| `fallback` | An alternative circuit for the same map and the rule by which kernels use it. |
+| `default` | Select this implementation when a caller names none. |
 | `planar` | Also export planar entry points. |
 | `symbols` | The C entry point for each supported coefficient type. |
-| `variants` | The source file and processor requirements of each implementation. |
+| `variants` | The kernel ID, source file and processor requirements of each backend. |
 
-While `placeholder_references` is true, the four catalogue links are
-provisional. Replace them with assigned identifiers before indexing the
-kernel in the catalogue.
+While `placeholder_references` is true, the catalogue links in `map`,
+`algorithm`, `circuit` and `fallback.circuit` are provisional. Replace them
+with assigned identifiers before indexing the implementation in the
+catalogue. The implementation and kernel IDs are permanent. Each variant
+corresponds to one catalogue kernel record, whose source path is the
+variant's source file below `kernels/` and whose manifest is this file.
 
 ## Registration
 
-CMake discovers every `kernels/<map>/<method>/kernel.yml`. Directory names
-use lowercase letters, digits and single hyphens between words. They provide
-the public slugs. The `map` and `algorithm` fields in the YAML remain catalogue
-identifiers. The kernel ID and public C symbols must be globally unique.
+CMake discovers every `kernels/<map>/<implementation>/implementation.yml`.
+Directory names use lowercase letters, digits and single hyphens between
+words. They provide the public slugs of the map and the implementation. The
+`map` and `algorithm` fields in the YAML remain catalogue identifiers.
+Implementation IDs, kernel IDs and public C symbols must be globally unique.
 
-1. Start from the [Studio manifest](kernels/pentarnion-multiplication/studio-44/kernel.yml).
-   Assign a new ID and new symbols. Mark provisional links with
-   `placeholder_references: true`. Match the other methods' map ID, operand
-   dimensions, output dimension, basis and parameters. A different
+1. Start from the [Studio manifest](kernels/pentarnion-multiplication/studio-44/implementation.yml).
+   Assign a new implementation ID, a new kernel ID for each backend and new
+   symbols. Name the realized algorithm in `algorithm_slug`, which
+   implementations of the same algorithm share. Mark provisional links with
+   `placeholder_references: true`. Match the other implementations' map ID,
+   operand dimensions, output dimension, basis and parameters. A different
    specialization needs a separate map directory.
 2. List the supported precisions under `symbols`. Give each backend
-   its own source file beside the manifest. Every backend must implement
-   all listed precisions. Every method needs a scalar variant.
+   its own source file beside the manifest. Every kernel must implement
+   all listed precisions. Every implementation needs a scalar kernel.
 3. Each source includes `internal.h` and defines `OT_IMPL(f32)` for float32
-   or `OT_IMPL(f64)` for float64, or both. CMake supplies a unique name for
-   each kernel ID, backend and precision. For example, a float64 source
-   implementing multiplication of real scalars could use the following code.
+   or `OT_IMPL(f64)` for float64, or both. CMake passes the kernel ID of the
+   source as `OT_KERNEL_ID`, and the macro names each routine after it and
+   the precision, such as `ot_impl_K000008_f64`. For example, a float64
+   source implementing multiplication of real scalars could use the
+   following code.
 
    ```c
    #include "internal.h"
@@ -54,11 +69,13 @@ identifiers. The kernel ID and public C symbols must be globally unique.
    }
    ```
 
-   A vector implementation can call `OT_SCALAR_IMPL(f64)` on remaining rows.
-   A method with `planar: true` also defines `OT_PLANAR_IMPL(f64)` with the
-   additional `size_t stride` parameter described under the C interface.
-   Its vector variants can call `OT_SCALAR_PLANAR_IMPL(f64)` on remaining
-   rows. The pentarnion template defines both layouts for every method.
+   A vector kernel can call `OT_SCALAR_IMPL(f64)` on remaining rows. CMake
+   also passes `OT_SCALAR_KERNEL_ID`, so this macro names the scalar kernel
+   of the same implementation. An implementation with `planar: true` also
+   defines `OT_PLANAR_IMPL(f64)` with the additional `size_t stride`
+   parameter described under the C interface. Its vector kernels can call
+   `OT_SCALAR_PLANAR_IMPL(f64)` on remaining rows. The pentarnion template
+   defines both layouts for every implementation.
 4. Run `python tools/validate.py` and rebuild. The same validator runs at
    configure time. The generator writes only to the build directory.
    CMake tracks additions, removals and edits to manifests.
@@ -72,21 +89,39 @@ goes in `stability/maps/<map>.py`, again with underscores. Its
 `corpus(dtype, samples, seed)` yields triples of family name and two input
 batches. Its `direct(a, b)` evaluates a whole batch in the input precision.
 Its `exact(a, b)` returns the rational coordinates for one input pair.
-Every method of that map shares those references.
+Every implementation of that map shares those references.
 
 ### Python lookup
 
-`kernels()` returns all descriptors in ID order. Pass a map slug to restrict
-the result. `apply(map, a, b, algorithm=..., backend=...)` accepts arrays
-with equal batch dimensions, trailing dimensions given by the manifest and
-the same supported native dtype. A single method is selected automatically.
-For several methods, at most one may have `default: true`. If none does, the
-caller supplies an algorithm. `available_backends` and `select_backend`
-accept the same optional `map` and `algorithm` keywords.
+`implementations()` returns frozen `Implementation` descriptors in ID order,
+and a map slug restricts the result to that map. Each descriptor gives the
+implementation ID and slug, the map and algorithm slugs, the circuit ID,
+the supported precisions, layouts and dimensions and the default flag. Its
+`kernels` mapping gives the kernel ID of every backend compiled into the
+library, while `backends` lists the compiled backends that the CPU can run.
+`available_implementations(map)` and `available_algorithms(map)` list the
+slugs of one map.
+
+`apply(map, a, b, implementation=..., backend=...)` accepts arrays with
+equal batch dimensions, trailing dimensions given by the manifest and the
+same supported native dtype. The `implementation` keyword takes a slug or an
+ID. Without it, the candidates are all implementations of the map, or only
+those realizing the algorithm slug passed as `algorithm`. A single candidate
+is selected directly. Among several, the call selects the one with
+`default: true`, a flag that at most one implementation per map may carry.
+When no candidate carries it, the choice is ambiguous, and the call raises
+`ValueError` so that the caller names an implementation. An `algorithm`
+given together with an implementation must agree with it.
+
+`available_backends`, `select_backend` and `select_kernel` accept the same
+optional `map`, `implementation` and `algorithm` keywords. The map may be
+omitted when it is the only one compiled or when the implementation is
+given by its ID. `select_kernel(count, dtype)` returns the ID of the kernel
+that automatic dispatch runs for a batch of that size.
 
 ## C interface
 
-The [public header](include/opentanuki/kernel.h) defines version 1 of the
+The [public header](include/opentanuki/kernel.h) defines version 2 of the
 application binary interface, the calling convention used by compiled clients.
 Check `ot_abi_version()` when loading the library.
 
@@ -100,14 +135,23 @@ Check `ot_abi_version()` when loading the library.
 | `ot_pentarnion_mul_direct_f64(a, b, out, count, backend)` | 64-bit double |
 
 The header includes `opentanuki/registered.h`. CMake generates and installs
-both the declarations and their library. `ot_kernel_count()` gives the number
-of entries. `ot_kernel_at(index)` returns a read-only descriptor or a null
-pointer outside the registry. Use IDs for persistent references. Indices
-can change between builds. Each descriptor gives the input and output
-widths, algorithm, map, default flag and typed function pointers for rows
-and, when the method declares `planar: true`, for planar buffers.
-`ot_kernel_available` and `ot_kernel_select` account for the method's
-compiled variants as well as CPU support.
+both the declarations and their library. `ot_implementation_count()` gives
+the number of registered implementations, and `ot_implementation_at(index)`
+returns a read-only `ot_implementation_info` descriptor or a null pointer
+outside the registry. Use IDs for persistent references, because indices
+can change between builds. Each descriptor gives the implementation ID, the
+map, implementation and algorithm slugs, the circuit ID, the input and
+output widths, the default flag and typed function pointers for rows and,
+when the implementation declares `planar: true`, for planar buffers. Its
+`kernels` array, indexed by backend, holds the ID of each kernel compiled
+into the library and a null pointer elsewhere, including at `OT_AUTO`.
+
+`ot_implementation_available` and `ot_implementation_select` account for the
+compiled kernels as well as CPU support. `ot_implementation_kernel(index,
+count, itemsize)` returns the ID of the kernel that `OT_AUTO` runs for that
+batch, which is the entry of `kernels` at the selected backend. It returns a
+null pointer for an invalid index or element size and for an unsupported
+precision.
 
 For pentarnions each buffer holds `count` consecutive rows of five naturally aligned
 coefficients in the order `(1, I, J, K, L)`. Row i of the output equals
@@ -147,12 +191,12 @@ alignment. The library has no mutable selection state.
 GCC and Clang compile each explicit vector width separately with
 `-fno-tree-vectorize`. Scalar sources keep the compiler’s usual vectorization
 settings. The dispatcher checks
-optional x86 features before entering those functions. MSVC builds use
-the scalar implementation. A requested variant handles complete vectors
-and passes any remaining rows to the scalar implementation. The avx512
-variants move each block of rows with two-source permutes from
+optional x86 features before entering those functions. MSVC builds compile
+only the scalar kernels. A vector kernel handles complete vectors and passes
+any remaining rows to the scalar kernel of its implementation. The avx512
+kernels move each block of rows with two-source permutes from
 [`transpose.h`](kernels/pentarnion-multiplication/transpose.h). The other
-variants build each coefficient vector one element at a time. Planar
+vector kernels build each coefficient vector one element at a time. Planar
 buffers need no transposition. Automatic
 selection chooses the widest supported complete vector, falling back to
 scalar for a single product. This rule makes no prediction about speed.
@@ -162,37 +206,39 @@ scalar for a single product. This rule makes no prediction about speed.
 The [circuit](kernels/pentarnion-multiplication/studio-44/circuit.inc)
 uses 11 products and 33 gates of the form v + w·u, where the weight w is
 ±1, ±2 or ±1/2. Each gate is one addition or one fused multiply-add, so the
-avx2, avx512 and neon variants execute 44 arithmetic instructions. Scalar
+avx2, avx512 and neon kernels execute 44 arithmetic instructions. Scalar
 and sse2 code evaluates each of the 14 weighted gates as a scaling followed
 by an addition. Scaling by a power of two is exact, so both forms round
 identically unless a scaled value overflows or leaves the normal range.
 Cancellation can affect small coefficients. No numerical error bound is claimed.
 
-The [guarded kernel](kernels/pentarnion-multiplication/guarded-44) uses the
-same 11 products and combines them with balanced sums. Each row uses direct
-multiplication if any input magnitude lies outside [2⁻¹², 8] or any candidate
-output magnitude is below 2⁻¹². Both tests use the integral basis in which
-I² = J² = K² = L² = −2. The algorithm keeps the input precision throughout.
+The [guarded implementation](kernels/pentarnion-multiplication/guarded-44)
+uses the same 11 products and combines them with balanced sums. Each row uses
+direct multiplication if any input magnitude lies outside [2⁻¹², 8] or any
+candidate output magnitude is below 2⁻¹². Both tests use the integral basis
+in which I² = J² = K² = L² = −2. The manifest records this rule under
+`fallback`, whose circuit is that of the direct implementation. The
+algorithm keeps the input precision throughout.
 The 44-operation count covers only the balanced circuit. Screening and direct
 recomputation cost extra. These empirical cutoffs target unit-scale inputs.
 They provide no error guarantee, especially near cancellation.
 
-The [direct kernel](kernels/pentarnion-multiplication/direct) forms all 25
-coordinate products of Studio's ordered table in the integral basis. Each of
-the six antisymmetric pairs a_i b_j − a_j b_i is formed once and added to
-two coordinates, for 25 products, 4 doublings and 26 additions or
-subtractions. The guarded kernel's fallback uses the same
+The [direct implementation](kernels/pentarnion-multiplication/direct) forms
+all 25 coordinate products of Studio's ordered table in the integral basis.
+Each of the six antisymmetric pairs a_i b_j − a_j b_i is formed once and
+added to two coordinates, for 25 products, 4 doublings and 26 additions or
+subtractions. The fallback of the guarded implementation uses the same
 [formula](kernels/pentarnion-multiplication/definition.inc). It accumulates
 in the order of the stability study's direct baseline but doubles each
 squared term after its product rather than before, which avoids an overflow
 when the other factor is small. The two agree byte for byte on the study's inputs.
 
-All backends for a given algorithm evaluate the same formula with contraction and reassociation
+All kernels of an implementation evaluate the same formula with contraction and reassociation
 disabled. A fused multiply-add appears only in a gate whose weight is a power of two. Test finite inputs against the ordered basis table and compare
 the bytes of vector and scalar outputs under the same floating-point
 environment. Planar outputs must equal row outputs byte for byte. Tests
 cover empty batches, partial vectors, strides larger than the count and
-unsupported variants. The Python wrapper copies strided or unaligned inputs
+unavailable backends. The Python wrapper copies strided or unaligned inputs
 as needed and returns a new array. When both inputs are Fortran-ordered it
 calls the planar kernel without copying and returns a Fortran-ordered array. Inputs must have matching native floating types
 and shapes. There is no implicit broadcasting.
@@ -201,13 +247,14 @@ and shapes. There is no implicit broadcasting.
 
 On a push to `main`, compare the tree before the push with the final commit.
 On a pull request, compare the base with GitHub’s test merge. A rename
-counts as a deletion and an addition. Only IDs present at the head can run.
+counts as a deletion and an addition. Only implementation IDs present at the
+head can run.
 A missing base or a manual dispatch selects the full registry. A rerun
 uses the original event range. The next push compares against its immediate
 base even if an earlier job failed. Rerun failed jobs to fill missing results.
 
-The [planner](tools/ci_benchmarks.py) treats files inside a method directory
-as private to that method. Put shared code at the map root or in its
+The [planner](tools/ci_benchmarks.py) treats files inside an implementation
+directory as private to that implementation. Put shared code at the map root or in its
 `common/` or `shared/` directory. Changes to `src/`, `include/`,
 `CMakeLists.txt`, `pyproject.toml` or the registry generator invalidate both
 studies globally. A change to a map reference selects only that map and
@@ -215,10 +262,11 @@ study. Changes to the common timing harness affect timing only. Changes to
 the stability harness or Python wrapper affect stability only.
 
 The planner validates all manifests. The measurement job builds a temporary
-library using `OT_KERNEL_SELECTION`, a file with one selected kernel ID per
-line. When both studies have the same selection they share one build. No
-unselected method enters the timing rotation or the stability comparisons.
-The independent reference and scalar checks run for every selected method.
+library using `OT_IMPLEMENTATION_SELECTION`, a file with one selected
+implementation ID per line. When both studies have the same selection they
+share one build. No unselected implementation enters the timing rotation or
+the stability comparisons. The independent reference and scalar checks run
+for every selected implementation.
 Each report uses the standard format and covers only the measured subset.
 Pairwise comparisons across different runs do not share timing blocks.
 
@@ -230,7 +278,7 @@ python tools/ci_benchmarks.py plan --base "$(git rev-parse HEAD^)"
 python tools/ci_benchmarks.py run plan.json --smoke
 ```
 
-Use `plan --full` for all kernels. Omit `--smoke` for full sample counts.
+Use `plan --full` for all implementations. Omit `--smoke` for full sample counts.
 The short check uses batches of 1, 17 and 256 over two timing blocks
 and eight pairs per generated stability family. Reports go to `timings/`
 and `accuracy/`. A plan is valid only for its recorded head commit.
@@ -250,7 +298,7 @@ preferring the highest advertised maximum frequency. After two warmup
 passes, each variant doubles its pass count until calibration reaches
 20 ms. That count stays fixed for all 24 timed blocks. Actual sample
 durations can vary. Each block rotates the order of all combinations of
-algorithm, backend and layout, and uses a different stack offset within
+implementation, backend and layout, and uses a different stack offset within
 4096 bytes. The timer includes dispatch and row packing. Planar calls take
 consecutive slices of planar buffers whose stride is the row count plus 64.
 Allocation, validation, Python calls and reporting fall
@@ -259,41 +307,43 @@ outside the timed interval.
 A sample records the block, position, stack offset, passes, products and
 elapsed nanoseconds. Divide elapsed time by the number of products for the
 time per product. The speedup is the geometric mean of the scalar time for
-the same algorithm and layout divided by variant time in the same block. The 95% Student t intervals use the
+the same implementation and layout divided by variant time in the same block. The 95% Student t intervals use the
 block times for the mean and the paired log ratios for the speedup, with
 the latter endpoints converted back by exponentiation.
 
-The timing report (`opentanuki-timing-4`) identifies each row by
-algorithm, kernel ID, precision, batch size, requested backend and layout,
-`rows` or `planar`. The
-scalar row count describes dispatch and tails. A guarded vector block with
+The timing report (`opentanuki-timing-5`) identifies each row by
+implementation slug and ID, precision, batch size, requested backend and
+layout, `rows` or `planar`. Each row also records the selected backend and
+the ID of the kernel that ran, which for automatic selection is the kernel
+of the selected backend. The report's `implementations` object maps each
+slug to its ID, algorithm slug, kernel IDs, precisions, backends and
+layouts. The scalar row count describes dispatch and tails. A guarded vector block with
 a screened lane recomputes the whole block directly and keeps the screened
 lanes. The timer includes that cost.
 The driver compares each output, converted to rows if it is planar, with
-the method's scalar row result byte for byte.
+the scalar row result of its implementation byte for byte.
 A mismatch stops the run. Mean and maximum absolute errors compare scalar
 coefficients with direct multiplication in C `long double`. The report
 records the precision of that reference. For cross-machine comparisons,
-`output_sha256` summarizes the scalar row-layout checksums by algorithm,
-precision and batch independently of the available variants, layouts and
+`output_sha256` summarizes the scalar row-layout checksums by implementation
+slug, precision and batch independently of the available backends, layouts and
 timing measurements.
 
 ## Stability study
 
 The [stability study](stability/README.md) runs separately from timing.
 It evaluates the product of the stored coefficients in exact rational
-arithmetic, compares every algorithm with direct multiplication in NumPy in
-the same precision and records all inputs. It distinguishes a zero product from
-an unmeasured relative error and checks every available variant against
-the scalar circuit. The workflow uploads the results per platform.
+arithmetic, compares every implementation with direct multiplication in
+NumPy in the same precision and records all inputs. It distinguishes a zero
+product from an unmeasured relative error and checks every available kernel
+against the scalar kernel of its implementation. The workflow uploads the results per platform.
 
 ## Distribution
 
 A wheel stores the manifests in
-`opentanuki_kernels/kernels/<map>/<method>/kernel.yml`. This replaces
-the two method-specific paths in the original prototype.
+`opentanuki_kernels/kernels/<map>/<implementation>/implementation.yml`.
 It contains the native shared library and a NumPy
 wrapper using Python's `ctypes` interface. Each platform wheel includes all
-variants compiled for that target. Installation requires neither the
+kernels compiled for that target. Installation requires neither the
 catalogue nor a separate kernel download. The workflow tests the installed
 wheel before uploading it.

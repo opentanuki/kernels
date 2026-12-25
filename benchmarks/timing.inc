@@ -4,7 +4,7 @@
  * stride. */
 static NOINLINE double OBSERVE(const REAL *a, const REAL *b, REAL *out,
                                size_t batch, size_t rows, size_t passes, int backend,
-                               size_t offset, const ot_kernel_info *info, int planar, size_t stride) {
+                               size_t offset, const ot_implementation_info *info, int planar, size_t stride) {
     volatile unsigned char *pad = STACK_BYTES(offset + 1);
     pad[0] = 0;
     int (*multiply)(const REAL *, const REAL *, REAL *, size_t, int) = info->FIELD;
@@ -38,15 +38,15 @@ static void PLANARIZE(REAL *to, const REAL *from, size_t n, size_t stride, size_
 static void BENCH(const study *map, size_t batch, int blocks, double target) {
     struct method {
         size_t index;
-        const ot_kernel_info *info;
+        const ot_implementation_info *info;
         REAL *ref;
         long double sum, worst;
         uint64_t digest;
     };
-    struct method *methods = allocate(ot_kernel_count(), 1, sizeof *methods);
+    struct method *methods = allocate(ot_implementation_count(), 1, sizeof *methods);
     size_t count = 0;
-    for (size_t i = 0; i < ot_kernel_count(); ++i) {
-        const ot_kernel_info *info = ot_kernel_at(i);
+    for (size_t i = 0; i < ot_implementation_count(); ++i) {
+        const ot_implementation_info *info = ot_implementation_at(i);
         if (strcmp(map->slug, info->map) || !info->FIELD) continue;
         methods[count].index = i;
         methods[count++].info = info;
@@ -110,11 +110,11 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
     for (int k = OT_AUTO; k <= OT_NEON; ++k) {
         for (size_t m = 0; m < count; ++m) {
             struct method *method = &methods[m];
-            if (!ot_kernel_available(method->index, k)) continue;
+            if (!ot_implementation_available(method->index, k)) continue;
             for (int planar = 0; planar <= !!method->info->PLANAR_FIELD; ++planar) {
                 struct task t = {method, k, planar, 2};
                 RUN(t, 2, 0);
-                VERIFY(t, "Scalar mismatch for %s/%s\n", method->info->algorithm, names[k]);
+                VERIFY(t, "Scalar mismatch for %s/%s\n", method->info->slug, names[k]);
                 t.passes = 1;
                 while (RUN(t, t.passes, 0) < target) {
                     if (t.passes > SIZE_MAX / n / 2) exit(2);
@@ -130,12 +130,15 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
             struct task t = order[(block + i) % tasks];
             struct method *m = t.method;
             int k = t.backend;
-            int selected = k == OT_AUTO ? ot_kernel_select(m->index, batch, sizeof(REAL)) : k;
+            /* Automatic selection runs the kernel of the selected backend. */
+            int selected = k == OT_AUTO ? ot_implementation_select(m->index, batch, sizeof(REAL)) : k;
+            const char *kernel = k == OT_AUTO ? ot_implementation_kernel(m->index, batch, sizeof(REAL))
+                                              : m->info->kernels[k];
             double elapsed = RUN(t, t.passes, offset);
-            VERIFY(t, "Scalar mismatch for %s/%s in block %d\n", m->info->algorithm, names[k], block);
-            printf("%s,float%zu,%s,%s,%s,%d,%zu,%zu,%zu,%zu,%.0f,%.12g,%.12g,%016" PRIx64 "\n",
-                   m->info->algorithm, 8*sizeof(REAL), names[k], t.planar ? "planar" : "rows",
-                   names[selected], block, i, offset,
+            VERIFY(t, "Scalar mismatch for %s/%s in block %d\n", m->info->slug, names[k], block);
+            printf("%s,float%zu,%s,%s,%s,%s,%d,%zu,%zu,%zu,%zu,%.0f,%.12g,%.12g,%016" PRIx64 "\n",
+                   m->info->slug, 8*sizeof(REAL), names[k], t.planar ? "planar" : "rows",
+                   names[selected], kernel, block, i, offset,
                    t.passes, t.passes*n, elapsed*1e9,
                    (double)(m->sum/(output*n)), (double)m->worst, m->digest);
         }
