@@ -1,24 +1,28 @@
-/* Use a typed function pointer from the registry. All lookups occur
- * outside the timer. Each pass covers complete batches of the same rows.
- * A planar call takes rows i to i + batch of planar buffers with the given
- * stride. */
-static NOINLINE double OBSERVE(const REAL *a, const REAL *b, REAL *out,
+/* Use an entry point from the registry. All lookups occur outside the
+ * timer. Each pass covers complete batches of the same rows. A planar call
+ * takes rows i to i + batch of planar buffers with the given stride. */
+static NOINLINE double OBSERVE(REAL *const *inputs, REAL *out,
                                size_t batch, size_t rows, size_t passes, int backend,
                                size_t offset, const ot_implementation_info *info, int planar, size_t stride) {
     volatile unsigned char *pad = STACK_BYTES(offset + 1);
     pad[0] = 0;
-    int (*multiply)(const REAL *, const REAL *, REAL *, size_t, int) = info->FIELD;
-    int (*multiply_planar)(const REAL *, const REAL *, REAL *, size_t, size_t, int) = info->PLANAR_FIELD;
-    size_t left = info->left, right = info->right, output = info->output;
+    ot_rows evaluate = info->FIELD;
+    ot_planar evaluate_planar = info->PLANAR_FIELD;
+    const size_t arity = info->arity, *dims = info->input_dimensions, output = info->output_dimension;
+    const void *in[OT_MAX_ARITY];
     double start = seconds();
     if (planar) {
         for (size_t r = 0; r < passes; ++r)
-            for (size_t i = 0; i < rows; i += batch)
-                if (multiply_planar(a+i, b+i, out+i, batch, stride, backend)) exit(2);
+            for (size_t i = 0; i < rows; i += batch) {
+                for (size_t k = 0; k < arity; ++k) in[k] = inputs[k] + i;
+                if (evaluate_planar(in, out+i, batch, stride, backend)) exit(2);
+            }
     } else {
         for (size_t r = 0; r < passes; ++r)
-            for (size_t i = 0; i < rows; i += batch)
-                if (multiply(a+i*left, b+i*right, out+i*output, batch, backend)) exit(2);
+            for (size_t i = 0; i < rows; i += batch) {
+                for (size_t k = 0; k < arity; ++k) in[k] = inputs[k] + i*dims[k];
+                if (evaluate(in, out+i*output, batch, backend)) exit(2);
+            }
     }
     double elapsed = seconds() - start;
     pad[offset] = 0;
@@ -56,37 +60,43 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
         return;
     }
     const size_t n = batch * ((255 + batch) / batch);
-    const size_t left = methods->info->left, right = methods->info->right;
-    const size_t output = methods->info->output;
-    REAL *a = allocate(n, left, sizeof(REAL)), *b = allocate(n, right, sizeof(REAL));
-    REAL *out = allocate(n, output, sizeof(REAL));
+    const size_t arity = methods->info->arity, *dims = methods->info->input_dimensions;
+    const size_t output = methods->info->output_dimension;
     /* Padding keeps the planar coefficient arrays out of the same cache sets
      * when the row count is a multiple of a power of two. */
     const size_t stride = n + 64;
-    REAL *pa = allocate(stride, left, sizeof(REAL)), *pb = allocate(stride, right, sizeof(REAL));
+    REAL *rows[OT_MAX_ARITY], *planes[OT_MAX_ARITY];
+    const void *in[OT_MAX_ARITY];
+    size_t widest = 0;
+    for (size_t k = 0; k < arity; ++k) {
+        rows[k] = allocate(n, dims[k], sizeof(REAL));
+        planes[k] = allocate(stride, dims[k], sizeof(REAL));
+        in[k] = rows[k];
+        if (dims[k] > widest) widest = dims[k];
+    }
+    REAL *out = allocate(n, output, sizeof(REAL));
     REAL *pout = allocate(stride, output, sizeof(REAL));
     size_t bytes = n * output * sizeof(REAL);
+    /* Coefficient j of every input of row i precedes coefficient j + 1. */
     uint64_t state = 44;
-    for (size_t i = 0; i < n; ++i) {
-        for (size_t j = 0; j < left || j < right; ++j) {
-            if (j < left) a[i*left+j] = (REAL)operand(&state);
-            if (j < right) b[i*right+j] = (REAL)operand(&state);
-        }
-    }
-    PLANARIZE(pa, a, n, stride, left, 0);
-    PLANARIZE(pb, b, n, stride, right, 0);
+    for (size_t i = 0; i < n; ++i)
+        for (size_t j = 0; j < widest; ++j)
+            for (size_t k = 0; k < arity; ++k)
+                if (j < dims[k]) rows[k][i*dims[k]+j] = (REAL)operand(&state);
+    for (size_t k = 0; k < arity; ++k) PLANARIZE(planes[k], rows[k], n, stride, dims[k], 0);
     for (size_t m = 0; m < count; ++m) {
         struct method *method = &methods[m];
         method->ref = allocate(n, output, sizeof(REAL));
-        if (method->info->FIELD(a, b, method->ref, n, OT_SCALAR)) exit(2);
+        if (method->info->FIELD(in, method->ref, n, OT_SCALAR)) exit(2);
         method->digest = checksum(method->ref, bytes);
     }
-    long double *x = allocate(1, left, sizeof *x), *y = allocate(1, right, sizeof *y);
+    long double *x[OT_MAX_ARITY];
+    for (size_t k = 0; k < arity; ++k) x[k] = allocate(1, dims[k], sizeof **x);
     long double *z = allocate(1, output, sizeof *z);
     for (size_t i = 0; i < n; ++i) {
-        for (size_t j = 0; j < left; ++j) x[j] = a[left*i+j];
-        for (size_t j = 0; j < right; ++j) y[j] = b[right*i+j];
-        map->reference(x, y, z);
+        for (size_t k = 0; k < arity; ++k)
+            for (size_t j = 0; j < dims[k]; ++j) x[k][j] = rows[k][dims[k]*i+j];
+        map->reference((const long double *const *)x, z);
         for (size_t m = 0; m < count; ++m) {
             struct method *method = &methods[m];
             for (size_t j = 0; j < output; ++j) {
@@ -97,12 +107,13 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
             }
         }
     }
-    free(x); free(y); free(z);
+    for (size_t k = 0; k < arity; ++k) free(x[k]);
+    free(z);
 
     struct task { struct method *method; int backend, planar; size_t passes; };
     struct task *order = allocate(count, 2*(OT_NEON+1), sizeof *order);
     size_t tasks = 0;
-#define RUN(t, passes, offset) OBSERVE((t).planar ? pa : a, (t).planar ? pb : b, (t).planar ? pout : out, \
+#define RUN(t, passes, offset) OBSERVE((t).planar ? planes : rows, (t).planar ? pout : out, \
                                        batch, n, passes, (t).backend, offset, (t).method->info, (t).planar, stride)
 /* A planar output is converted to rows before the comparison. */
 #define VERIFY(t, ...) do { if ((t).planar) PLANARIZE(out, pout, n, stride, output, 1); \
@@ -146,7 +157,11 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
 #undef RUN
 #undef VERIFY
     for (size_t m = 0; m < count; ++m) free(methods[m].ref);
-    free(order); free(methods); free(pout); free(pb); free(pa); free(out); free(b); free(a);
+    for (size_t k = 0; k < arity; ++k) {
+        free(planes[k]);
+        free(rows[k]);
+    }
+    free(order); free(methods); free(pout); free(out);
 }
 #undef REAL
 #undef FIELD

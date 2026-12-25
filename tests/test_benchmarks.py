@@ -30,7 +30,7 @@ def check_native_report(test, output):
     doc = json.loads(output.read_text(encoding="utf-8"))
     test.assertEqual(report.read_text(encoding="utf-8"), run.markdown(doc))
     test.assertEqual(doc["output_sha256"], run.digest(doc["results"]))
-    test.assertEqual(doc["schema"], "opentanuki-timing-5")
+    test.assertEqual(doc["schema"], "opentanuki-timing-6")
     test.assertIn("scalar", doc["backends"])
     methods = doc["implementations"]
     expected = sum(len(m["precisions"]) * len(m["backends"]) * len(m["layouts"]) for m in methods.values())
@@ -39,6 +39,7 @@ def check_native_report(test, output):
         tasks = [(b, slug, layout) for b in doc["backends"] for slug, m in methods.items()
                  if b in m["backends"] and row["dtype"] in m["precisions"] for layout in m["layouts"]]
         method = methods[row["implementation"]]
+        test.assertEqual(set(method["fused_multiply_add"]), set(method["kernels"]))
         test.assertEqual(row["implementation_id"], method["id"])
         test.assertEqual(row["kernel"], method["kernels"][row["selected"]])
         if row["backend"] != "auto":

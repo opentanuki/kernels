@@ -5,7 +5,9 @@
  * from the next two with one permute each, merges them with a blend and
  * fills the remaining lanes from the last vector with a masked permute.
  * Storing reverses the steps. W is 8 for double and 16 for float. The
- * index tables list lanes from the highest down, as _mm512_set_epi* expects. */
+ * index tables list lanes from the highest down, as _mm512_set_epi* expects.
+ * The shared template uses them for every input and output of five
+ * coefficients. */
 #include <immintrin.h>
 
 static inline void ot_rows_load_pd(const double *p, __m512d v[5]) {

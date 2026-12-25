@@ -1,8 +1,10 @@
 #include <stdlib.h>
 
-/* Independent direct product. Each row is a pair of imaginary indices
- * followed by the two signed coefficients of their product. */
-void ot_reference_pentarnion_multiplication(const long double *a, const long double *b, long double *z) {
+/* Independent direct product of the inputs a and b. Each row is a pair of
+ * imaginary indices followed by the two signed coefficients of their
+ * product. */
+void ot_reference_pentarnion_multiplication(const long double *const *inputs, long double *z) {
+    const long double *a = inputs[0], *b = inputs[1];
     const int pairs[][4] = {
         {1,2,3,4}, {1,3,-2,-4}, {1,4,-2,-3},
         {2,3,1,4}, {2,4,-1,-3}, {3,4,-1,-2}

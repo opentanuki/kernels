@@ -26,7 +26,7 @@ runs this study for selected implementations. Each platform uploads its own
 |---|---|
 | `stability.md` | Accuracy tables by precision and input family. |
 | `stability.json` | Summary statistics, worst-case indices, implementation and kernel IDs, seed, environment and backends checked. |
-| `stability.cases.jsonl.gz` | One JSON record per case with both operands, the exact rational coefficients as strings, the output of every implementation and of the baseline and their errors. |
+| `stability.cases.jsonl.gz` | One JSON record per case with its `inputs`, one list of coefficients per input, the exact rational coefficients as strings, the output of every implementation and of the baseline and their errors. |
 
 The study requires NumPy and the installed kernels. The measurement code
 lives in the source tree. No additional numerical library is required.
@@ -47,11 +47,11 @@ runs as one batch on every available kernel and with automatic selection. A
 disagreement with the scalar kernel of the same implementation stops the
 run, so the tables report each implementation once.
 
-In `opentanuki-stability-4`, each summary group and raw case has a
+In `opentanuki-stability-5`, each summary group and raw case has a
 `methods` object keyed by implementation slug, such as
 `methods["guarded-44"]`. The top-level `implementations` object maps each
-slug to its implementation ID, algorithm slug, the kernel ID of every
-compiled backend and the backends checked. The independent `direct` baseline
+slug to its implementation ID, algorithm slug, the kernel ID and
+`fused_multiply_add` tag of every compiled backend and the backends checked. The independent `direct` baseline
 stays separate from the compiled `direct` implementation. For each slug,
 `closer[slug]` records `smaller`, `equal` or `larger` for one case and their
 counts for a group. Only implementations supporting the group's precision
@@ -60,15 +60,19 @@ are included.
 ## Measures
 
 Let x and y be the stored operands, z their exact product and w a computed
-product. The Euclidean norm ‖v‖ is the square root of the sum of the five
-squared coordinates. Unit roundoff u is 2⁻²⁴ for float32 and 2⁻⁵³ for float64.
+product. The Euclidean norm ‖v‖ is the square root of the sum of the
+squared coordinates of v. Unit roundoff u is 2⁻²⁴ for float32 and 2⁻⁵³ for
+float64. The scale s ≔ ‖x‖ ‖y‖ is the product of the input norms. A map
+with any number of inputs uses the same definitions with s the product of
+all input norms, which bounds the output of a multilinear map up to a
+constant.
 
 | Field | Definition |
 |---|---|
 | `absolute` | ‖w − z‖ |
 | `relative` | ‖w − z‖ / ‖z‖ |
-| `normalized` (η) | ‖w − z‖ / (u ‖x‖ ‖y‖) |
-| `chi` (χ) | ‖x‖ ‖y‖ / ‖z‖ |
+| `normalized` (η) | ‖w − z‖ / (u s) |
+| `chi` (χ) | s / ‖z‖ |
 | `scalar` | Absolute error in the coefficient of 1. |
 | `maximum_coordinate` | Largest absolute error among the five coordinates. |
 | `max_coordinate_relative` | Largest relative error among coordinates with a nonzero exact value. |
@@ -122,5 +126,6 @@ index = group["methods"]["studio-44"]["relative"]["worst_index"]
 with gzip.open(path.parent / doc["raw_file"], "rt", encoding="utf-8") as f:
     case = next(r for r in map(json.loads, f)
                 if (r["dtype"], r["family"]) == key and r["index"] == index)
-print(case["a"], case["b"], case["methods"]["studio-44"]["relative"])
+x, y = case["inputs"]
+print(x, y, case["methods"]["studio-44"]["relative"])
 ```

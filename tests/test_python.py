@@ -123,6 +123,10 @@ class TestStudio(unittest.TestCase):
                 ot.pentarnion_mul(x, other)
         with self.assertRaises(ValueError):
             ot.pentarnion_mul(x, x, backend="unknown")
+        with self.assertRaisesRegex(TypeError, "takes 2 inputs, got 1"):
+            ot.apply(MAP, x)
+        with self.assertRaisesRegex(TypeError, "takes 2 inputs, got 3"):
+            ot.apply(MAP, x, x, x)
         with self.assertRaisesRegex(ValueError, "unknown implementation"):
             ot.pentarnion_mul(x, x, implementation="unknown")
         with self.assertRaisesRegex(ValueError, "unknown implementation"):
@@ -160,6 +164,11 @@ class TestStudio(unittest.TestCase):
             for kernel in implementation.kernels.values():
                 self.assertRegex(kernel, r"^K[0-9]{6}$")
             self.assertEqual(implementation.input_dimensions, (5, 5))
+            self.assertEqual((implementation.arity, implementation.output_dimension), (2, 5))
+            # The Studio circuit has weighted gates and the direct formula has none.
+            self.assertEqual(set(implementation.fused_multiply_add), set(implementation.kernels))
+            for backend, fused in implementation.fused_multiply_add.items():
+                self.assertEqual(fused, slug != "direct" and backend in ("avx2", "avx512", "neon"))
             self.assertEqual(implementation.precisions, ("float32", "float64"))
             self.assertEqual(hash(implementation), hash(replace(implementation)))
             with self.assertRaises(FrozenInstanceError):

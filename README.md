@@ -1,9 +1,11 @@
 # Open TANUKI kernels
 
-Native C17 arithmetic kernels with a NumPy interface. An implementation
-realizes one algorithm and provides one kernel, a native routine with its own
-ID, for each instruction set it supports. Three implementations compute
-Studio pentarnion multiplication at γ = 1 in single and double precision.
+Native C17 arithmetic kernels with a NumPy interface. A map takes one or
+more inputs, each a vector of coefficients, and returns one vector. An
+implementation evaluates a map by realizing one algorithm and provides one
+kernel, a native routine with its own ID, for each instruction set it
+supports. Three implementations compute Studio pentarnion multiplication at
+γ = 1 in single and double precision.
 
 | Python `implementation` | ID | Kernels | Method |
 |---|---|---|---|
@@ -12,7 +14,10 @@ Studio pentarnion multiplication at γ = 1 in single and double precision.
 | [`direct`](kernels/pentarnion-multiplication/direct) | `I000003` | `K000011`–`K000015` | All 25 coordinate products of Studio's table, with the six antisymmetric pairs formed once. |
 
 The kernels of each implementation are its scalar, SSE2, AVX2, AVX-512 and
-NEON routines, in that order.
+NEON routines, in that order. A kernel is fused when it evaluates weighted
+gates v + w·u with fused multiply-add instructions, which round once. The
+AVX2, AVX-512 and NEON kernels of `studio-44` and `guarded-44` are fused,
+and every manifest records the `fused_multiply_add` tag of each kernel.
 
 ## Try it in Python
 
@@ -49,8 +54,11 @@ planar = ot.pentarnion_mul(np.asfortranarray(a), np.asfortranarray(b))
 assert np.array_equal(planar, products)
 ```
 
-Inputs have matching shape `(..., 5)` and matching `float32` or `float64`
-coefficients. The last axis follows the basis `(1, I, J, K, L)`.
+`apply(map, *inputs)` takes one array per input of the map, and
+`implementations()` reports each implementation's arity, input dimensions
+and `fused_multiply_add` tags. Pentarnion inputs have matching shape
+`(..., 5)` and matching `float32` or `float64` coefficients. The last axis
+follows the basis `(1, I, J, K, L)`.
 Pass `implementation` as a slug or an ID, or omit it to use the default.
 Automatic selection uses the widest available vector that fits the batch,
 and `select_kernel` returns the ID of the kernel it runs. Use the benchmark
@@ -65,8 +73,14 @@ which is the largest cost of a row-layout call.
 Add a directory at `kernels/<map>/<implementation>/` with an
 `implementation.yml` and its C sources. The directory names identify the map
 and implementation in Python and the reports. The manifest supplies the
-implementation ID, a kernel ID and source file for each supported backend,
-the dimensions and the public C symbols. See the [registration guide](SPECIFICATION.md#registration)
+implementation ID, a kernel ID, source file and `fused_multiply_add` tag for
+each supported backend, the dimension of each input, whose number is the
+arity, the output dimension and the public C symbols. Maps with one, two,
+three or more inputs register the same way. A map header names the input
+and output arrays, and the shared template turns one evaluation body into
+every kernel, so each backend's source has two lines.
+[`tools/circuit_body.py`](tools/circuit_body.py) writes that body from a
+circuit file. See the [registration guide](SPECIFICATION.md#registration)
 for the source convention and the references needed for a new map.
 
 Rebuild the library or reinstall the wheel to use the new implementation. CMake
@@ -169,7 +183,10 @@ python -m pip install PyYAML jsonschema
 python tools/validate.py
 ```
 
-The manifests carry permanent implementation and kernel IDs but placeholder
+The validator checks the packaged manifests and the test fixtures. When a C
+compiler is available, it also preprocesses every kernel source and checks
+its `fused_multiply_add` tag against the weighted gates it evaluates. The
+manifests carry permanent implementation and kernel IDs but placeholder
 map, algorithm and circuit identifiers. All builds and tests run
 independently of the catalogue and the Open TANUKI API.
 

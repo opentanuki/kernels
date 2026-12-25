@@ -11,7 +11,7 @@ import unittest
 
 import yaml
 
-from tools.registry import ROOT, discover, generate
+from tools.registry import ROOT, check_fused, compiler, discover, generate
 from test_benchmarks import check_native_report
 
 
@@ -54,8 +54,14 @@ class RegistryTests(unittest.TestCase):
             ({"basis": ["1"]}, "basis length"),
             ({"parameters": {"gamma": 2}}, "incompatible map"),
             ({"variants": {"scalar": dict(scalar, requires=["neon"])}}, "inconsistent requirements"),
-            ({"input_dimensions": [5]}, "input_dimensions"),
-            ({"abi_version": 1}, "abi_version"),
+            ({"variants": {"scalar": dict(scalar, fused_multiply_add=True)}}, "no fused multiply-add"),
+            ({"variants": {"scalar": {k: v for k, v in scalar.items() if k != "fused_multiply_add"}}},
+             "'fused_multiply_add'"),
+            ({"input_dimensions": []}, "input_dimensions"),
+            ({"input_dimensions": [5] * 65}, "input_dimensions"),
+            ({"input_dimensions": [5]}, "incompatible map"),
+            ({"input_dimensions": [5, 5, 5]}, "incompatible map"),
+            ({"abi_version": 2}, "abi_version"),
             ({"algorithm_slug": "Studio 44"}, "algorithm_slug"),
             ({"fallback": {"circuit": "C000001"}}, "'when'"),
         ):
@@ -94,15 +100,63 @@ class RegistryTests(unittest.TestCase):
         sources = (out / "sources.cmake").read_bytes()
         self.assertIn(b"neon.c", sources)
         self.assertNotIn(b"avx2.c", sources)
-        # Each kernel names its routines and passes tails to its implementation's scalar kernel
-        self.assertIn(b"guarded-44/neon.c K000010 K000006 neon)", sources)
+        # Each kernel names its routines, passes tails to its implementation's
+        # scalar kernel and receives the manifest's shape and tags.
+        self.assertIn(b"guarded-44/neon.c neon kernels/pentarnion-multiplication OT_KERNEL_ID=K000010 "
+                      b"OT_SCALAR_KERNEL_ID=K000006 OT_FUSED_MULTIPLY_ADD=1 OT_ARITY=2 OT_INPUT_DIMENSION_0=5 "
+                      b"OT_INPUT_DIMENSION_1=5 OT_OUTPUT_DIMENSION=5 OT_F32=1 OT_F64=1 OT_PLANAR=1)", sources)
+        self.assertIn(b"direct/neon.c neon kernels/pentarnion-multiplication OT_KERNEL_ID=K000015 "
+                      b"OT_SCALAR_KERNEL_ID=K000011 OT_FUSED_MULTIPLY_ADD=0 ", sources)
         registry = (out / "registry.inc").read_text()
         self.assertIn("[OT_NEON] = {ot_impl_K000010_f32, ot_impl_K000010_f64}", registry)
         self.assertIn("[OT_NEON] = {ot_impl_K000010_planar_f32, ot_impl_K000010_planar_f64}", registry)
-        self.assertIn('{[OT_SCALAR] = "K000006", [OT_NEON] = "K000010"}', registry)
+        self.assertIn('{[OT_SCALAR] = "K000006", [OT_NEON] = "K000010"}, {[OT_NEON] = 1}}', registry)
+        self.assertIn('{[OT_SCALAR] = "K000011", [OT_NEON] = "K000015"}, {0}}', registry)
+        self.assertIn("static const size_t dimensions_1[] = {5, 5};", registry)
+        self.assertIn('"C000002", 2, dimensions_1, 5, 1, rows_1_f32, rows_1_f64, planar_1_f32, planar_1_f64,',
+                      registry)
         self.assertNotIn("K000008", registry)
+        header = (out / "opentanuki/registered.h").read_text()
+        self.assertIn("int ot_pentarnion_mul_f64_planar(const double *x0, const double *x1, double *out, "
+                      "size_t n, size_t stride, int backend);", header)
         generate(discover(self.root), out, ["scalar", "neon"])
         self.assertEqual(sources, (out / "sources.cmake").read_bytes())
+
+    def test_fixtures_of_other_arities(self):
+        """The test fixtures validate on their own and never enter the packaged registry."""
+        fixtures = discover(ROOT, ROOT / "tests/fixtures/kernels")
+        self.assertEqual([(r["id"], len(r["input_dimensions"])) for r in fixtures], [("I900001", 1), ("I900002", 3)])
+        self.assertFalse({r["id"] for r in fixtures} & {r["id"] for r in discover(ROOT)})
+        out = self.root / "fixtures"
+        generate(fixtures, out, ["scalar", "avx2"], target="otkernels_fixtures")
+        sources = (out / "sources.cmake").read_text()
+        self.assertIn("ot_source(otkernels_fixtures tests/fixtures/kernels/weighted-sum/direct/avx2.c avx2 "
+                      "tests/fixtures/kernels/weighted-sum OT_KERNEL_ID=K900008 OT_SCALAR_KERNEL_ID=K900006 "
+                      "OT_FUSED_MULTIPLY_ADD=1 OT_ARITY=3 OT_INPUT_DIMENSION_0=3 OT_INPUT_DIMENSION_1=3 "
+                      "OT_INPUT_DIMENSION_2=3 OT_OUTPUT_DIMENSION=3 ", sources)
+        header = (out / "opentanuki/registered.h").read_text()
+        self.assertIn("int ot_test_negation_f32(const float *x0, float *out, size_t n, int backend);", header)
+        self.assertIn("int ot_test_weighted_sum_f64(const double *x0, const double *x1, const double *x2, "
+                      "double *out, size_t n, int backend);", header)
+
+    @unittest.skipUnless(compiler(), "the source check requires a C compiler")
+    def test_fused_tags_against_sources(self):
+        """A tag must be true exactly when the instruction set fuses and the kernel has weighted gates."""
+        cc = compiler()
+        for directory in ("src", "include"):
+            shutil.copytree(ROOT / directory, self.root / directory)
+        records = {r["slug"]: r for r in discover(self.root)}
+        for record in records.values():
+            check_fused(record, cc, self.root)
+        for slug, backend, value in (("studio-44", "avx2", False), ("direct", "avx512", True),
+                                     ("guarded-44", "neon", False)):
+            record = records[slug]
+            variants = dict(record["variants"], **{backend: dict(record["variants"][backend],
+                                                                 fused_multiply_add=value)})
+            with self.subTest(slug=slug, backend=backend):
+                with self.assertRaisesRegex(ValueError, f"{backend} must have fused_multiply_add: "
+                                                        f"{str(not value).lower()}"):
+                    check_fused(dict(record, variants=variants), cc, self.root)
 
     @unittest.skipUnless(shutil.which("cmake"), "integration test requires CMake")
     def test_register_new_methods_and_maps(self):
@@ -134,17 +188,48 @@ class RegistryTests(unittest.TestCase):
         (other / "implementation.yml").write_text(yaml.safe_dump(doc))
         (other / "scalar.c").write_text("""
 #include "internal.h"
-void OT_IMPL(f64)(const void *left, const void *right, void *out, size_t n) {
-    const double *a = left, *b = right;
+void OT_IMPL(f64)(const void *const *inputs, void *out, size_t n) {
+    const double *a = inputs[0], *b = inputs[1];
     double *z = out;
     for (size_t i = 0; i < 2*n; ++i) z[i] = a[i/2] * b[i];
 }
 """)
         (self.root / "benchmarks/maps/scale.c").write_text("""
-void ot_reference_scale(const long double *a, const long double *b, long double *out) {
-    out[0] = a[0]*b[0];
-    out[1] = a[0]*b[1];
+void ot_reference_scale(const long double *const *inputs, long double *out) {
+    out[0] = inputs[0][0]*inputs[1][0];
+    out[1] = inputs[0][0]*inputs[1][1];
 }
+""")
+        # A unary map built from the shared template, with a scalar and an SSE2 kernel.
+        unary = self.root / "kernels/halving/direct"
+        unary.mkdir(parents=True)
+        doc.update(id="I999997", name="Test halving", algorithm_slug="halving", input_dimensions=[3],
+                   output_dimension=3, planar=True, symbols={"float32": "ot_halve_f32", "float64": "ot_halve_f64"},
+                   variants={"scalar": dict(doc["variants"]["scalar"], kernel="K999996"),
+                             "sse2": dict(doc["variants"]["scalar"], kernel="K999997", architecture="x86_64",
+                                          requires=["sse2"], source="sse2.c")})
+        (unary / "implementation.yml").write_text(yaml.safe_dump(doc))
+        (unary / "halve.inc").write_text("    for (int j = 0; j < 3; ++j) y[j] = x[j] / 2;\n")
+        for name, width in (("scalar", 0), ("sse2", 16)):
+            (unary / f"{name}.c").write_text(f"""#define OT_BYTES {width}
+#define OT_INPUTS(X) X(0, x)
+#define OT_OUTPUT y
+#define OT_EVALUATE "direct/halve.inc"
+#include "template.h"
+""")
+        (self.root / "benchmarks/maps/halving.c").write_text("""
+void ot_reference_halving(const long double *const *inputs, long double *out) {
+    for (int j = 0; j < 3; ++j) out[j] = inputs[0][j] / 2;
+}
+""")
+        (self.root / "stability/maps/halving.py").write_text("""
+import numpy as np
+def corpus(dtype, samples, seed):
+    yield "simple", np.array([[2., -1., 0.5], [3., 0., 1.]], dtype)
+def exact(x):
+    return tuple(t / 2 for t in x)
+def direct(x):
+    return x / 2
 """)
         (self.root / "stability/maps/scale.py").write_text("""
 import numpy as np
@@ -170,7 +255,14 @@ assert ot.select_backend(17, **kw) == "scalar"
 assert ot.select_kernel(17, **kw) == ot.select_kernel(17, implementation="I999998") == "K999998"
 assert ot.select_kernel(17, implementation="I999999") == "K999999"
 assert dict(ot.implementations("scale")[0].kernels) == {"scalar": "K999999"}
-assert np.array_equal(ot.apply(a=a, b=a, **kw), ot.pentarnion_mul(a, a, implementation="studio-44"))
+assert np.array_equal(ot.apply(kw["map"], a, a, implementation=kw["implementation"]),
+                      ot.pentarnion_mul(a, a, implementation="studio-44"))
+halving = ot.implementations("halving")[0]
+assert (halving.arity, halving.input_dimensions, halving.output_dimension) == (1, (3,), 3)
+x = np.arange(51.).reshape(17, 3)
+for backend in ("auto", *halving.backends):
+    assert np.array_equal(ot.apply("halving", x, backend=backend), x / 2)
+    assert np.array_equal(ot.apply("halving", np.asfortranarray(x), backend=backend), x / 2)
 assert np.array_equal(ot.apply("scale", [2.], [3., 4.]), [6., 8.])
 assert np.array_equal(ot.apply("scale", [2.], [3., 4.], algorithm="scaling"), [6., 8.])
 # Neither implementation of studio-44 is the default, and two maps leave select_kernel(1) open
@@ -193,12 +285,14 @@ for call in (lambda: ot.pentarnion_mul(a.astype("f"), a.astype("f"), implementat
         # Run report tests on fixtures alone. The production methods were
         # exercised above for correctness and have separate CI measurements.
         subset = self.root / "measure.txt"
-        subset.write_text("I999998\nI999999\n")
+        subset.write_text("I999997\nI999998\nI999999\n")
         run("cmake", "-S", ".", "-B", "build", f"-DOT_IMPLEMENTATION_SELECTION={subset.as_posix()}")
         run(*build)
         run("cmake", "--install", "build", "--config", "Release", "--prefix", "python")
+        kernels = {"K999998": {"scalar": "K999998"}, "K999999": {"scalar": "K999999"},
+                   "K999996": {"scalar": "K999996", "sse2": "K999997"}}
         for family, slug, kernel in (("pentarnion-multiplication", "scalar-copy", "K999998"),
-                                     ("scale", "direct", "K999999")):
+                                     ("scale", "direct", "K999999"), ("halving", "direct", "K999996")):
             run(sys.executable, "benchmarks/run.py", "--exe", exe, "--map", family,
                 "--batch", "1", "17", "--blocks", "3", "--ms", "0.1",
                 "--json", "timing.json", "--markdown", "timing.md")
@@ -211,7 +305,19 @@ for call in (lambda: ot.pentarnion_mul(a.astype("f"), a.astype("f"), implementat
             self.assertEqual(set(stability["implementations"]), {slug})
             for key in ("id", "algorithm", "kernels"):
                 self.assertEqual(timing["implementations"][slug][key], stability["implementations"][slug][key])
-            self.assertEqual(stability["implementations"][slug]["kernels"], {"scalar": kernel})
+            if family == "halving":
+                # Both precisions and layouts on every compiled backend, where an
+                # SSE2 kernel exists only on x86-64.
+                compiled = stability["implementations"][slug]["kernels"]
+                self.assertEqual(compiled, {k: v for k, v in kernels[kernel].items() if k in compiled})
+                self.assertIn("scalar", compiled)
+                self.assertEqual({r["layout"] for r in timing["results"]}, {"rows", "planar"})
+                self.assertEqual({r["dtype"] for r in timing["results"]}, {"float32", "float64"})
+                self.assertEqual(len(stability["groups"]), 2)
+                for group in stability["groups"]:
+                    self.assertEqual(group["methods"][slug]["absolute"]["max"], 0)
+                continue
+            self.assertEqual(stability["implementations"][slug]["kernels"], kernels[kernel])
             layouts = ["rows", "planar"] if family == "pentarnion-multiplication" else ["rows"]
             self.assertEqual([(r["dtype"], r["backend"], r["layout"], r["kernel"]) for r in timing["results"]
                               if r["implementation"] == slug],

@@ -52,13 +52,14 @@ static uint64_t checksum(const void *buf, size_t size) {
 static const char *names[] = {"auto", "scalar", "sse2", "avx2", "avx512", "neon"};
 
 /* The registry supplies all implementations. Each map supplies one
- * independent long-double reference regardless of its implementation count. */
-#define OT_MAP(slug, fn) void fn(const long double *, const long double *, long double *);
+ * independent long-double reference regardless of its implementation count.
+ * Element i of its first argument points to the coefficients of input i. */
+#define OT_MAP(slug, fn) void fn(const long double *const *, long double *);
 #include "maps.inc"
 #undef OT_MAP
 typedef struct {
     const char *slug;
-    void (*reference)(const long double *, const long double *, long double *);
+    void (*reference)(const long double *const *, long double *);
 } study;
 static const study studies[] = {
 #define OT_MAP(slug, fn) {slug, fn},
@@ -106,6 +107,13 @@ static void metadata(const study *map) {
         for (int k = OT_SCALAR; k <= OT_NEON; ++k) {
             if (!info->kernels[k]) continue;
             printf("%s\"%s\":\"%s\"", separator, names[k], info->kernels[k]);
+            separator = ",";
+        }
+        printf("},\"fused_multiply_add\":{");
+        separator = "";
+        for (int k = OT_SCALAR; k <= OT_NEON; ++k) {
+            if (!info->kernels[k]) continue;
+            printf("%s\"%s\":%s", separator, names[k], info->fused_multiply_add[k] ? "true" : "false");
             separator = ",";
         }
         printf("},\"precisions\":[%s%s%s],\"backends\":[", info->f32 ? "\"float32\"" : "",

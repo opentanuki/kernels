@@ -212,7 +212,7 @@ def main():
     info = json.loads(subprocess.check_output([str(exe), "--metadata", family], text=True))
     rows = [row for n in sizes for row in benchmark(exe, n, args.blocks, args.ms, info)]
     report = dict(
-        schema="opentanuki-timing-5", **info,
+        schema="opentanuki-timing-6", **info,
         platform=platform.platform(), machine=platform.machine(), processor=cpu_name(cpu),
         cpu=cpu, runner=os.getenv("OT_RUNNER", "local"), commit=os.getenv("GITHUB_SHA", "local"),
         run_id=os.getenv("GITHUB_RUN_ID"), generated_at=datetime.now(timezone.utc).isoformat(),

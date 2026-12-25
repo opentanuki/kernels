@@ -40,24 +40,24 @@ class StabilityTests(unittest.TestCase):
             one = np.eye(5, dtype=dtype)[0]
             rounded = one.copy()
             rounded[0] = np.nextafter(dtype(1), dtype(2))
-            row = evaluate(one, one, {"test": rounded}, one, exact)
+            row = evaluate((one, one), {"test": rounded}, one, exact)
             self.assertEqual(row["methods"]["test"]["normalized"], 2.0)
             self.assertEqual(row["methods"]["test"]["relative"], np.finfo(dtype).eps)
             self.assertEqual(row["closer"]["test"], "larger")
-            self.assertEqual(evaluate(one, one, {"test": rounded}, rounded, exact)["closer"]["test"], "equal")
-            self.assertEqual(row, evaluate(one, one, {"test": rounded}, one, exact, digits=170))
+            self.assertEqual(evaluate((one, one), {"test": rounded}, rounded, exact)["closer"]["test"], "equal")
+            self.assertEqual(row, evaluate((one, one), {"test": rounded}, one, exact, digits=170))
 
     def test_undefined_ratios_and_spurious_coefficients(self):
         one, i, _, k, l = np.eye(5)
         zero = np.zeros(5)
-        row = evaluate(k-l, one+i, {"test": i}, zero, exact)
+        row = evaluate((k-l, one+i), {"test": i}, zero, exact)
         self.assertTrue(row["zero_product"])
         self.assertIsNone(row["chi"])
         self.assertIsNone(row["methods"]["test"]["relative"])
         self.assertIsNone(row["methods"]["test"]["max_coordinate_relative"])
         self.assertEqual(row["methods"]["test"]["spurious_nonzeros"], 1)
         self.assertEqual(row["direct"]["normalized"], 0)
-        self.assertIsNone(evaluate(one, zero, {"test": zero}, zero, exact)["direct"]["normalized"])
+        self.assertIsNone(evaluate((one, zero), {"test": zero}, zero, exact)["direct"]["normalized"])
 
     def test_stress_cases(self):
         for dtype in (np.float32, np.float64):
@@ -136,7 +136,7 @@ class StabilityTests(unittest.TestCase):
             self.assertEqual((guarded["id"], guarded["algorithm"]), ("I000002", "guarded-44"))
             self.assertEqual(guarded["kernels"]["scalar"], "K000006")
             self.assertEqual(guarded["backends"], ["auto", *ot.available_backends(implementation="I000002")])
-            self.assertEqual(first["schema"], "opentanuki-stability-4")
+            self.assertEqual(first["schema"], "opentanuki-stability-5")
             for g in first["groups"]:
                 self.assertEqual(sum(g["closer"]["guarded-44"].values()), g["cases"])
                 self.assertIn("guarded-44", g["methods"])
@@ -144,7 +144,7 @@ class StabilityTests(unittest.TestCase):
                 self.assertIn("guarded-44", row["methods"])
                 self.assertIn(row["closer"]["guarded-44"], ("smaller", "larger", "equal"))
                 self.assertEqual(tuple(map(Fraction, row["reference"])),
-                                 exact(rational(row["a"]), rational(row["b"])))
+                                 exact(*map(rational, row["inputs"])))
 
     def test_backend_mismatch_stops_report(self):
         with tempfile.TemporaryDirectory() as tmp:

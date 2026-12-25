@@ -6,16 +6,6 @@ set(CMAKE_C_EXTENSIONS OFF)
 option(OT_SIMD "Build native SIMD variants for this architecture" ON)
 option(OT_BENCHMARKS "Build the native timing driver" OFF)
 include(CTest)
-add_library(otkernels SHARED src/dispatch.c)
-target_include_directories(otkernels PUBLIC include PRIVATE src)
-target_compile_definitions(otkernels PRIVATE OT_BUILD)
-set_target_properties(otkernels PROPERTIES C_VISIBILITY_PRESET hidden PREFIX "")
-if(MSVC)
-    target_compile_options(otkernels PRIVATE /fp:strict /W4)
-else()
-    target_compile_options(otkernels PRIVATE -Wall -Wextra -Wpedantic
-                           -fno-fast-math -ffp-contract=off)
-endif()
 
 # Keep the dispatcher and scalar fallback free of optional instructions.
 string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" arch)
@@ -27,14 +17,14 @@ find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
 file(GLOB_RECURSE manifests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/kernels/implementation.yml")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${manifests} tools/registry.py schemas/implementation.schema.json)
-set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(backends scalar)
+set(architecture_definitions)
 if(OT_SIMD AND NOT MSVC AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     if(arch MATCHES "^(x86_64|amd64)$")
-        target_compile_definitions(otkernels PRIVATE OT_X86)
+        set(architecture_definitions OT_X86)
         list(APPEND backends sse2 avx2 avx512)
     elseif(arch MATCHES "^(aarch64|arm64)$")
-        target_compile_definitions(otkernels PRIVATE OT_ARM64)
+        set(architecture_definitions OT_ARM64)
         list(APPEND backends neon)
     endif()
 endif()
@@ -45,18 +35,38 @@ if(OT_IMPLEMENTATION_SELECTION)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${OT_IMPLEMENTATION_SELECTION}")
     list(APPEND selection_args --selection "${OT_IMPLEMENTATION_SELECTION}")
 endif()
-execute_process(COMMAND "${Python_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/registry.py"
-    "${generated}" ${backends} ${selection_args} RESULT_VARIABLE registry_result)
-if(NOT registry_result EQUAL 0)
-    message(FATAL_ERROR "Implementation registration failed. Check the manifests and Python build dependencies.")
-endif()
 
-# Each source defines one kernel. Its vector routines pass remaining rows to
+# Generate the registry of one library target from a directory of manifests.
+function(ot_registry target generated)
+    execute_process(COMMAND "${Python_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/registry.py"
+        "${generated}" ${backends} --target ${target} ${ARGN} RESULT_VARIABLE registry_result)
+    if(NOT registry_result EQUAL 0)
+        message(FATAL_ERROR "Implementation registration failed. Check the manifests and Python build dependencies.")
+    endif()
+endfunction()
+
+# A shared library holding the dispatcher and the kernels of one registry.
+function(ot_library target generated)
+    add_library(${target} SHARED src/dispatch.c)
+    target_include_directories(${target} PUBLIC include "${generated}" PRIVATE src)
+    target_compile_definitions(${target} PRIVATE OT_BUILD ${architecture_definitions})
+    set_target_properties(${target} PROPERTIES C_VISIBILITY_PRESET hidden PREFIX "")
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /fp:strict /W4)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic
+                               -fno-fast-math -ffp-contract=off)
+    endif()
+endfunction()
+
+# Each source defines one kernel. The remaining arguments are the compile
+# definitions generated from its manifest, and evaluation files are named
+# relative to the map directory. Its vector routines pass remaining rows to
 # the scalar kernel of the same implementation.
-function(ot_source file kernel scalar backend)
-    target_sources(otkernels PRIVATE "${file}")
-    set_source_files_properties("${file}" PROPERTIES
-        COMPILE_DEFINITIONS "OT_KERNEL_ID=${kernel};OT_SCALAR_KERNEL_ID=${scalar}")
+function(ot_source target file backend map_directory)
+    target_sources(${target} PRIVATE "${file}")
+    set_source_files_properties("${file}" PROPERTIES COMPILE_DEFINITIONS "${ARGN}"
+        INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/${map_directory}")
     if(NOT backend STREQUAL "scalar")
         set_property(SOURCE "${file}" APPEND PROPERTY COMPILE_OPTIONS -fno-tree-vectorize)
         if(backend STREQUAL "avx2")
@@ -67,19 +77,23 @@ function(ot_source file kernel scalar backend)
     endif()
 endfunction()
 
-function(ot_manifest directory family slug)
-    if(SKBUILD)
+# Only the packaged library installs manifests and has benchmark references.
+function(ot_manifest target directory family slug)
+    if(SKBUILD AND target STREQUAL "otkernels")
         install(FILES "${directory}/implementation.yml"
                 DESTINATION "opentanuki_kernels/kernels/${family}/${slug}")
     endif()
 endfunction()
 
-function(ot_map family)
-    if(OT_BENCHMARKS)
+function(ot_map target family)
+    if(OT_BENCHMARKS AND target STREQUAL "otkernels")
         target_sources(ot_bench PRIVATE "benchmarks/maps/${family}.c")
     endif()
 endfunction()
-target_include_directories(otkernels PUBLIC "${generated}")
+
+set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
+ot_registry(otkernels "${generated}" ${selection_args})
+ot_library(otkernels "${generated}")
 
 if(SKBUILD)
     install(TARGETS otkernels LIBRARY DESTINATION opentanuki_kernels
@@ -92,6 +106,32 @@ if(BUILD_TESTING)
     add_executable(test_kernel tests/test_kernel.c)
     target_link_libraries(test_kernel PRIVATE otkernels)
     add_test(NAME pentarnion_kernels COMMAND test_kernel)
+
+    # Fixture implementations of other arities form a separate library that
+    # is never installed. A copy of the Python module beside it loads it.
+    file(GLOB_RECURSE fixtures CONFIGURE_DEPENDS
+         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/kernels/implementation.yml")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${fixtures})
+    set(fixture_generated "${CMAKE_CURRENT_BINARY_DIR}/fixtures/generated")
+    set(fixture_package "${CMAKE_CURRENT_BINARY_DIR}/fixtures/opentanuki_kernels")
+    ot_registry(otkernels_fixtures "${fixture_generated}"
+                --kernels "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/kernels")
+    ot_library(otkernels_fixtures "${fixture_generated}")
+    configure_file(python/opentanuki_kernels/__init__.py "${fixture_package}/__init__.py" COPYONLY)
+    add_executable(test_arity tests/test_arity.c)
+    target_link_libraries(test_arity PRIVATE otkernels_fixtures)
+    foreach(target otkernels_fixtures test_arity)
+        set_target_properties(${target} PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "$<1:${fixture_package}>"
+            RUNTIME_OUTPUT_DIRECTORY "$<1:${fixture_package}>"
+            ARCHIVE_OUTPUT_DIRECTORY "$<1:${fixture_package}>")
+    endforeach()
+    set_target_properties(otkernels_fixtures PROPERTIES OUTPUT_NAME otkernels)
+    add_test(NAME arity_kernels COMMAND test_arity)
+    add_test(NAME arity_python COMMAND "${Python_EXECUTABLE}" -m unittest -v test_arity
+             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    set_tests_properties(arity_python PROPERTIES ENVIRONMENT "OT_FIXTURE_PACKAGE=${fixture_package}")
+    include("${fixture_generated}/sources.cmake")
 endif()
 if(OT_BENCHMARKS)
     add_executable(ot_bench benchmarks/bench.c)

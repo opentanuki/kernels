@@ -56,9 +56,9 @@ def markdown(doc):
         f"checked {', '.join(doc['backends'])}", "",
         "Implementations: " + " · ".join(f"{slug} `{m['id']}`" for slug, m in doc["implementations"].items()), "",
         "Every tested backend matched the scalar kernel of its implementation byte for byte. "
-        "The reference is the exact product of the stored inputs. "
+        "The reference is the exact value of the map at the stored inputs. "
         "The direct baseline rounds in the input precision.", "",
-        "η divides the error norm by unit roundoff times the two input norms. "
+        "η divides the error norm by unit roundoff times the product of the input norms. "
         "Smaller values mean less error. A dash indicates an undefined ratio. "
         "Percentiles describe only this sample.", "",
     ]
@@ -67,7 +67,7 @@ def markdown(doc):
         if not rows:
             continue
         lines += [f"## {dtype} · unit roundoff `2^-{bits}`", "",
-                  "The last column compares each implementation with direct multiplication using exact squared "
+                  "The last column compares each implementation with the direct baseline using exact squared "
                   "errors.", "",
                   "| Family | Implementation | Cases | Median η | Direct median η | p95 η | p99 η | Max η "
                   "| Smaller / equal / larger |", "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
@@ -79,9 +79,9 @@ def markdown(doc):
                              f"| {baseline} | {fmt(eta['p95'])} | {fmt(eta['p99'])} | {fmt(eta['max'])} "
                              f"| {counts['smaller']} / {counts['equal']} / {counts['larger']} |")
         lines += ["", "### Cancellation errors", "",
-                  "Relative errors omit exact zero products. Coordinate ratios omit exact zero "
+                  "Relative errors omit exact zero outputs. Coordinate ratios omit exact zero "
                   "coordinates. The last column counts those coordinates returned as nonzero.", "",
-                  "| Family | Implementation | Zero products | Max relative | Max coordinate relative "
+                  "| Family | Implementation | Zero outputs | Max relative | Max coordinate relative "
                   "| Spurious |", "|---|---|---:|---:|---:|---:|"]
         for row in rows:
             for method, data in [*row["methods"].items(), ("Direct baseline", row["direct"])]:

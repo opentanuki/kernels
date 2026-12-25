@@ -26,14 +26,14 @@
         "when": {"type": "string", "minLength": 1, "description": "Conditions under which a kernel selects or recomputes an output with the alternative circuit."}
       }
     },
-    "abi_version": {"const": 2, "description": "Version of the calling convention defined in kernel.h."},
+    "abi_version": {"const": 3, "description": "Version of the calling convention defined in kernel.h."},
     "parameters": {"type": "object", "description": "Parameter values fixed when the implementation is compiled."},
     "basis": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true, "description": "Basis elements in coefficient order when the inputs and output share one basis."},
-    "input_dimensions": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer", "minimum": 1, "maximum": 2147483647}, "description": "Number of coefficients in each input, in argument order."},
+    "input_dimensions": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"type": "integer", "minimum": 1, "maximum": 2147483647}, "description": "Number of coefficients in each input, in argument order. The length of the list is the arity of the map, at most OT_MAX_ARITY in kernel.h."},
     "output_dimension": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "Number of coefficients returned for one evaluation."},
     "layout": {"const": "row-major", "description": "The coefficients of one element occupy consecutive positions."},
     "planar": {"type": "boolean", "description": "Also export planar entry points, named with the suffix _planar, in which coefficient j of element i lies at position j * stride + i."},
-    "batched": {"const": true, "description": "Every entry point accepts a batch of independent pairs of rows."},
+    "batched": {"const": true, "description": "Every entry point accepts a batch of independent evaluations, one for each row of every input."},
     "symbols": {
       "type": "object", "minProperties": 1,
       "propertyNames": {"enum": ["float32", "float64"]},
@@ -46,12 +46,13 @@
       "description": "Kernels selected by the dispatcher on supported processors, keyed by backend.",
       "additionalProperties": {
         "type": "object", "additionalProperties": false,
-        "required": ["kernel", "architecture", "requires", "source"],
+        "required": ["kernel", "architecture", "requires", "source", "fused_multiply_add"],
         "properties": {
           "kernel": {"type": "string", "pattern": "^K[0-9]{6}$", "description": "Permanent identifier of the native routine for this backend."},
           "architecture": {"enum": ["generic", "x86_64", "aarch64"], "description": "Processor family supported by this kernel."},
           "requires": {"type": "array", "items": {"enum": ["sse2", "avx2", "fma", "avx512f", "neon"]}, "uniqueItems": true, "description": "Instruction sets that must all be available before the kernel runs."},
-          "source": {"type": "string", "pattern": "^[a-z0-9_]+[.]c$", "description": "C source file beside implementation.yml."}
+          "source": {"type": "string", "pattern": "^[a-z0-9_]+[.]c$", "description": "C source file beside implementation.yml."},
+          "fused_multiply_add": {"type": "boolean", "description": "True when the kernel evaluates weighted gates with fused multiply-add instructions, each rounding once, and false when every gate rounds its scaling and its sum separately. It is true exactly when the instruction set of the backend provides fused multiply-add and the evaluation uses at least one weighted gate."}
         }
       }
     }

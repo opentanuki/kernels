@@ -6,8 +6,8 @@ algorithm_slug: direct
 placeholder_references: true
 map: M000000
 algorithm: A000000
-circuit: C000000
-abi_version: 2
+circuit: C000003
+abi_version: 3
 parameters: {gamma: 1}
 basis: ["1", I, J, K, L]
 input_dimensions: [5, 5]
@@ -19,8 +19,8 @@ symbols:
   float32: ot_pentarnion_mul_direct_f32
   float64: ot_pentarnion_mul_direct_f64
 variants:
-  scalar: {kernel: K000011, architecture: generic, requires: [], source: scalar.c}
-  sse2: {kernel: K000012, architecture: x86_64, requires: [sse2], source: sse2.c}
-  avx2: {kernel: K000013, architecture: x86_64, requires: [avx2, fma], source: avx2.c}
-  avx512: {kernel: K000014, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c}
-  neon: {kernel: K000015, architecture: aarch64, requires: [neon], source: neon.c}
+  scalar: {kernel: K000011, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000012, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000013, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000014, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000015, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

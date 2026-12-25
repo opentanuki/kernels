@@ -9,27 +9,32 @@ from typing import Mapping, NamedTuple
 
 import numpy as np
 
-__all__ = ["Implementation", "implementations", "available_maps", "available_implementations",
-           "available_algorithms", "available_backends", "select_backend", "select_kernel", "apply",
-           "pentarnion_mul"]
+__all__ = ["ABI_VERSION", "Implementation", "implementations", "available_maps",
+           "available_implementations", "available_algorithms", "available_backends", "select_backend",
+           "select_kernel", "apply", "pentarnion_mul"]
 _names = ("auto", "scalar", "sse2", "avx2", "avx512", "neon")
+ABI_VERSION = 3
 _ext = {"win32": ".dll", "darwin": ".dylib"}.get(sys.platform, ".so")
 _lib = ct.CDLL(str(Path(__file__).with_name("otkernels" + _ext)))
 _lib.ot_abi_version.argtypes = []
-if _lib.ot_abi_version() != 2:
-    raise ImportError("Kernel library ABI version 2 is required")
-_function = ct.CFUNCTYPE(ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_size_t, ct.c_int)
-_planar = ct.CFUNCTYPE(ct.c_int, ct.c_void_p, ct.c_void_p, ct.c_void_p, ct.c_size_t, ct.c_size_t, ct.c_int)
+if _lib.ot_abi_version() != ABI_VERSION:
+    raise ImportError(f"Kernel library ABI version {ABI_VERSION} is required, "
+                      f"found {_lib.ot_abi_version()}")
+# Entry points take an array of input pointers, the output, the row count,
+# for planar buffers the stride, and the backend.
+_rows = ct.CFUNCTYPE(ct.c_int, ct.POINTER(ct.c_void_p), ct.c_void_p, ct.c_size_t, ct.c_int)
+_planar = ct.CFUNCTYPE(ct.c_int, ct.POINTER(ct.c_void_p), ct.c_void_p, ct.c_size_t, ct.c_size_t,
+                       ct.c_int)
 
 
 class _Info(ct.Structure):
     _fields_ = [
         ("id", ct.c_char_p), ("map", ct.c_char_p), ("slug", ct.c_char_p),
         ("algorithm", ct.c_char_p), ("circuit", ct.c_char_p),
-        ("left", ct.c_size_t), ("right", ct.c_size_t), ("output", ct.c_size_t),
-        ("is_default", ct.c_int), ("f32", _function), ("f64", _function),
-        ("planar_f32", _planar), ("planar_f64", _planar),
-        ("kernels", ct.c_char_p * len(_names)),
+        ("arity", ct.c_size_t), ("input_dimensions", ct.POINTER(ct.c_size_t)),
+        ("output_dimension", ct.c_size_t), ("is_default", ct.c_int),
+        ("f32", _rows), ("f64", _rows), ("planar_f32", _planar), ("planar_f64", _planar),
+        ("kernels", ct.c_char_p * len(_names)), ("fused_multiply_add", ct.c_int * len(_names)),
     ]
 
 
@@ -51,9 +56,13 @@ class Implementation:
 
     The slug names the implementation within its map, and the algorithm slug
     names the algorithm it realizes. The circuit is the catalogue ID of the
-    primary circuit. The kernels mapping gives the kernel ID of every backend
-    compiled into this library, while backends lists the compiled backends
-    that this CPU can run.
+    primary circuit. The map takes arity inputs, and input i has
+    input_dimensions[i] coefficients. The kernels mapping gives the kernel ID
+    of every backend compiled into this library, while backends lists the
+    compiled backends that this CPU can run. For each compiled backend,
+    fused_multiply_add tells whether its kernel evaluates weighted gates with
+    fused multiply-add instructions, which can change the rounding of a
+    result.
     """
 
     id: str
@@ -66,8 +75,10 @@ class Implementation:
     backends: tuple[str, ...]
     layouts: tuple[str, ...]
     default: bool
-    input_dimensions: tuple[int, int]
+    input_dimensions: tuple[int, ...]
     output_dimension: int
+    arity: int
+    fused_multiply_add: Mapping[str, bool] = field(hash=False)
 
 
 class _Entry(NamedTuple):
@@ -85,11 +96,13 @@ def _read_registry():
         planar = {name: fn for name, fn in (("float32", info.planar_f32), ("float64", info.planar_f64)) if fn}
         backends = tuple(name for k, name in enumerate(_names) if k and _lib.ot_implementation_available(i, k))
         kernels = {name: info.kernels[k].decode() for k, name in enumerate(_names) if info.kernels[k]}
+        fused = {name: bool(info.fused_multiply_add[k]) for k, name in enumerate(_names) if info.kernels[k]}
         implementation = Implementation(
             info.id.decode(), info.slug.decode(), info.map.decode(), info.algorithm.decode(),
             info.circuit.decode(), MappingProxyType(kernels), tuple(funcs), backends,
             ("rows", "planar") if planar else ("rows",), bool(info.is_default),
-            (info.left, info.right), info.output)
+            tuple(info.input_dimensions[k] for k in range(info.arity)), info.output_dimension,
+            info.arity, MappingProxyType(fused))
         entries.append(_Entry(implementation, i, funcs, planar))
     return entries
 
@@ -217,39 +230,47 @@ def select_kernel(count, dtype=np.float64, *, map=None, implementation=None, alg
     return kernel.decode()
 
 
-def apply(map, a, b, *, implementation=None, algorithm=None, backend="auto"):
-    """Evaluate a binary map on two arrays with matching batch dimensions.
+def apply(map, *inputs, implementation=None, algorithm=None, backend="auto"):
+    """Evaluate a map on one array per input, with matching batch dimensions.
 
+    The number of arrays is the arity of the implementation, and the last
+    dimension of each array is the number of coefficients of that input.
     The implementation is given by its slug or ID. Without one, an algorithm
     slug restricts the candidates to the implementations realizing it, and
     the map's only candidate or its default among several is used.
 
-    When both inputs are Fortran-ordered, each coefficient is contiguous and
+    When every input is Fortran-ordered, each coefficient is contiguous and
     the implementation's planar kernel runs without copying. The result is
     then Fortran-ordered as well. Other inputs use the row kernel and a
     C-ordered result, after copying any input that is not C-ordered.
     """
     impl, _, functions, planar = _resolve(map, implementation, algorithm)
-    a, b = np.asarray(a), np.asarray(b)
-    if (not a.ndim or not b.ndim or a.shape[:-1] != b.shape[:-1] or
-            (a.shape[-1], b.shape[-1]) != impl.input_dimensions):
+    if len(inputs) != impl.arity:
+        raise TypeError(f"{impl.slug} takes {impl.arity} input{'s' * (impl.arity != 1)}, "
+                        f"got {len(inputs)}")
+    arrays = [np.asarray(x) for x in inputs]
+    first = arrays[0]
+    if (any(not x.ndim or x.shape[:-1] != first.shape[:-1] for x in arrays) or
+            tuple(x.shape[-1] for x in arrays) != impl.input_dimensions):
         raise ValueError(f"expected matching batches with last dimensions {impl.input_dimensions}")
-    if a.dtype != b.dtype or not a.dtype.isnative or a.dtype.name not in functions:
+    dtype = first.dtype
+    if any(x.dtype != dtype for x in arrays) or not dtype.isnative or dtype.name not in functions:
         raise TypeError(f"inputs must share a native dtype in {impl.precisions}")
     if backend not in _names:
         raise ValueError(f"unknown backend {backend!r}, expected one of {_names}")
-    count = a.size // a.shape[-1]
-    if (a.dtype.name in planar and a.ndim > 1 and all(x.flags.f_contiguous and x.flags.aligned for x in (a, b))
-            and not (a.flags.c_contiguous and b.flags.c_contiguous)):
-        out = np.empty((*a.shape[:-1], impl.output_dimension), dtype=a.dtype, order="F")
-        status = planar[a.dtype.name](a.ctypes.data, b.ctypes.data, out.ctypes.data, count, count,
-                                      _names.index(backend))
+    count = first.size // first.shape[-1]
+    shape = (*first.shape[:-1], impl.output_dimension)
+    if (dtype.name in planar and first.ndim > 1
+            and all(x.flags.f_contiguous and x.flags.aligned for x in arrays)
+            and not all(x.flags.c_contiguous for x in arrays)):
+        out = np.empty(shape, dtype=dtype, order="F")
+        pointers = (ct.c_void_p * len(arrays))(*(x.ctypes.data for x in arrays))
+        status = planar[dtype.name](pointers, out.ctypes.data, count, count, _names.index(backend))
     else:
-        a = np.require(a, requirements=["C", "A"])
-        b = np.require(b, requirements=["C", "A"])
-        out = np.empty((*a.shape[:-1], impl.output_dimension), dtype=a.dtype)
-        status = functions[a.dtype.name](a.ctypes.data, b.ctypes.data, out.ctypes.data, count,
-                                         _names.index(backend))
+        arrays = [np.require(x, requirements=["C", "A"]) for x in arrays]
+        out = np.empty(shape, dtype=dtype)
+        pointers = (ct.c_void_p * len(arrays))(*(x.ctypes.data for x in arrays))
+        status = functions[dtype.name](pointers, out.ctypes.data, count, _names.index(backend))
     if status == 2:
         raise RuntimeError(f"{backend} is unavailable for {impl.slug} on this CPU")
     if status:

@@ -60,7 +60,7 @@
         V direct[5];
         {
             V a[5], b[5], c[5];
-            OT_RELOAD(a, b);
+            OT_RELOAD();
             #include "../definition.inc"
             for (int j = 0; j < 5; ++j)
                 direct[j] = c[j];

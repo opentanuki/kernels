@@ -21,17 +21,19 @@ int ot_available(int backend) {
     }
 }
 
-typedef void (*ot_batch)(const void *, const void *, void *, size_t);
-typedef void (*ot_planar)(const void *, const void *, void *, size_t, size_t);
+/* Kernel entry points. Element i of inputs points to the coefficients of
+ * input i. */
+typedef void (*kernel_rows)(const void *const *, void *, size_t);
+typedef void (*kernel_planar)(const void *const *, void *, size_t, size_t);
 typedef struct {
     ot_implementation_info info;
-    ot_batch functions[OT_NEON + 1][2];
-    ot_planar planar[OT_NEON + 1][2];
+    kernel_rows functions[OT_NEON + 1][2];
+    kernel_planar planar[OT_NEON + 1][2];
 } entry;
 
-static int execute(size_t index, const void *a, const void *b, void *out,
+static int execute(size_t index, const void *const *inputs, void *out,
                    size_t count, size_t itemsize, int backend);
-static int execute_planar(size_t index, const void *a, const void *b, void *out,
+static int execute_planar(size_t index, const void *const *inputs, void *out,
                           size_t count, size_t stride, size_t itemsize, int backend);
 #include "registry.inc"
 
@@ -76,18 +78,35 @@ const char *ot_implementation_kernel(size_t index, size_t count, size_t itemsize
     return backend < 0 ? NULL : registry[index].info.kernels[backend];
 }
 
-static int execute(size_t index, const void *a, const void *b, void *out,
+/* With a nonzero count, every input pointer and the output must be present. */
+static int present(const ot_implementation_info *info, const void *const *inputs,
+                   const void *out, size_t count) {
+    if (!count) return 1;
+    if (!inputs || !out) return 0;
+    for (size_t i = 0; i < info->arity; ++i)
+        if (!inputs[i]) return 0;
+    return 1;
+}
+
+/* A buffer of count rows of the given width has count * width elements. */
+static int rows_fit(const ot_implementation_info *info, size_t count, size_t itemsize) {
+    size_t limit = SIZE_MAX / itemsize;
+    if (count > limit / info->output_dimension) return 0;
+    for (size_t i = 0; i < info->arity; ++i)
+        if (count > limit / info->input_dimensions[i]) return 0;
+    return 1;
+}
+
+static int execute(size_t index, const void *const *inputs, void *out,
                    size_t count, size_t itemsize, int backend) {
     const ot_implementation_info *info = &registry[index].info;
-    size_t rows = SIZE_MAX / itemsize;
-    if (backend < OT_AUTO || backend > OT_NEON ||
-        count > rows / info->left || count > rows / info->right ||
-        count > rows / info->output || (count && (!a || !b || !out)))
+    if (backend < OT_AUTO || backend > OT_NEON || !rows_fit(info, count, itemsize) ||
+        !present(info, inputs, out, count))
         return OT_INVALID;
     if (backend == OT_AUTO) backend = select_backend(index, count, itemsize);
-    ot_batch fn = registry[index].functions[backend][itemsize == 8];
+    kernel_rows fn = registry[index].functions[backend][itemsize == 8];
     if (!fn || !ot_available(backend)) return OT_UNAVAILABLE;
-    if (count) fn(a, b, out, count);
+    if (count) fn(inputs, out, count);
     return OT_OK;
 }
 
@@ -97,17 +116,18 @@ static int planar_fits(size_t width, size_t count, size_t stride, size_t itemsiz
     return count <= limit && (width <= 1 || stride <= (limit - count) / (width - 1));
 }
 
-static int execute_planar(size_t index, const void *a, const void *b, void *out,
+static int execute_planar(size_t index, const void *const *inputs, void *out,
                           size_t count, size_t stride, size_t itemsize, int backend) {
     const ot_implementation_info *info = &registry[index].info;
     if (backend < OT_AUTO || backend > OT_NEON || (count && stride < count) ||
-        !planar_fits(info->left, count, stride, itemsize) ||
-        !planar_fits(info->right, count, stride, itemsize) ||
-        !planar_fits(info->output, count, stride, itemsize) || (count && (!a || !b || !out)))
+        !planar_fits(info->output_dimension, count, stride, itemsize) ||
+        !present(info, inputs, out, count))
         return OT_INVALID;
+    for (size_t i = 0; i < info->arity; ++i)
+        if (!planar_fits(info->input_dimensions[i], count, stride, itemsize)) return OT_INVALID;
     if (backend == OT_AUTO) backend = select_backend(index, count, itemsize);
-    ot_planar fn = registry[index].planar[backend][itemsize == 8];
+    kernel_planar fn = registry[index].planar[backend][itemsize == 8];
     if (!fn || !ot_available(backend)) return OT_UNAVAILABLE;
-    if (count) fn(a, b, out, count, stride);
+    if (count) fn(inputs, out, count, stride);
     return OT_OK;
 }

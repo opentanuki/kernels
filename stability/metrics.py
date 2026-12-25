@@ -2,6 +2,7 @@
 
 from decimal import Decimal, localcontext
 from fractions import Fraction
+from math import prod
 
 import numpy as np
 
@@ -20,12 +21,16 @@ def root(value):
     return float((Decimal(value.numerator) / Decimal(value.denominator)).sqrt())
 
 
-def evaluate(a, b, outputs, baseline, exact, digits=85):
-    """Compare squared errors before rounding any statistics."""
-    x, y = rational(a), rational(b)
-    z = exact(x, y)
-    z2, scale2 = norm2(z), norm2(x)*norm2(y)
-    unit_bits = np.finfo(a.dtype).nmant + 1
+def evaluate(inputs, outputs, baseline, exact, digits=85):
+    """Compare squared errors before rounding any statistics.
+
+    The scale of a case is the product of the input norms, which bounds the
+    output of a multilinear map up to a constant.
+    """
+    operands = [rational(x) for x in inputs]
+    z = exact(*operands)
+    z2, scale2 = norm2(z), prod(norm2(x) for x in operands)
+    unit_bits = np.finfo(baseline.dtype).nmant + 1
     with localcontext() as ctx:
         ctx.prec = digits
         result = {
