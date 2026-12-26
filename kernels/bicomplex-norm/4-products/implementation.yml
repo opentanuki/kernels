@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000101
+name: Complex norm of a bicomplex number with four products
+algorithm_slug: bicomplex-norm-idempotent-split
+placeholder_references: false
+map: M001035
+algorithm: A000086
+circuit: C000101
+abi_version: 3
+input_dimensions: [4]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_bicomplex_norm_4_products_f32
+  float64: ot_bicomplex_norm_4_products_f64
+variants:
+  scalar: {kernel: K000501, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000502, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000503, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000504, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000505, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,371 @@
+"""Write an implementation directory from a circuit record of the Open TANUKI database.
+
+For each circuit, given by its ID, its slug or its record directory, the tool
+writes kernels/<map>/<implementation>/ with the manifest, the evaluation body
+circuit.inc generated from the circuit file, and one two-line source for each
+backend. When the map directory is new, it also writes the map header
+instantiate.h, the reference definition.inc from the coordinate formula in
+tools/references.py, the timing reference benchmarks/maps/<map>.c and the
+stability module stability/maps/<map>.py.
+
+Every run checks the reference definition and the generated body against the
+database's exact evaluation of the circuit at random rational points, chosen
+on the circuit's input domain when it has one. Implementation and kernel IDs
+continue the numbering of the existing manifests, and the catalogue references
+stay provisional until the catalogue assigns identifiers.
+"""
+
+import argparse
+import json
+from fractions import Fraction
+from pathlib import Path
+import random
+import re
+import sys
+import textwrap
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import circuit_body  # noqa: E402
+from body import Body, header_names  # noqa: E402
+import references  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+BACKENDS = {  # backend: (architecture, requirements, vector width in bytes, fused multiply-add)
+    "scalar": ("generic", [], 0, False),
+    "sse2": ("x86_64", ["sse2"], 16, False),
+    "avx2": ("x86_64", ["avx2", "fma"], 32, True),
+    "avx512": ("x86_64", ["avx2", "avx512f"], 64, True),
+    "neon": ("aarch64", ["neon"], 16, True),
+}
+POINTS = 6
+
+
+def load(path):
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+
+
+class Database:
+    """Records of one database checkout, indexed by ID."""
+
+    def __init__(self, path=None):
+        self.path = circuit_body.database_path(path)
+        self.module = circuit_body.database_module(self.path)
+        self.records = {}
+        for kind, name in (("circuits", "circuit.yml"), ("algorithms", "algorithm.yml"), ("maps", "map.yml")):
+            paths = [*(self.path / kind).glob(f"*/{name}"), *(self.path / kind).glob("*.yml")]
+            for record_path in sorted(paths):
+                record = load(record_path)
+                self.records[record["id"]] = (record_path.parent, record)
+
+    def circuit(self, reference):
+        """A circuit record by ID, slug or directory, as (directory, record)."""
+        path = Path(reference)
+        if (path / "circuit.yml").is_file():
+            return path, load(path / "circuit.yml")
+        if reference in self.records:
+            return self.records[reference]
+        directory = self.path / "circuits" / reference
+        if (directory / "circuit.yml").is_file():
+            return directory, load(directory / "circuit.yml")
+        raise LookupError(f"no circuit record {reference!r} in {self.path}")
+
+    def get(self, key):
+        return self.records.get(key, (None, None))[1]
+
+
+def unit_sphere(module, program, record):
+    """Whether the circuit's input domain is the unit sphere of its single input, or None without a domain."""
+    domain = record.get("input_domain")
+    if not domain:
+        return None
+    polys = module.record_polynomials(program, domain["equations"], "equation")
+    if not module.is_unit_sphere(program, polys):
+        raise ValueError(f"{record['id']}: only the unit sphere is supported as an input domain")
+    return True
+
+
+def array_names(arity):
+    return ["x", "y", "z"][:arity] if arity <= 3 else [f"x{k}" for k in range(arity)]
+
+
+def snake(slug):
+    return slug.replace("-", "_")
+
+
+def implementation_slug(circuit_slug, map_slug):
+    """The circuit slug without the map slug in front of it."""
+    for prefix in (map_slug, map_slug.removeprefix("unit-")):
+        if circuit_slug.startswith(prefix + "-"):
+            return circuit_slug[len(prefix) + 1:]
+    return circuit_slug
+
+
+def manifests(root):
+    for path in sorted((root / "kernels").glob("*/*/implementation.yml")):
+        yield path, load(path)
+
+
+def next_ids(root):
+    implementations, kernels = [0], [0]
+    for _, record in manifests(root):
+        implementations.append(int(record["id"][1:]))
+        kernels.extend(int(v["kernel"][1:]) for v in record["variants"].values())
+    return max(implementations) + 1, max(kernels) + 1
+
+
+def header(arity, dimensions, output_dimension, title):
+    """The map header, which names the arrays of the shared template."""
+    names = array_names(arity)
+    shapes = [f"{name} of {d}" for name, d in zip(names, dimensions)]
+    if arity == 1:
+        reads = f"one row {shapes[0]} coefficients"
+    else:
+        reads = "one row of each input, " + ", ".join(shapes[:-1]) + f" and {shapes[-1]} coefficients,"
+    text = (f"{title}. A kernel reads {reads} and writes one row out of {output_dimension} coefficients. Each "
+            f"implementation names its evaluation body, relative to this directory, before including this header.")
+    wrapped = textwrap.wrap(text, 74)
+    lines = ["/* " + wrapped[0], *(" * " + w for w in wrapped[1:])]
+    lines[-1] += " */"
+    lines += ["#define OT_INPUTS(X) " + " ".join(f"X({k}, {name})" for k, name in enumerate(names)),
+              "#define OT_OUTPUT out", '#include "template.h"']
+    return "\n".join(lines) + "\n"
+
+
+def write(path, text, force=True):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and not force:
+        return
+    path.write_text(text, encoding="utf-8")
+
+
+def write_map(root, map_slug, title, arity, dimensions, output_dimension):
+    """The map header, reference definition and the two measurement references of a new map directory."""
+    spec = references.MAPS.get(map_slug)
+    if spec is None:
+        raise LookupError(f"tools/references.py has no coordinate formula for {map_slug}")
+    if (tuple(spec.dimensions), spec.output) != (tuple(dimensions), output_dimension):
+        raise ValueError(f"{map_slug}: the circuit has dimensions {dimensions} -> {output_dimension}, and the formula "
+                         f"{list(spec.dimensions)} -> {spec.output}")
+    directory = root / "kernels" / map_slug
+    names = array_names(arity)
+    write(directory / "instantiate.h", header(arity, dimensions, output_dimension, title))
+    write(directory / "definition.inc", references.render(map_slug, names, "out"))
+    inputs = " ".join(f"X({k}, {name})" for k, name in enumerate(names))
+    write(root / "benchmarks" / "maps" / f"{map_slug}.c",
+          f"/* Long double reference for {title[0].lower() + title[1:]}, from the map's definition. */\n"
+          f"#define OT_REFERENCE ot_reference_{snake(map_slug)}\n"
+          f"#define OT_INPUTS(X) {inputs}\n"
+          f"#define OT_OUTPUT out\n"
+          f'#define OT_DEFINITION "../kernels/{map_slug}/definition.inc"\n'
+          f'#include "../reference.inc"\n')
+    write(root / "stability" / "maps" / f"{snake(map_slug)}.py",
+          f'"""Input families and references for {title[0].lower() + title[1:]}, from the map\'s definition."""\n\n'
+          f"from ..definition import profile\n\n"
+          f'corpus, direct, exact, scale = profile("{map_slug}")\n')
+
+
+def manifest(fields):
+    """The YAML text of a manifest, in the field order of the existing manifests."""
+    lines = ["# yaml-language-server: $schema=../../../schemas/implementation.schema.json",
+             f"id: {fields['id']}", f"name: {_scalar(fields['name'])}", f"algorithm_slug: {fields['algorithm_slug']}",
+             "# Provisional database references. Replace them together before publication.",
+             "placeholder_references: true", f"map: {fields['map']}", f"algorithm: {fields['algorithm']}",
+             f"circuit: {fields['circuit']}", "abi_version: 3"]
+    if fields.get("parameters"):
+        lines.append("parameters: {" + ", ".join(f"{k}: {_scalar(v)}" for k, v in fields["parameters"].items()) + "}")
+    if fields.get("basis"):
+        lines.append("basis: [" + ", ".join(_scalar(b) for b in fields["basis"]) + "]")
+    lines += [f"input_dimensions: [{', '.join(map(str, fields['input_dimensions']))}]",
+              f"output_dimension: {fields['output_dimension']}"]
+    for key, items in (("input_domain", "equations"), ("nonvanishing", "polynomials")):
+        if fields.get(key):
+            lines.append(f"{key}:")
+            lines.append(f"  {items}: [" + ", ".join(_scalar(e) for e in fields[key][items]) + "]")
+            if fields[key].get("description"):
+                lines.append(f"  description: {_scalar(fields[key]['description'])}")
+    lines += ["layout: row-major", "planar: true", "batched: true", "symbols:",
+              f"  float32: {fields['symbol']}_f32", f"  float64: {fields['symbol']}_f64", "variants:"]
+    for backend, (architecture, requires, _, _) in BACKENDS.items():
+        variant = fields["variants"][backend]
+        lines.append(f"  {backend}: {{kernel: {variant['kernel']}, architecture: {architecture}, "
+                     f"requires: [{', '.join(requires)}], source: {backend}.c, "
+                     f"fused_multiply_add: {str(variant['fused_multiply_add']).lower()}}}")
+    return "\n".join(lines) + "\n"
+
+
+def _scalar(text):
+    """A YAML scalar, double-quoted when the plain style would change its meaning."""
+    dumped = yaml.safe_dump(text, default_flow_style=True, width=1000, allow_unicode=True).strip()
+    dumped = dumped.removesuffix("\n...").removesuffix("...").strip()
+    return json.dumps(text, ensure_ascii=False) if dumped[:1] in "'\"" else dumped
+
+
+def stub(width, slug, padded=False):
+    """A variant source. A vector variant of a body with multiply-adds pads its last rows to a whole vector."""
+    tail = "#define OT_VECTOR_TAIL\n" if padded and width else ""
+    return f'#define OT_BYTES {width}\n{tail}#define OT_EVALUATE "{slug}/circuit.inc"\n#include "../instantiate.h"\n'
+
+
+def sphere_point(rng, dimension):
+    """A random rational point on the unit sphere, by inverse stereographic projection."""
+    t = [Fraction(rng.randint(-40, 40), rng.randint(1, 13)) for _ in range(dimension - 1)]
+    s = sum(c * c for c in t)
+    return [2 * c / (s + 1) for c in t] + [(s - 1) / (s + 1)]
+
+
+def check(db, program, record, directory, slug, names, output, sphere, seed=44):
+    """Compare the database's exact evaluation of the circuit with the definition and the generated body at random
+    rational points. Return the number of points compared."""
+    module = db.module
+    dims = [len(g) for g in program.inputs]
+    output_dimension = len(program.outputs)
+    definition = Body.read(directory / "definition.inc", names, output, output_dimension)
+    generated = Body.read(directory / slug / "circuit.inc", names, output, output_dimension)
+    try:
+        values = module.evaluate_rational(program)
+    except module.TooLarge:
+        values = None
+    rng = random.Random(f"{seed}-{record['id']}")
+    compared = 0
+    for _ in range(50):
+        if compared == POINTS:
+            break
+        point = [sphere_point(rng, d) if sphere and k == 0 else
+                 [Fraction(rng.randint(-60, 60), rng.randint(1, 17)) for _ in range(d)] for k, d in enumerate(dims)]
+        flat = [c for group in point for c in group]
+        try:
+            ours = definition.exact(*point)
+            theirs = generated.exact(*point)
+        except ZeroDivisionError:
+            continue
+        if values is not None:
+            exact = []
+            for num, den in values:
+                n, d = (sum(c * _monomial(m, flat) for m, c in poly.items()) for poly in (num, den))
+                if d == 0:
+                    break
+                exact.append(n / d)
+            else:
+                if tuple(exact) != ours:
+                    raise ArithmeticError(f"{record['id']}: definition.inc differs from the database's evaluation of "
+                                          f"the circuit at {point}")
+        if theirs != ours:
+            raise ArithmeticError(f"{record['id']}: {slug}/circuit.inc differs from definition.inc at {point}")
+        compared += 1
+    if compared < POINTS:
+        raise ArithmeticError(f"{record['id']}: too few points where every division is defined")
+    return compared, values is not None
+
+
+def _monomial(m, flat):
+    out = Fraction(1)
+    for i in m:
+        out *= flat[i]
+    return out
+
+
+def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
+    """Write or refresh the implementation of one circuit and return a summary line."""
+    circuit_dir, record = db.circuit(reference)
+    text = (circuit_dir / record["file"]).read_text(encoding="utf-8")
+    program = db.module.parse(text)
+    algorithm = db.get(record["algorithm"])
+    if algorithm is None:
+        raise LookupError(f"{record['id']}: the algorithm {record['algorithm']} has no record")
+    map_record = db.get(algorithm["map"])
+    if map_record is None:
+        raise LookupError(f"{record['id']}: the map {algorithm['map']} has no record")
+    sphere = unit_sphere(db.module, program, record)
+    map_slug = ("unit-" if sphere else "") + map_record["slug"]
+    dims = [len(g) for g in program.inputs]
+    arity, output_dimension = len(dims), len(program.outputs)
+    directory = root / "kernels" / map_slug
+    existing = {r["circuit"]: (p, r) for p, r in manifests(root)}
+    if record["id"] in existing and not force:
+        path, old = existing[record["id"]]
+        return f"{record['id']} already has {path.parent.relative_to(root)}"
+    if not (directory / "definition.inc").exists():
+        title = map_record["name"] + (" on the unit sphere" if sphere else "")
+        write_map(root, map_slug, title, arity, dims, output_dimension)
+    names, output = header_names(directory / "instantiate.h")
+    if len(names) != arity:
+        raise ValueError(f"{record['id']}: {map_slug} has {len(names)} inputs, and the circuit has {arity}")
+    if record["id"] in existing:
+        path, old = existing[record["id"]]
+        slug = path.parent.name
+        ids = {"id": old["id"], **{b: old["variants"][b]["kernel"] for b in BACKENDS}}
+    else:
+        slug = slug or implementation_slug(record["slug"], map_slug)
+        if (directory / slug / "implementation.yml").exists():
+            raise FileExistsError(f"{directory / slug} already holds the implementation of another circuit")
+        number, kernel = numbering if numbering else next_ids(root)
+        ids = {"id": f"I{number:06d}", **{b: f"K{kernel + i:06d}" for i, b in enumerate(BACKENDS)}}
+    body = circuit_body.render(program, names, output, source=f"circuit {record['id']}, {record['file']}")
+    fused = circuit_body.weighted_gates(body) > 0
+    algorithm_ok = re.fullmatch(r"A[0-9]{6}", algorithm.get("id", "")) is not None
+    fields = {
+        "id": ids["id"], "name": record["name"], "algorithm_slug": algorithm.get("slug", slug),
+        "map": map_record["id"], "algorithm": algorithm["id"] if algorithm_ok else "A000000",
+        "circuit": record["id"], "input_dimensions": dims, "output_dimension": output_dimension,
+        "symbol": f"ot_{snake(map_slug)}_{snake(slug)}",
+        "variants": {b: {"kernel": ids[b], "fused_multiply_add": spec[3] and fused} for b, spec in BACKENDS.items()},
+    }
+    siblings = [r for p, r in manifests(root) if p.parent.parent == directory and r["circuit"] != record["id"]]
+    spec = references.MAPS.get(map_slug)
+    if siblings:
+        # Implementations of one map share its basis and parameters.
+        fields["basis"] = siblings[0].get("basis")
+        fields["parameters"] = siblings[0].get("parameters")
+    elif spec is not None and spec.basis and len(set(dims + [output_dimension])) == 1:
+        fields["basis"] = spec.basis
+    if sphere:
+        flat = [f"{names[0]}{j}" for j in range(dims[0])]
+        fields["input_domain"] = {"equations": [" + ".join(f"{n}^2" for n in flat) + " = 1"],
+                                  "description": record["input_domain"].get("description", "")}
+    if record.get("nonvanishing"):
+        fields["nonvanishing"] = {"polynomials": [_rename(p, program, names) for p in
+                                                  record["nonvanishing"]["polynomials"]],
+                                  "description": record["nonvanishing"].get("description", "")}
+    target = directory / slug
+    write(target / "circuit.inc", body)
+    padded = "OT_MULADD" in body
+    for backend, (_, _, width, _) in BACKENDS.items():
+        write(target / f"{backend}.c", stub(width, slug, padded))
+    write(target / "implementation.yml", manifest(fields))
+    compared, exact = check(db, program, record, directory, slug, names, output, sphere)
+    how = "the database's exact evaluation" if exact else "the definition only, beyond the database's limits"
+    return f"{record['id']} -> {target.relative_to(root)} ({ids['id']}), checked at {compared} points against {how}"
+
+
+def _rename(text, program, names):
+    """A polynomial in the circuit's input names, rewritten in the names x0, x1, ... of the map header."""
+    table = {name: f"{names[k]}{j}" for k, group in enumerate(program.inputs) for j, name in enumerate(group)}
+    return re.sub(r"[A-Za-z][A-Za-z0-9_]*", lambda m: table.get(m.group(0), m.group(0)), text)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("circuits", nargs="+", help="circuit IDs, slugs or record directories")
+    parser.add_argument("--database", type=Path, help="checkout of the Open TANUKI database")
+    parser.add_argument("--slug", help="implementation slug, for a single circuit")
+    parser.add_argument("--force", action="store_true", help="rewrite existing implementations, keeping their IDs")
+    parser.add_argument("--root", type=Path, default=ROOT, help="kernels repository to write, by default this one")
+    args = parser.parse_args()
+    if args.slug and len(args.circuits) != 1:
+        parser.error("--slug names the implementation of a single circuit")
+    db = Database(args.database)
+    ordered = sorted(args.circuits, key=lambda ref: db.circuit(ref)[1]["id"])
+    failures = 0
+    for reference in ordered:
+        try:
+            print(generate(db, reference, args.root.resolve(), slug=args.slug, force=args.force))
+        except (LookupError, ValueError, ArithmeticError, FileExistsError) as error:
+            failures += 1
+            print(f"{reference}: {error}", file=sys.stderr)
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000119
+name: Direct octonion commutator
+algorithm_slug: octonion-direct-commutator
+placeholder_references: false
+map: M000617
+algorithm: A000099
+circuit: C000119
+abi_version: 3
+basis: [e0, e1, e2, e3, e4, e5, e6, e7]
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_octonion_commutator_direct_f32
+  float64: ot_octonion_commutator_direct_f64
+variants:
+  scalar: {kernel: K000591, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000592, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000593, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000594, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000595, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

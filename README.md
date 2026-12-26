@@ -4,8 +4,23 @@ Native C17 arithmetic kernels with a NumPy interface. A map takes one or
 more inputs, each a vector of coefficients, and returns one vector. An
 implementation evaluates a map by realizing one algorithm and provides one
 kernel, a native routine with its own ID, for each instruction set it
-supports. Three implementations compute Studio pentarnion multiplication at
-γ = 1 in single and double precision.
+supports. Each implementation evaluates a circuit of the catalogue, in
+single and double precision.
+
+| Algebra | Maps | Implementations |
+|---|---:|---:|
+| Quaternions | 14 | 28 |
+| Pentarnions | 8 | 23 |
+| Octonions | 8 | 29 |
+| Bicomplex numbers | 8 | 29 |
+| Biquaternions | 8 | 28 |
+| Dual quaternions | 9 | 32 |
+| All | 55 | 169 |
+
+Each map directory under [`kernels`](kernels) holds the map's reference
+definition and one directory per implementation. Studio pentarnion
+multiplication at γ = 1 has six implementations, and the following three
+were written by hand.
 
 | Python `implementation` | ID | Kernels | Method |
 |---|---|---|---|
@@ -15,9 +30,9 @@ supports. Three implementations compute Studio pentarnion multiplication at
 
 The kernels of each implementation are its scalar, SSE2, AVX2, AVX-512 and
 NEON routines, in that order. A kernel is fused when it evaluates weighted
-gates v + w·u with fused multiply-add instructions, which round once. The
-AVX2, AVX-512 and NEON kernels of `studio-44` and `guarded-44` are fused,
-and every manifest records the `fused_multiply_add` tag of each kernel.
+gates v + w·u with fused multiply-add instructions, which round once. Every
+manifest records the `fused_multiply_add` tag of each kernel. A map with
+several implementations and no default needs the `implementation` keyword.
 
 ## Try it in Python
 
@@ -52,6 +67,10 @@ reference = ot.pentarnion_mul(a, b, backend="scalar")
 assert products.tobytes() == reference.tobytes()
 planar = ot.pentarnion_mul(np.asfortranarray(a), np.asfortranarray(b))
 assert np.array_equal(planar, products)
+
+q = rng.normal(size=(4096, 4))
+print(ot.available_implementations("quaternion-inverse"))
+inverse = ot.apply("quaternion-inverse", q, implementation="direct")
 ```
 
 `apply(map, *inputs)` takes one array per input of the map, and
@@ -70,8 +89,23 @@ which is the largest cost of a row-layout call.
 
 ## Register another implementation
 
-Add a directory at `kernels/<map>/<implementation>/` with an
-`implementation.yml` and its C sources. The directory names identify the map
+For a circuit in the catalogue, run the generator with a checkout of
+[the database](https://github.com/opentanuki/database) beside this
+repository, or pass its path with `--database`.
+
+```sh
+python tools/new_implementation.py C000004 --database ../database
+```
+
+It writes the implementation directory, and the map's reference
+definition and measurement references when the map is new. It then checks
+the definition and the generated body against the database's exact
+evaluation of the circuit at random points. See
+[implementations from circuits](SPECIFICATION.md#implementations-from-circuits).
+
+To write an implementation by hand, add a directory at
+`kernels/<map>/<implementation>/` with an `implementation.yml` and its C
+sources. The directory names identify the map
 and implementation in Python and the reports. The manifest supplies the
 implementation ID, a kernel ID, source file and `fused_multiply_add` tag for
 each supported backend, the dimension of each input, whose number is the
@@ -158,7 +192,11 @@ Run `python -m stability --map pentarnion-multiplication` from the repository ro
 kernels. The [stability study](stability/README.md) compares every
 implementation and a NumPy direct baseline with exact rational products in
 13,366 cases, after checking each available kernel against the scalar kernel
-of its implementation.
+of its implementation. Every other map works the same way with generic
+input families, and each implementation without divisions must stay within
+an a priori rounding bound. For the inverses,
+`python -m stability.singular --map quaternion-inverse` measures the error
+as the inputs approach a zero norm.
 The workflow adds a separate stability artifact with JSON and
 Markdown summaries and a compressed file containing every input and output.
 
@@ -185,10 +223,12 @@ python tools/validate.py
 
 The validator checks the packaged manifests and the test fixtures. When a C
 compiler is available, it also preprocesses every kernel source and checks
-its `fused_multiply_add` tag against the weighted gates it evaluates. The
-manifests carry permanent implementation and kernel IDs but placeholder
-map, algorithm and circuit identifiers. All builds and tests run
-independently of the catalogue and the Open TANUKI API.
+its `fused_multiply_add` tag against the weighted gates it evaluates. Every
+implementation and kernel ID in the manifests belongs to a record of the
+catalogue. To check that the manifests and those records agree, run
+`python -m tools.kernels` in a checkout of
+[the database](https://github.com/opentanuki/database) beside this repository.
+All builds and tests run independently of the catalogue and the Open TANUKI API.
 
 The SIMD organization and paired benchmark design follow
 [fastCD](https://github.com/TANUKI-CD/fastCD/tree/af730aa9b843d77eab3dccd8732a4200eefa56ea).

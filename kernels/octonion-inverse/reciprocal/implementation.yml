@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000118
+name: Octonion inverse by a reciprocal
+algorithm_slug: octonion-inverse-by-division
+placeholder_references: false
+map: M000621
+algorithm: A000098
+circuit: C000118
+abi_version: 3
+basis: [e0, e1, e2, e3, e4, e5, e6, e7]
+input_dimensions: [8]
+output_dimension: 8
+nonvanishing:
+  polynomials: [x0^2 + x1^2 + x2^2 + x3^2 + x4^2 + x5^2 + x6^2 + x7^2]
+  description: The norm $a_0^2 + a_1^2 + \cdots + a_7^2$ is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_octonion_inverse_reciprocal_f32
+  float64: ot_octonion_inverse_reciprocal_f64
+variants:
+  scalar: {kernel: K000586, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000587, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000588, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000589, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000590, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

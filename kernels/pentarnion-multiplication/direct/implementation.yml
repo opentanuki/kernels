@@ -2,10 +2,9 @@
 id: I000003
 name: Direct Studio pentarnion multiplication
 algorithm_slug: direct
-# Provisional database references. Replace all three together before publication.
-placeholder_references: true
-map: M000000
-algorithm: A000000
+placeholder_references: false
+map: M000021
+algorithm: A000002
 circuit: C000003
 abi_version: 3
 parameters: {gamma: 1}

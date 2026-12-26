@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000079
+name: Biquaternion addition
+algorithm_slug: biquaternion-addition-coordinatewise
+placeholder_references: false
+map: M003569
+algorithm: A000069
+circuit: C000079
+abi_version: 3
+basis: ["1", i, j, k, h, hi, hj, hk]
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_biquaternion_addition_direct_f32
+  float64: ot_biquaternion_addition_direct_f64
+variants:
+  scalar: {kernel: K000391, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000392, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000393, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000394, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000395, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

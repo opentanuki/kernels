@@ -5,10 +5,11 @@ coefficients to one vector of coefficients. An evaluation applies the map
 to one row of each input, and a batch of n rows holds n independent
 evaluations. An implementation evaluates a map on a batch by realizing one
 algorithm. For each backend instruction set it supports, it provides one
-kernel, a native routine with its own permanent ID. Three implementations
-compute the Studio pentarnion product at γ = 1, each with scalar, SSE2,
-AVX2, AVX-512 and NEON kernels. Unary maps such as inverse, squaring, norm
-and conjugation, binary maps such as multiplication and the commutator, and
+kernel, a native routine with its own permanent ID. The implementations
+cover maps of the quaternions, pentarnions, octonions, bicomplex numbers,
+biquaternions and dual quaternions, each with scalar, SSE2, AVX2, AVX-512
+and NEON kernels. Unary maps such as inverse, squaring, norm and
+conjugation, binary maps such as multiplication and the commutator, and
 ternary maps such as the associator use the same interface.
 
 ## Catalogue links
@@ -30,18 +31,28 @@ form `K` followed by six digits.
 | `default` | Select this implementation when a caller names none. |
 | `input_dimensions` | The number of coefficients of each input, in argument order. Its length is the arity. |
 | `output_dimension` | The number of coefficients of the output. |
+| `input_domain` | Equations that the inputs must satisfy, such as unit length, when the kernels compute the map only there. |
+| `nonvanishing` | Polynomials in the inputs that the kernels divide by, so that the outputs are finite where they are not near zero. |
 | `planar` | Also export planar entry points. |
 | `symbols` | The C entry point for each supported coefficient type. |
 | `variants` | The kernel ID, source file, processor requirements and `fused_multiply_add` tag of each backend. |
 
 While `placeholder_references` is true, the catalogue links in `map`,
-`algorithm`, `circuit` and `fallback.circuit` are provisional. Replace them
-with assigned identifiers before indexing the implementation in the
-catalogue. The implementation and kernel IDs are permanent. Each variant
+`algorithm`, `circuit` and `fallback.circuit` are provisional, and so are
+the implementation and kernel IDs of an implementation written from a
+circuit record. Replace them with assigned identifiers before indexing the
+implementation in the catalogue. The IDs of an implementation without
+placeholder references are permanent. Each variant
 corresponds to one catalogue kernel record, whose source path is the
 variant's source file below `kernels/` and whose manifest is this file.
 
 ## Registration
+
+[`tools/new_implementation.py`](tools/new_implementation.py) writes an
+implementation from a circuit record of the catalogue's database, as
+described under [implementations from circuits](#implementations-from-circuits).
+The steps below describe the files it writes and the conventions for an
+implementation written by hand.
 
 CMake discovers every `kernels/<map>/<implementation>/implementation.yml`.
 Directory names use lowercase letters, digits and single hyphens between
@@ -95,17 +106,21 @@ Implementation IDs, kernel IDs and public C symbols must be globally unique.
    tracks additions, removals and edits to manifests.
 
 For a new map, supply its independent benchmark references once. The
-[timing reference](benchmarks/maps/pentarnion-multiplication.c) goes in
-`benchmarks/maps/<map>.c`. Define `ot_reference_<map>` with hyphens
-replaced by underscores. It receives an array whose element i points to
-one row of input i and writes one output row, all in `long double`. The
-[stability module](stability/maps/pentarnion_multiplication.py) goes in
+timing reference goes in `benchmarks/maps/<map>.c`. Define
+`ot_reference_<map>` with hyphens replaced by underscores. It receives an
+array whose element i points to one row of input i and writes one output
+row, all in `long double`. The stability module goes in
 `stability/maps/<map>.py`, again with underscores. Its
 `corpus(dtype, samples, seed)` yields tuples of a family name followed by
 one batch per input. Its `direct(*batches)` evaluates a whole batch in the
 input precision. Its `exact(*rows)` returns the rational coordinates for
-one row of each input. Every implementation of that map shares those
-references.
+one row of each input, and an optional `scale(*rows)` returns the squared
+scale of the [stability measures](stability/README.md#measures). Every
+implementation of that map shares those references. The pentarnion product
+has its own [timing reference](benchmarks/maps/pentarnion-multiplication.c)
+and [stability module](stability/maps/pentarnion_multiplication.py). The
+other maps read both from their reference definition, as described under
+[reference definitions](#reference-definitions).
 
 ### Shared template
 
@@ -125,7 +140,8 @@ defines the following macros before it includes `template.h`.
 The source of each backend defines `OT_BYTES`, the vector width in bytes,
 which is 0 for scalar, 16 for SSE2 and NEON, 32 for AVX2 and 64 for
 AVX-512, and includes the map header. Each of the five Studio sources has
-two lines. From the manifest, CMake passes the arity `OT_ARITY`, the input
+two lines. A source written from a circuit also defines `OT_EVALUATE` as
+its implementation's `circuit.inc`. From the manifest, CMake passes the arity `OT_ARITY`, the input
 dimensions `OT_INPUT_DIMENSION_0` through `OT_INPUT_DIMENSION_{k−1}`, the
 output dimension `OT_OUTPUT_DIMENSION`, the flags `OT_F32`, `OT_F64` and
 `OT_PLANAR`, and the tag `OT_FUSED_MULTIPLY_ADD`. The template therefore
@@ -138,36 +154,58 @@ vector of independent lanes otherwise, one evaluation per lane. Each input
 array holds the input's coefficients in basis order, and the body assigns
 every coefficient of the output array. A scalar body may read its inputs
 directly from the caller's buffer, so it must not write to them. A weighted
-gate `OT_FMA(v, u, w)` evaluates v + w·u for a constant weight w. In vector
-code, `OT_RELOAD()` loads the current block of inputs again into the input
-arrays in scope, which lets a body recompute screened lanes from the stored
-inputs. `OT_LOCAL(name)` names a helper of the current precision, and
+gate `OT_FMA(v, u, w)` evaluates v + w·u for a constant weight w, and a
+multiply-add `OT_MULADD(x, y, w)` evaluates x·y + w for three values of
+type V. The operators `/` and `1 / x` divide lane by lane. `OT_SPLAT(c)` is
+the constant c as a value of type V, and `OT_RATIO(p, q)` is the quotient
+p/q of two integers below 2²⁴, rounded once to the coefficient type. In
+vector code, `OT_RELOAD()` loads the current block of inputs again into the
+input arrays in scope, which lets a body recompute screened lanes from the
+stored inputs. `OT_LOCAL(name)` names a helper of the current precision, and
 `OT_REAL` and `OT_UINT` are the coefficient type and the unsigned integer of
 the same width. AVX-512 kernels transpose blocks of rows with five
 coefficients by permutes, and other widths build each coefficient vector
-one element at a time.
+one element at a time. A vector kernel passes the rows after its last
+complete vector to the scalar kernel of its implementation. A source that
+defines `OT_VECTOR_TAIL` instead pads those rows with zeros to one more
+vector, so that every row rounds as in a complete vector.
 
 ### Generated bodies
 
-A circuit file in the circuit-text format is a straight-line program. Its
-input lines list the coordinates of each input in basis order, in argument
-order, its output line lists the names holding the output coordinates, and
-every other line assigns either a product `x * y`, optionally with a
-coefficient, or a linear combination such as `v - 2*u` or `v - u/2`,
-evaluated from left to right. [`tools/circuit_body.py`](tools/circuit_body.py)
-writes the evaluation body of such a file for the shared template, so that
-the kernels and the circuit come from one source.
+A circuit file in the catalogue's circuit-text format is a straight-line
+program. Its input lines list the coordinates of each input in basis order,
+in argument order. Its constant lines name positive rational constants, and
+its output line lists the names holding the output coordinates, which may
+include inputs and constants. Every other line assigns a product `x * y`
+with an optional coefficient, a linear combination such as `v - 2*u` or
+`v - u/2` evaluated from left to right, a quotient `x / y`, a reciprocal
+`1 / x` or a fused multiply-add `fma(x, y, w)`, which is x·y + w rounded
+once. [`tools/circuit_body.py`](tools/circuit_body.py) writes the
+evaluation body of such a file for the shared template, so that the
+kernels and the circuit come from one source.
+
+The writer reads the file with the parser of the database, which is
+`tools/circuits.py` in a checkout of
+[the database](https://github.com/opentanuki/database). The option
+`--database`, the variable `OT_DATABASE` or a checkout named `database`
+beside this repository gives its location. Builds, the registry and the
+kernel tests need no database. The tests of the writer and of the reference
+definitions use it when it is present and are skipped otherwise.
 
 The writer names input i by the prefix of its coordinates, such as `a` for
 `a0 a1 a2 a3 a4`, or by `--inputs`, and the output array likewise or by
-`--output`. Each product becomes one multiplication. In a combination, each
-term with weight w after the first becomes one gate v + w·u: an addition or
-subtraction when w = ±1, the weighted gate `OT_FMA(v, u, w)` when w is
-another power of two, and a separate scaling and addition for any other
-dyadic weight. With `--separate`, powers of two also become separate
-scalings, which keeps a body unfused under every tag. A weight without an
-exact binary value is rejected. A copy line costs nothing, and an output
-read nowhere else is assigned where it is computed.
+`--output`. Each product becomes one multiplication, and each quotient or
+reciprocal one division. In a combination, each term with weight w after
+the first becomes one gate v + w·u: an addition or subtraction when
+w = ±1, the weighted gate `OT_FMA(v, u, w)` when w is another power of two,
+and a separate scaling and addition for any other weight. With
+`--separate`, powers of two also become separate scalings, which keeps a
+body unfused under every tag. A weight or constant with an exact float32
+value is written as a literal, and any other rational one as
+`OT_RATIO(p, q)`. A constant term c of a combination with weight w enters
+as the single literal c·w. A fused multiply-add becomes
+`OT_MULADD(x, y, w)`. A copy line costs nothing, and an output read
+nowhere else is assigned where it is computed.
 
 With `--compare body.inc`, the writer reads an existing body, inlining its
 `#include` files, reduces every statement to gates, and reports whether
@@ -182,27 +220,83 @@ The primary circuit of `guarded-44` agrees gate for gate with
 and the circuit of `direct`, written with `--separate`, agrees with
 [`definition.inc`](kernels/pentarnion-multiplication/definition.inc).
 
+### Implementations from circuits
+
+`tools/new_implementation.py` takes circuit records of the database by ID,
+slug or directory. For each one it writes
+`kernels/<map>/<implementation>/` with the manifest, the body `circuit.inc`
+and the five variant sources. The map directory is named after the map's
+slug in the catalogue, prefixed with `unit-` when the circuit computes the
+map only on the unit sphere of its single input. The implementation is
+named after the circuit's slug without the map's slug in front. IDs
+continue the numbering of the existing manifests, the manifest carries
+`placeholder_references: true` with the circuit's ID and the map's ID, and
+the algorithm's ID when the database has its record. The tags
+`fused_multiply_add` follow the gates of the body, and the vector sources
+of a body with multiply-adds define `OT_VECTOR_TAIL`.
+
+When the map directory is new, the tool also writes the map header
+`instantiate.h`, which names the inputs `x`, `y` and `z` and the output
+`out`, and the reference `definition.inc` from the map's coordinate
+formula. It adds a timing reference `benchmarks/maps/<map>.c`, which
+evaluates the definition in `long double` through
+[`benchmarks/reference.inc`](benchmarks/reference.inc), and a stability
+module `stability/maps/<map>.py`, which reads the definition through
+[`stability/definition.py`](stability/definition.py). Each run then
+evaluates the circuit exactly with the database's evaluator at random
+rational points, on the unit sphere for a restricted circuit, and requires
+both the definition and the generated body to give the same values there.
+
+### Reference definitions
+
+[`tools/references.py`](tools/references.py) holds the coordinate formula
+of each map as polynomials in the input coordinates with exact rational
+coefficients. It derives them from the multiplication rule of each algebra
+in the catalogue: Hamilton's product for the quaternions, the doubling rule
+(a, b)(c, d) = (ac − d̄b, da + bc̄) for the octonions, and the product of
+the pentarnions, bicomplex numbers, biquaternions and dual quaternions in
+their catalogue bases. A map that divides gives polynomial numerators over
+a product of named denominators, such as the norm. The written
+`definition.inc` expands each output coordinate as one polynomial, so that
+it depends on no circuit. The hand-written pentarnion definition predates
+these formulas and agrees with them exactly.
+
+The tests require each written definition to equal the text of its
+formula, and every generated body to evaluate exactly to its map's
+definition at random rational points. With a database checkout, they also
+compare each definition with the database's exact evaluation of every
+circuit that a manifest names.
+
 ### Fused multiply-add
 
 A fused multiply-add instruction computes v + w·u with one rounding. A
-variant is fused when its kernel evaluates weighted gates with such
-instructions, and unfused when each weighted gate rounds w·u and the sum
-separately. The two forms agree whenever w is a power of two and w·u
-neither overflows nor leaves the normal range, and they can differ
-otherwise. A variant's `fused_multiply_add` tag must be true exactly when
-the instruction set of its backend provides fused multiply-add and its
-kernel evaluates at least one weighted gate. The AVX2, AVX-512 and NEON
-instruction sets provide it, and the scalar and SSE2 backends do not.
+variant is fused when its kernel evaluates weighted gates and multiply-adds
+with such instructions, and unfused when each gate rounds the product and
+the sum separately. For a weighted gate the two forms agree whenever w is a
+power of two and w·u neither overflows nor leaves the normal range. For a
+multiply-add `OT_MULADD(x, y, w)` of two values that depend on the inputs,
+they generally differ in the last place. A variant's `fused_multiply_add`
+tag must be true exactly when the instruction set of its backend provides
+fused multiply-add and its kernel evaluates at least one weighted gate or
+multiply-add. The AVX2, AVX-512 and NEON instruction sets provide it, and
+the scalar and SSE2 backends do not.
 
 The shared template follows the tag: with `fused_multiply_add: true` each
-weighted gate becomes one fused instruction, and otherwise it becomes a
-scaling followed by an addition, with contraction disabled. The registry
-rejects a true tag on the scalar or SSE2 backend. When a C compiler is
-available, `tools/validate.py` also preprocesses every kernel source with
-`OT_FMA_PROBE` defined, which turns each weighted gate into a marker, and
-rejects a tag that disagrees with the gates it finds. The Studio and
-guarded kernels are fused on AVX2, AVX-512 and NEON. The direct formula has
-no weighted gates, so all of its kernels are unfused.
+weighted gate and multiply-add becomes one fused instruction, and otherwise
+it becomes a product followed by an addition, with contraction disabled, so
+an unfused variant never fuses. The registry rejects a true tag on the
+scalar or SSE2 backend. When a C compiler is available, `tools/validate.py`
+also preprocesses every kernel source with `OT_FMA_PROBE` defined, which
+turns each gate into a marker, and rejects a tag that disagrees with the
+gates it finds. The Studio and guarded kernels are fused on AVX2, AVX-512
+and NEON. The direct formula has no weighted gates, so all of its kernels
+are unfused.
+
+The fused kernels of a body with multiply-adds round differently from its
+scalar kernel. Their sources define `OT_VECTOR_TAIL`, so that rows after
+the last complete vector are fused as well and every row of a fused kernel
+rounds the same way. Such fused kernels must agree with one another byte
+for byte instead of with the scalar kernel.
 
 ### Python lookup
 
@@ -257,7 +351,10 @@ the backend. The binary pentarnion functions therefore take two inputs.
 | `ot_pentarnion_mul_direct_f64(a, b, out, count, backend)` | 64-bit double |
 
 The header includes `opentanuki/registered.h`. CMake generates and installs
-both the declarations and their library. `ot_implementation_count()` gives
+both the declarations and their library. An implementation written from a
+circuit names its functions after its map and its own slug, such as
+`ot_quaternion_inverse_direct_f64` for the implementation `direct` of the
+map `quaternion-inverse`. `ot_implementation_count()` gives
 the number of registered implementations, and `ot_implementation_at(index)`
 returns a read-only `ot_implementation_info` descriptor or a null pointer
 outside the registry. Use IDs for persistent references, because indices
@@ -368,26 +465,45 @@ squared term after its product rather than before, which avoids an overflow
 when the other factor is small. The two agree byte for byte on the study's inputs.
 
 All kernels of an implementation evaluate the same formula with
-contraction and reassociation disabled. A fused multiply-add appears only
-in a gate whose weight is a power of two. Test finite inputs against the
-ordered basis table and compare the bytes of vector and scalar outputs
-under the same floating-point environment. Planar outputs must equal row
-outputs byte for byte. Tests cover empty batches, partial vectors, strides
-larger than the count and unavailable backends. The Python wrapper copies
+contraction and reassociation disabled. A fused instruction appears only
+in a weighted gate whose weight is a power of two or in a multiply-add of
+the circuit. The pentarnion tests compare finite inputs with the ordered
+basis table. For every implementation, the tests compare the bytes of each
+vector kernel with the scalar kernel under the same floating-point
+environment, apart from the fused kernels of a body with multiply-adds,
+which must agree with one another. Planar outputs must equal row outputs
+byte for byte, and a batch of n rows must give the first n rows of a
+longer batch. Tests cover empty batches, partial vectors, strides larger
+than the count and unavailable backends. The scalar kernel of every
+division-free body must stay within the rounding bound described under
+[stability study](#stability-study). The Python wrapper copies
 strided or unaligned inputs as needed and returns a new array. When every
 input is Fortran-ordered it calls the planar kernel without copying and
 returns a Fortran-ordered array. Inputs must have matching native floating
 types and batch shapes. There is no implicit broadcasting.
 
-Two test fixtures under [`tests/fixtures/kernels`](tests/fixtures/kernels)
-exercise other arities: the negation of a vector of four coefficients and
-the weighted sum x + 2y − z/2 of three vectors of three coefficients. They
-form a separate library, built only by the tests and never installed or
-packaged. Their tests cover dispatch, every available backend, both
-layouts, scalar tails and input validation in C and in Python. Let M be
-the largest finite value. With x = −M, y = M and z = 0, only a fused gate
-avoids the overflow of 2y, so the weighted sum also checks each
-`fused_multiply_add` tag against the kernel that runs.
+Six test fixtures under [`tests/fixtures/kernels`](tests/fixtures/kernels)
+exercise other arities and shapes. They form a separate library, built only
+by the tests and never installed or packaged. Their tests cover dispatch,
+every available backend, both layouts, tails and input validation in C and
+in Python.
+
+| Fixture | Inputs | Output | Feature |
+|---|---|---:|---|
+| `negation` | one of 4 | 4 | Arity 1. |
+| `weighted-sum` | three of 3 | 3 | Arity 3 and weighted gates x + 2y − z/2. |
+| `fused-product` | two of 2 | 2 | Multiply-adds in a complex product and padded last vectors. |
+| `scaled-reciprocal` | one of 3 | 4 | Quotients, a reciprocal, constants and outputs that name an input and a constant. |
+| `outer-product` | two of 3 | 9 | Nine output coefficients. |
+| `triple-dot` | three of 2 | 1 | Arity 3 with one output coefficient. |
+
+The last four come from circuit files beside their bodies, and the tests
+compare each body with the writer's output for its file. Let M be the
+largest finite value. With x = −M, y = M and z = 0, only a fused gate
+avoids the overflow of 2y, so the weighted sum checks each
+`fused_multiply_add` tag against the kernel that runs. The fused product
+compares every kernel with the product rounded once or twice, according to
+its tag.
 
 ## Incremental measurements
 
@@ -437,7 +553,9 @@ It times both precisions at 1, 2, 4, 8, 16, 17, 256, 257, 4096 and 65536
 evaluations per call. The odd sizes exercise scalar tails. The driver uses
 the smallest whole number of batches containing at least 256 evaluations
 per pass. All variants receive the same operands, generated from seed 44 in
-[-1, 1) before conversion to the chosen precision. Within each row the
+[-1, 1) before conversion to the chosen precision. For a map on the unit
+sphere, the rows of the first input are scaled to unit length in
+`long double` before that conversion. Within each row the
 stream fills coefficient j of every input, in argument order, before
 coefficient j + 1.
 
@@ -485,8 +603,21 @@ arithmetic, compares every implementation with a direct NumPy baseline in
 the same precision and records all inputs. It distinguishes a zero output
 from an unmeasured relative error and checks every available kernel
 against the scalar kernel of its implementation. The report
-(`opentanuki-stability-5`) stores the inputs of each case as one list per
+(`opentanuki-stability-6`) stores the inputs of each case as one list per
 input and records the `fused_multiply_add` tag of every kernel. The workflow uploads the results per platform.
+
+Each implementation whose body has no division must also stay within an a
+priori rounding bound, and a case outside it stops the study. Let r be the
+number of roundings on the longest path to an output coordinate, where a
+product of two rounded values counts the roundings of both factors plus
+one. Let A be the body evaluated at the absolute values of the inputs with
+every subtraction turned into an addition. The bound is γ_r A, with
+γ_r = r u / (1 − r u), plus terms for underflowing products. It holds for
+fused and unfused gates alike. On a restricted input domain, the bound
+applies to the circuit's own exact value, and the study records how far
+that value lies from the map's. A dividing implementation has no bound.
+For those, `python -m stability.singular` measures the error as the inputs
+approach a zero norm, without setting a threshold.
 
 ## Distribution
 

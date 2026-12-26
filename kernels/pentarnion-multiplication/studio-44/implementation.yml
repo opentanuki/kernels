@@ -2,10 +2,9 @@
 id: I000001
 name: Studio pentarnion multiplication in 44 operations
 algorithm_slug: studio-44
-# Provisional database references. Replace all three together before publication.
-placeholder_references: true
-map: M000000
-algorithm: A000000
+placeholder_references: false
+map: M000021
+algorithm: A000001
 circuit: C000001
 abi_version: 3
 parameters: {gamma: 1}

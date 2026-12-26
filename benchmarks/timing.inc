@@ -83,6 +83,14 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
         for (size_t j = 0; j < widest; ++j)
             for (size_t k = 0; k < arity; ++k)
                 if (j < dims[k]) rows[k][i*dims[k]+j] = (REAL)operand(&state);
+    /* Rows of a map on the unit sphere are scaled to unit length in long double. */
+    if (map->sphere)
+        for (size_t i = 0; i < n; ++i) {
+            long double s = 0;
+            for (size_t j = 0; j < dims[0]; ++j) s += (long double)rows[0][i*dims[0]+j] * rows[0][i*dims[0]+j];
+            s = sqrtl(s);
+            for (size_t j = 0; j < dims[0] && s > 0; ++j) rows[0][i*dims[0]+j] = (REAL)(rows[0][i*dims[0]+j] / s);
+        }
     for (size_t k = 0; k < arity; ++k) PLANARIZE(planes[k], rows[k], n, stride, dims[k], 0);
     for (size_t m = 0; m < count; ++m) {
         struct method *method = &methods[m];

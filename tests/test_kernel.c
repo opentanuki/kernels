@@ -1,6 +1,7 @@
 #include "opentanuki/kernel.h"
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define CHECK(expr) do { if (!(expr)) { \
@@ -47,54 +48,8 @@ static int check_kernel(
     return 0;
 }
 
-/* Planar outputs equal the scalar row outputs byte for byte. A stride larger
- * than the row count leaves the gap after each coefficient array untouched. */
-#define PLANAR_CHECK(NAME, REAL, ROWS, PLANAR) \
-static int NAME(const ot_implementation_info *info) { \
-    enum { N = 35, STRIDE = 41 }; \
-    REAL a[5*N], b[5*N], rows[5*N], pa[5*STRIDE], pb[5*STRIDE], out[5*STRIDE]; \
-    const void *const in[] = {a, b}, *const planes[] = {pa, pb}, *const missing[] = {NULL, pb}; \
-    if (!info->PLANAR) return 0; \
-    if (info->arity != 2 || info->input_dimensions[0] != 5 || info->input_dimensions[1] != 5 || \
-        info->output_dimension != 5) return 1; \
-    for (int i = 0; i < 5*N; ++i) { \
-        a[i] = (REAL)((i % 13 - 6) / 11.0); \
-        b[i] = (REAL)((i % 17 - 8) / 7.0); \
-    } \
-    CHECK(info->ROWS(in, rows, N, OT_SCALAR) == OT_OK); \
-    for (size_t i = 0; i < N; ++i) \
-        for (size_t j = 0; j < 5; ++j) { \
-            pa[j*STRIDE + i] = a[5*i + j]; \
-            pb[j*STRIDE + i] = b[5*i + j]; \
-        } \
-    for (int k = OT_AUTO; k <= OT_NEON; ++k) { \
-        if (!ot_available(k)) { \
-            CHECK(info->PLANAR(planes, out, N, STRIDE, k) == OT_UNAVAILABLE); \
-            continue; \
-        } \
-        for (size_t n = 0; n <= N; ++n) { \
-            for (size_t i = 0; i < 5*STRIDE; ++i) out[i] = 1234; \
-            CHECK(info->PLANAR(planes, out, n, STRIDE, k) == OT_OK); \
-            for (size_t j = 0; j < 5; ++j) \
-                for (size_t i = 0; i < STRIDE; ++i) { \
-                    if (i < n) CHECK(memcmp(&out[j*STRIDE + i], &rows[5*i + j], sizeof(REAL)) == 0); \
-                    else CHECK(out[j*STRIDE + i] == 1234); \
-                } \
-        } \
-    } \
-    CHECK(info->PLANAR(NULL, NULL, 0, 0, OT_AUTO) == OT_OK); \
-    CHECK(info->PLANAR(planes, out, 10, 9, OT_AUTO) == OT_INVALID); \
-    CHECK(info->PLANAR(missing, out, 1, 1, OT_AUTO) == OT_INVALID); \
-    CHECK(info->PLANAR(NULL, out, 1, 1, OT_AUTO) == OT_INVALID); \
-    CHECK(info->PLANAR(planes, out, 2, SIZE_MAX / 2, OT_AUTO) == OT_INVALID); \
-    CHECK(info->PLANAR(planes, out, 1, 1, 99) == OT_INVALID); \
-    CHECK(info->ROWS(NULL, NULL, 0, OT_AUTO) == OT_OK); \
-    CHECK(info->ROWS(missing, out, 1, OT_AUTO) == OT_INVALID); \
-    CHECK(info->ROWS(in, out, SIZE_MAX, OT_AUTO) == OT_INVALID); \
-    return 0; \
-}
-PLANAR_CHECK(check_planar64, double, f64, planar_f64)
-PLANAR_CHECK(check_planar32, float, f32, planar_f32)
+#include "layouts.h"
+
 
 /* An ID is a letter followed by six digits. */
 static int is_id(const char *id, char prefix) {
@@ -155,7 +110,7 @@ int main(void) {
         CHECK(ot_implementation_select(i, 1, 8) == (info->f64 ? OT_SCALAR : -1));
         CHECK(!info->planar_f32 || info->f32);
         CHECK(!info->planar_f64 || info->f64);
-        CHECK(check_planar64(info) == 0 && check_planar32(info) == 0);
+        CHECK(check_layouts64(i, info) == 0 && check_layouts32(i, info) == 0);
         CHECK(check_kernels(i, info) == 0);
         /* Implementations follow ID order, and kernel IDs are unique across the registry. */
         for (size_t j = 0; j < i; ++j) {

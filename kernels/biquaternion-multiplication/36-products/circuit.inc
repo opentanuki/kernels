@@ -1,0 +1,110 @@
+/* Generated from circuit C000053,
+ * biquaternion-multiplication-36-products.txt by tools/circuit_body.py: 36
+ * products and 68 linear gates, of which 0 are weighted gates OT_FMA(v, u,
+ * w), with 0 separate scalings and 3 negations. Inputs x, y and output out. */
+    const V as0 = x[0] + x[4];
+    const V as1 = x[1] + x[5];
+    const V as2 = x[2] + x[6];
+    const V as3 = x[3] + x[7];
+    const V bs0 = y[0] + y[4];
+    const V bs1 = y[1] + y[5];
+    const V bs2 = y[2] + y[6];
+    const V bs3 = y[3] + y[7];
+    const V rs1 = x[3] - x[2];
+    const V rs2 = x[1] + x[0];
+    const V rt1 = y[3] - y[2];
+    const V rt2 = y[1] + y[0];
+
+    const V rm1 = x[3] * y[2];
+    const V rm2 = x[3] * y[1];
+    const V rm3 = x[2] * y[3];
+    const V rm4 = x[2] * y[0];
+    const V rm5 = rs1 * rt1;
+    const V rm6 = rs1 * rt2;
+    const V rm7 = x[1] * y[2];
+    const V rm8 = x[1] * y[1];
+    const V rm9 = x[0] * y[3];
+    const V rm10 = x[0] * y[0];
+    const V rm11 = rs2 * rt1;
+    const V rm12 = rs2 * rt2;
+
+    const V rq1 = rm1 + rm8;
+    const V rq2 = rm3 - rm10;
+    const V rq3 = rm4 + rm9;
+    const V rq4 = rm7 - rm2;
+    const V rc3_1 = rm6 + rq4;
+    const V rc3 = rc3_1 + rq3;
+    const V rc2_1 = rm11 + rq4;
+    const V rc2 = rq3 - rc2_1;
+    const V rc1_1 = rm12 + rq2;
+    const V rc1 = rc1_1 - rq1;
+    const V rc0_1 = rm5 + rq2;
+    const V rc0 = -rc0_1 - rq1;
+    const V ss1 = x[7] - x[6];
+    const V ss2 = x[5] + x[4];
+    const V st1 = y[7] - y[6];
+    const V st2 = y[5] + y[4];
+
+    const V sm1 = x[7] * y[6];
+    const V sm2 = x[7] * y[5];
+    const V sm3 = x[6] * y[7];
+    const V sm4 = x[6] * y[4];
+    const V sm5 = ss1 * st1;
+    const V sm6 = ss1 * st2;
+    const V sm7 = x[5] * y[6];
+    const V sm8 = x[5] * y[5];
+    const V sm9 = x[4] * y[7];
+    const V sm10 = x[4] * y[4];
+    const V sm11 = ss2 * st1;
+    const V sm12 = ss2 * st2;
+
+    const V sq1 = sm1 + sm8;
+    const V sq2 = sm3 - sm10;
+    const V sq3 = sm4 + sm9;
+    const V sq4 = sm7 - sm2;
+    const V sc3_1 = sm6 + sq4;
+    const V sc3 = sc3_1 + sq3;
+    const V sc2_1 = sm11 + sq4;
+    const V sc2 = sq3 - sc2_1;
+    const V sc1_1 = sm12 + sq2;
+    const V sc1 = sc1_1 - sq1;
+    const V sc0_1 = sm5 + sq2;
+    const V sc0 = -sc0_1 - sq1;
+    const V ts1 = as3 - as2;
+    const V ts2 = as1 + as0;
+    const V tt1 = bs3 - bs2;
+    const V tt2 = bs1 + bs0;
+
+    const V tm1 = as3 * bs2;
+    const V tm2 = as3 * bs1;
+    const V tm3 = as2 * bs3;
+    const V tm4 = as2 * bs0;
+    const V tm5 = ts1 * tt1;
+    const V tm6 = ts1 * tt2;
+    const V tm7 = as1 * bs2;
+    const V tm8 = as1 * bs1;
+    const V tm9 = as0 * bs3;
+    const V tm10 = as0 * bs0;
+    const V tm11 = ts2 * tt1;
+    const V tm12 = ts2 * tt2;
+
+    const V tq1 = tm1 + tm8;
+    const V tq2 = tm3 - tm10;
+    const V tq3 = tm4 + tm9;
+    const V tq4 = tm7 - tm2;
+    const V tc3_1 = tm6 + tq4;
+    const V tc3 = tc3_1 + tq3;
+    const V tc2_1 = tm11 + tq4;
+    const V tc2 = tq3 - tc2_1;
+    const V tc1_1 = tm12 + tq2;
+    const V tc1 = tc1_1 - tq1;
+    const V tc0_1 = tm5 + tq2;
+    const V tc0 = -tc0_1 - tq1;
+    out[0] = rc0 - sc0;
+    out[4] = tc0 - rc0 - sc0;
+    out[1] = rc1 - sc1;
+    out[5] = tc1 - rc1 - sc1;
+    out[2] = rc2 - sc2;
+    out[6] = tc2 - rc2 - sc2;
+    out[3] = rc3 - sc3;
+    out[7] = tc3 - rc3 - sc3;

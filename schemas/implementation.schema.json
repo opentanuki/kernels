@@ -31,6 +31,22 @@
     "basis": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true, "description": "Basis elements in coefficient order when the inputs and output share one basis."},
     "input_dimensions": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"type": "integer", "minimum": 1, "maximum": 2147483647}, "description": "Number of coefficients in each input, in argument order. The length of the list is the arity of the map, at most OT_MAX_ARITY in kernel.h."},
     "output_dimension": {"type": "integer", "minimum": 1, "maximum": 2147483647, "description": "Number of coefficients returned for one evaluation."},
+    "input_domain": {
+      "type": "object", "additionalProperties": false, "required": ["equations"],
+      "description": "Inputs on which the kernels compute the map, given by polynomial equations in the names x0, x1, ... of the coordinates of input x and likewise for the other inputs, omitted when the kernels compute the map on every input. Implementations of one map share the equations.",
+      "properties": {
+        "equations": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 3}, "uniqueItems": true, "description": "Equations p = q between polynomials in the coordinate names."},
+        "description": {"type": "string", "description": "The domain in words."}
+      }
+    },
+    "nonvanishing": {
+      "type": "object", "additionalProperties": false, "required": ["polynomials"],
+      "description": "Polynomials in the coordinate names whose values the kernels divide by, possibly through their factors, so that every output is finite where none of them is near zero.",
+      "properties": {
+        "polynomials": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "uniqueItems": true, "description": "Polynomials in the coordinate names."},
+        "description": {"type": "string", "description": "The hypothesis in words."}
+      }
+    },
     "layout": {"const": "row-major", "description": "The coefficients of one element occupy consecutive positions."},
     "planar": {"type": "boolean", "description": "Also export planar entry points, named with the suffix _planar, in which coefficient j of element i lies at position j * stride + i."},
     "batched": {"const": true, "description": "Every entry point accepts a batch of independent evaluations, one for each row of every input."},

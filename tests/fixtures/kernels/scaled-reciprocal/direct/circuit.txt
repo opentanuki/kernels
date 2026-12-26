@@ -1,0 +1,17 @@
+# Divisions and constants: z0 = (x0 + 1/3)/(x1^2 + x2^2 + 1) and z1 = 1/(1/2 + 2 x0^2) - 3/2 x2,
+# followed by the input x1 and the constant 1.
+input x0 x1 x2
+constant third = 1/3
+constant half = 1/2
+constant one = 1
+output z0 z1 x1 one
+s1 = x1 * x1
+s2 = x2 * x2
+t = s1 + s2
+n = t + one
+a = x0 + third
+z0 = a / n
+q = x0 * x0
+m = half + 2*q
+r = 1 / m
+z1 = r - 3/2*x2

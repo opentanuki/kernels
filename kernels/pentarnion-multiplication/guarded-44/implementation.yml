@@ -1,12 +1,11 @@
 # yaml-language-server: $schema=../../../schemas/implementation.schema.json
 id: I000002
 default: true
-name: guarded-44
+name: Guarded pentarnion multiplication in 44 operations
 algorithm_slug: guarded-44
-# Provisional database references. Replace all four together before publication.
-placeholder_references: true
-map: M000000
-algorithm: A000000
+placeholder_references: false
+map: M000021
+algorithm: A000001
 circuit: C000002
 fallback:
   circuit: C000003

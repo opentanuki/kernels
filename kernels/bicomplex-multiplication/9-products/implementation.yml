@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000083
+name: Bicomplex multiplication with nine products
+algorithm_slug: bicomplex-multiplication-nine-products
+placeholder_references: false
+map: M001030
+algorithm: A000073
+circuit: C000083
+abi_version: 3
+basis: ["1", i1, i2, j]
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_bicomplex_multiplication_9_products_f32
+  float64: ot_bicomplex_multiplication_9_products_f64
+variants:
+  scalar: {kernel: K000411, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000412, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000413, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000414, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000415, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

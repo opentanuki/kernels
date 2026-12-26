@@ -15,8 +15,12 @@
  * OT_F32 and OT_F64 for the listed precisions, OT_PLANAR, and
  * OT_FUSED_MULTIPLY_ADD. The template defines one row and, when OT_PLANAR is
  * 1, one planar entry point for each listed precision. Inside the body, V is
- * the coefficient type, a scalar or one vector of independent lanes, and
- * OT_FMA(v, u, w) evaluates the gate v + w u. */
+ * the coefficient type, a scalar or one vector of independent lanes.
+ * OT_FMA(v, u, w) evaluates the gate v + w u for a constant weight w, and
+ * OT_MULADD(x, y, w) evaluates x y + w for three values of type V. A quotient
+ * x / y and a reciprocal 1 / x divide lane by lane. OT_SPLAT(c) is the
+ * constant c as a value of type V, and OT_RATIO(p, q) is the rational
+ * constant p/q rounded once to the coefficient type. */
 #include "internal.h"
 #include <stdint.h>
 #include <string.h>
@@ -41,32 +45,49 @@ _Static_assert(0 OT_INPUTS(OT_COUNT_) == OT_ARITY && OT_ARITY <= OT_MAX_ARITY,
 _Static_assert((0 OT_INPUTS(OT_MASK_)) == (~0ull >> (64 - OT_ARITY)),
                "OT_INPUTS must number the inputs from 0 in argument order");
 
+/* A constant as a value of type V, which the weighted gates below need. */
+#define OT_SPLAT(c) ((V){0} + (c))
+/* Both operands are integers below 2^24, so they are exact in either
+ * precision, and the quotient rounds once. */
+#define OT_RATIO(p, q) ((OT_REAL)(p) / (OT_REAL)(q))
+
 /* A gate v + w u with a power-of-two weight w rounds once, because w u is
- * exact. When the manifest tags the variant with fused_multiply_add, a fused
- * instruction evaluates the gate. The separate form rounds the same way
- * unless w u overflows or leaves the normal range. The validator
+ * exact. A multiply-add x y + w of three values rounds once only in a fused
+ * instruction. When the manifest tags the variant with fused_multiply_add,
+ * a fused instruction evaluates both kinds of gate. The separate form of a
+ * weighted gate rounds the same way unless w u overflows or leaves the
+ * normal range, while the separate form of a multiply-add rounds x y first.
+ * Contraction is disabled, so an unfused variant never fuses. The validator
  * preprocesses each kernel with OT_FMA_PROBE defined to find the gates that
  * it evaluates. */
 #if defined(OT_FMA_PROBE)
 #define OT_FMA_F32(v, u, w) OT_FMA_PROBE(v, u, w)
 #define OT_FMA_F64(v, u, w) OT_FMA_PROBE(v, u, w)
+#define OT_MULADD_F32(x, y, w) OT_FMA_PROBE(w, x, y)
+#define OT_MULADD_F64(x, y, w) OT_FMA_PROBE(w, x, y)
 #elif !OT_FUSED_MULTIPLY_ADD
 #define OT_FMA_F32(v, u, w) ((v) + (w) * (u))
 #define OT_FMA_F64(v, u, w) ((v) + (w) * (u))
+#define OT_MULADD_F32(x, y, w) ((x) * (y) + (w))
+#define OT_MULADD_F64(x, y, w) ((x) * (y) + (w))
 #elif OT_BYTES == 32 && defined(__FMA__)
 #include <immintrin.h>
-#define OT_FMA_F32(v, u, w) (V)_mm256_fmadd_ps((__m256)(u), (__m256)((V){0} + (w)), (__m256)(v))
-#define OT_FMA_F64(v, u, w) (V)_mm256_fmadd_pd((__m256d)(u), (__m256d)((V){0} + (w)), (__m256d)(v))
+#define OT_MULADD_F32(x, y, w) (V)_mm256_fmadd_ps((__m256)(x), (__m256)(y), (__m256)(w))
+#define OT_MULADD_F64(x, y, w) (V)_mm256_fmadd_pd((__m256d)(x), (__m256d)(y), (__m256d)(w))
 #elif OT_BYTES == 64 && defined(__AVX512F__)
 #include <immintrin.h>
-#define OT_FMA_F32(v, u, w) (V)_mm512_fmadd_ps((__m512)(u), (__m512)((V){0} + (w)), (__m512)(v))
-#define OT_FMA_F64(v, u, w) (V)_mm512_fmadd_pd((__m512d)(u), (__m512d)((V){0} + (w)), (__m512d)(v))
+#define OT_MULADD_F32(x, y, w) (V)_mm512_fmadd_ps((__m512)(x), (__m512)(y), (__m512)(w))
+#define OT_MULADD_F64(x, y, w) (V)_mm512_fmadd_pd((__m512d)(x), (__m512d)(y), (__m512d)(w))
 #elif OT_BYTES == 16 && defined(__aarch64__)
 #include <arm_neon.h>
-#define OT_FMA_F32(v, u, w) (V)vfmaq_f32((float32x4_t)(v), (float32x4_t)(u), (float32x4_t)((V){0} + (w)))
-#define OT_FMA_F64(v, u, w) (V)vfmaq_f64((float64x2_t)(v), (float64x2_t)(u), (float64x2_t)((V){0} + (w)))
+#define OT_MULADD_F32(x, y, w) (V)vfmaq_f32((float32x4_t)(w), (float32x4_t)(x), (float32x4_t)(y))
+#define OT_MULADD_F64(x, y, w) (V)vfmaq_f64((float64x2_t)(w), (float64x2_t)(x), (float64x2_t)(y))
 #else
 #error "fused_multiply_add requires a vector instruction set with fused multiply-add"
+#endif
+#if OT_FUSED_MULTIPLY_ADD && !defined(OT_FMA_PROBE)
+#define OT_FMA_F32(v, u, w) OT_MULADD_F32(u, OT_SPLAT(w), v)
+#define OT_FMA_F64(v, u, w) OT_MULADD_F64(u, OT_SPLAT(w), v)
 #endif
 
 /* A vector initializer from the same coefficient of consecutive rows, which
@@ -110,6 +131,7 @@ _Static_assert((0 OT_INPUTS(OT_MASK_)) == (~0ull >> (64 - OT_ARITY)),
 #define OT_UINT uint32_t
 #define OT_SUFFIX f32
 #define OT_FMA OT_FMA_F32
+#define OT_MULADD OT_MULADD_F32
 #define OT_PACK OT_PACK_F32
 #define OT_ROWS5 OT_ROWS5_F32
 #define OT_LOAD5 OT_LOAD5_F32
@@ -126,6 +148,7 @@ _Static_assert((0 OT_INPUTS(OT_MASK_)) == (~0ull >> (64 - OT_ARITY)),
 #define OT_UINT uint64_t
 #define OT_SUFFIX f64
 #define OT_FMA OT_FMA_F64
+#define OT_MULADD OT_MULADD_F64
 #define OT_PACK OT_PACK_F64
 #define OT_ROWS5 OT_ROWS5_F64
 #define OT_LOAD5 OT_LOAD5_F64

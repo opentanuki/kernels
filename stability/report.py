@@ -40,6 +40,9 @@ def summarize(dtype, family, rows):
         "methods": {m: metrics(rows, m) for m in methods},
         "closer": {m: {label: sum(r["closer"][m] == label for r in rows)
                        for label in ("smaller", "equal", "larger")} for m in methods},
+        # The largest ratio of an error to its rounding bound, for the implementations with a bound.
+        "bound": {m: max(r["bound"][m] for r in rows) for m in rows[0].get("bound", {})},
+        "domain_defect": {m: max(r["domain_defect"][m] for r in rows) for m in rows[0].get("domain_defect", {})},
     }
 
 
@@ -89,6 +92,16 @@ def markdown(doc):
                              f"{fmt(data['relative']['max'])} | {fmt(data['max_coordinate_relative']['max'])} | "
                              f"{data['spurious_nonzeros']} |")
         lines.append("")
+        bounded = [row for row in rows if row.get("bound")]
+        if bounded:
+            lines += ["### Rounding bounds", "",
+                      "Each ratio divides the largest coordinate error by its a priori rounding bound, so every "
+                      "value is at most 1. An implementation that divides has no bound.", "",
+                      "| Family | Implementation | Max error / bound |", "|---|---|---:|"]
+            for row in bounded:
+                for method, ratio in row["bound"].items():
+                    lines.append(f"| {row['family']} | {method} | {fmt(ratio)} |")
+            lines.append("")
     lines += [f"Input and output digest `{doc['digest']}`", "",
               f"Raw cases are stored in `{doc['raw_file']}`. The JSON summary identifies "
               "the worst case in each family by its zero-based index.", ""]

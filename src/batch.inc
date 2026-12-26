@@ -4,7 +4,10 @@
  * OT_INPUTS and assigns every coefficient of OT_OUTPUT. In scalar code an
  * input array may point into the caller's buffer, so the body must not
  * write to it. In vector code OT_RELOAD() loads the current block of inputs
- * again into the input arrays in scope. */
+ * again into the input arrays in scope. A vector kernel passes the rows after
+ * its last complete vector to the scalar kernel of its implementation. With
+ * OT_VECTOR_TAIL defined, it instead pads those rows with zeros to one more
+ * vector, so that every row rounds as in a complete vector. */
 #define OT_BIND_(index, name) const OT_REAL *OT_CAT(ot_in_, name) = inputs[index];
 #define OT_DECLARE_(index, name) V name[OT_DIMENSION(index)];
 #define OT_REST_(index, name) OT_CAT(ot_in_, name),
@@ -18,6 +21,19 @@
 #define OT_LOAD_PLANAR_(index, name) for (size_t ot_j = 0; ot_j < OT_DIMENSION(index); ++ot_j) \
         memcpy(&name[ot_j], OT_CAT(ot_in_, name) + ot_j*stride, sizeof(V));
 #define OT_ADVANCE_PLANAR_(index, name) OT_CAT(ot_in_, name) += ot_lanes;
+/* Copy the remaining n rows of an input into a zeroed block of one vector
+ * and read the input from there. */
+#define OT_PAD_ROWS_(index, name) \
+    OT_REAL OT_CAT(ot_pad_, name)[OT_DIMENSION(index) * ot_lanes]; \
+    memset(OT_CAT(ot_pad_, name), 0, sizeof OT_CAT(ot_pad_, name)); \
+    memcpy(OT_CAT(ot_pad_, name), OT_CAT(ot_in_, name), OT_DIMENSION(index) * n * sizeof(OT_REAL)); \
+    OT_CAT(ot_in_, name) = OT_CAT(ot_pad_, name);
+#define OT_PAD_PLANAR_(index, name) \
+    OT_REAL OT_CAT(ot_pad_, name)[OT_DIMENSION(index) * ot_lanes]; \
+    memset(OT_CAT(ot_pad_, name), 0, sizeof OT_CAT(ot_pad_, name)); \
+    for (size_t ot_j = 0; ot_j < OT_DIMENSION(index); ++ot_j) \
+        memcpy(OT_CAT(ot_pad_, name) + ot_j*ot_lanes, OT_CAT(ot_in_, name) + ot_j*ot_stride, n * sizeof(OT_REAL)); \
+    OT_CAT(ot_in_, name) = OT_CAT(ot_pad_, name);
 /* Transpose one block of rows of d coefficients into d coefficient vectors
  * and back. Rows of five coefficients use whole-block permutes when the
  * instruction set has them. */
@@ -59,11 +75,25 @@ void OT_FUNCTION(const void *const *inputs, void *output, size_t n) {
         ot_out += OT_OUTPUT_DIMENSION * ot_lanes;
         n -= ot_lanes;
     }
+#ifdef OT_VECTOR_TAIL
+    if (n) {
+        OT_INPUTS(OT_PAD_ROWS_)
+        OT_REAL ot_pad_out[OT_OUTPUT_DIMENSION * ot_lanes];
+        OT_INPUTS(OT_DECLARE_)
+        V OT_OUTPUT[OT_OUTPUT_DIMENSION];
+        OT_RELOAD();
+        #include OT_EVALUATE
+        OT_STORE_ROWS(ot_pad_out, OT_OUTPUT, OT_OUTPUT_DIMENSION);
+        memcpy(ot_out, ot_pad_out, OT_OUTPUT_DIMENSION * n * sizeof(OT_REAL));
+    }
+#undef OT_RELOAD
+#else
 #undef OT_RELOAD
     if (n) {
         const void *const ot_rest[] = {OT_INPUTS(OT_REST_)};
         OT_TAIL(ot_rest, ot_out, n);
     }
+#endif
 #endif
 }
 
@@ -97,11 +127,30 @@ void OT_PLANAR_FUNCTION(const void *const *inputs, void *output, size_t n, size_
         ot_out += ot_lanes;
         n -= ot_lanes;
     }
+#ifdef OT_VECTOR_TAIL
+    if (n) {
+        /* The padded inputs are planar with a stride of one vector. */
+        const size_t ot_stride = stride;
+        stride = ot_lanes;
+        OT_INPUTS(OT_PAD_PLANAR_)
+        OT_INPUTS(OT_DECLARE_)
+        V OT_OUTPUT[OT_OUTPUT_DIMENSION];
+        OT_RELOAD();
+        #include OT_EVALUATE
+        for (size_t ot_j = 0; ot_j < OT_OUTPUT_DIMENSION; ++ot_j) {
+            OT_REAL ot_lane[ot_lanes];
+            memcpy(ot_lane, &OT_OUTPUT[ot_j], sizeof(V));
+            memcpy(ot_out + ot_j*ot_stride, ot_lane, n * sizeof(OT_REAL));
+        }
+    }
+#undef OT_RELOAD
+#else
 #undef OT_RELOAD
     if (n) {
         const void *const ot_rest[] = {OT_INPUTS(OT_REST_)};
         OT_PLANAR_TAIL(ot_rest, ot_out, n, stride);
     }
+#endif
 #endif
 }
 #endif
@@ -114,12 +163,15 @@ void OT_PLANAR_FUNCTION(const void *const *inputs, void *output, size_t n, size_
 #undef OT_GATHER_
 #undef OT_LOAD_PLANAR_
 #undef OT_ADVANCE_PLANAR_
+#undef OT_PAD_ROWS_
+#undef OT_PAD_PLANAR_
 #undef OT_LOAD_ROWS
 #undef OT_STORE_ROWS
 #undef OT_REAL
 #undef OT_UINT
 #undef OT_SUFFIX
 #undef OT_FMA
+#undef OT_MULADD
 #undef OT_PACK
 #undef OT_ROWS5
 #undef OT_LOAD5

@@ -1,0 +1,71 @@
+/* Generated from circuit C000123, octonion-commutator-30-products.txt by
+ * tools/circuit_body.py: 30 products and 45 linear gates, of which 7 are
+ * weighted gates OT_FMA(v, u, w), with 7 separate scalings and 0 negations.
+ * Inputs x, y and output out. */
+    const V xt0 = x[4] + x[5];
+    const V xt1 = x[7] - x[4];
+    const V xt2 = x[6] - x[5];
+    const V xt3 = x[7] - x[6];
+    const V xt4 = x[1] + x[3];
+    const V xt5 = x[2] + xt4;
+    const V xt6 = xt4 - x[2];
+    const V yt0 = y[4] + y[5];
+    const V yt1 = y[7] - y[4];
+    const V yt2 = y[6] - y[5];
+    const V yt3 = y[7] - y[6];
+    const V yt4 = y[1] + y[3];
+    const V yt5 = y[2] + yt4;
+    const V yt6 = yt4 - y[2];
+
+    const V m0 = x[1] * y[3];
+    const V m1 = x[3] * y[1];
+    const V m2 = xt5 * y[3];
+    const V m3 = x[1] * yt5;
+    const V m4 = xt6 * y[7];
+    const V m5 = x[7] * y[5];
+    const V m6 = x[5] * yt6;
+    const V m7 = x[3] * yt0;
+    const V m8 = x[5] * y[7];
+    const V m9 = xt2 * y[1];
+    const V m10 = xt5 * y[4];
+    const V m11 = xt3 * yt0;
+    const V m12 = x[7] * yt6;
+    const V m13 = x[1] * yt2;
+    const V m14 = xt2 * yt1;
+    const V m15 = x[6] * yt5;
+    const V m16 = xt6 * y[5];
+    const V m17 = x[6] * y[4];
+    const V m18 = xt1 * y[1];
+    const V m19 = xt5 * y[6];
+    const V m20 = x[4] * y[6];
+    const V m21 = x[4] * yt5;
+    const V m22 = x[1] * yt1;
+    const V m23 = xt1 * yt2;
+    const V m24 = x[3] * yt3;
+    const V m25 = xt0 * yt3;
+    const V m26 = xt0 * y[3];
+    const V m27 = xt3 * y[3];
+    const V m28 = xt5 * y[1];
+    const V m29 = x[3] * yt5;
+
+    const V zt6 = m5 - m8;
+    const V zt5 = m1 - m0 - m17 + m20;
+    const V zt4 = zt6 + zt5;
+    const V zt3 = m7 - m26;
+    const V zt2 = m22 - m18;
+    const V zt1 = m9 - m13;
+    const V zt0 = m27 - m24;
+    const V rz7 = m6 - m16 + zt3;
+    out[7] = OT_FMA(2*rz7, zt1, 2);
+    const V rz6 = m10 - m21 - zt3;
+    out[6] = OT_FMA(2*rz6, zt2, 2);
+    const V rz5 = m4 - m12 - zt2;
+    out[5] = OT_FMA(2*rz5, zt0, 2);
+    const V rz4 = m15 - m19 - zt1;
+    out[4] = OT_FMA(2*rz4, zt0, 2);
+    const V rz3 = m3 - m11 + m25 - m28;
+    out[3] = OT_FMA(2*rz3, zt4, 2);
+    out[2] = OT_FMA(-2*zt6, zt5, 2);
+    const V rz1 = m2 - m14 + m23 - m29;
+    out[1] = OT_FMA(2*rz1, zt4, 2);
+    out[0] = m0 - m0;

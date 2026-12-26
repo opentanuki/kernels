@@ -1,161 +1,115 @@
 """Write a kernel's evaluation body from a circuit file, or compare it with an existing body.
 
-A circuit file in the circuit-text format is a straight-line program. Each
-input line lists the coordinates of one input in basis order, the output line
-lists the names holding the output coordinates, and every other line assigns
-a product of two names or a linear combination evaluated from left to right.
+A circuit file in the circuit-text format is a straight-line program. Its input
+lines list the coordinates of each input in basis order, constant lines name
+positive rational constants, the output line lists the names holding the output
+coordinates, and every other line assigns a product, a linear combination
+evaluated from left to right, a quotient, a reciprocal or a fused multiply-add.
 The body names input i by the array of the map header and assigns every
 coordinate of the output array, as the shared template expects.
 
-Each product becomes one multiplication. In a combination, a term with weight
-w after the first is one gate v + w u. A weight of 1 or -1 gives an addition
-or a subtraction. A power of two gives the weighted gate OT_FMA(v, u, w), or a
-separate scaling and addition with --separate. Any other dyadic weight gives
-a separate scaling and addition. Weights without an exact binary value are
-rejected. A copy y = x costs nothing, and a line whose value reaches no output
+The circuit parser is the one of the Open TANUKI database, read from
+tools/circuits.py of a database checkout. The option --database, the variable
+OT_DATABASE, or a checkout named database beside this repository gives its
+location.
+
+Each product becomes one multiplication, each quotient or reciprocal one
+division, and each fused multiply-add the gate OT_MULADD(x, y, w). In a
+combination, a term with weight w after the first is one gate v + w u. A
+weight of 1 or -1 gives an addition or a subtraction. A power of two gives the
+weighted gate OT_FMA(v, u, w), or a separate scaling and addition with
+--separate. Any other weight gives a separate scaling and addition. A weight or
+constant without an exact binary value becomes OT_RATIO(p, q), the quotient p/q
+rounded once in the coefficient type. A constant term c w enters as one
+literal. A copy y = x costs nothing, and a line whose value reaches no output
 is omitted.
 """
 
 import argparse
 from dataclasses import dataclass
 from fractions import Fraction
+import importlib.util
+import os
 from pathlib import Path
 import re
 import sys
+import textwrap
 
-NAME = r"[A-Za-z][A-Za-z0-9_]*"
-TOKEN = re.compile(rf"\s*(?:(?P<name>{NAME})|(?P<number>[0-9]+)|(?P<op>[-+*/=]))")
+ROOT = Path(__file__).resolve().parents[1]
 # Identifiers of C and of the shared template that a local name must not take.
 KEYWORDS = set("""auto break case char const continue default do double else enum extern float for goto if
 inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void
-volatile while _Bool _Complex _Imaginary V n inputs output stride memcpy""".split())
+volatile while _Bool _Complex _Imaginary V n inputs output stride memcpy memcmp NULL""".split())
+# Exact operands of OT_RATIO in both coefficient types.
+RATIO_LIMIT = 1 << 24
 
 
 class CircuitError(ValueError):
     """The circuit breaks the format at a numbered line."""
 
-    def __init__(self, line, message):
-        super().__init__(f"line {line}: {message}")
+
+def database_path(path=None):
+    """The database checkout named by the argument, OT_DATABASE or the sibling directory database."""
+    if path is None:
+        path = os.environ.get("OT_DATABASE") or ROOT.parent / "database"
+    return Path(path)
 
 
-@dataclass(frozen=True)
-class Line:
-    number: int
-    name: str
-    terms: tuple = ()         # (weight, name) pairs of a combination
-    factors: tuple = ()       # the two names of a product
-    weight: Fraction = Fraction(1)
-
-    def operands(self):
-        return list(self.factors) if self.factors else [n for _, n in self.terms]
+_parsers = {}
 
 
-@dataclass
-class Program:
-    inputs: list
-    outputs: list
-    lines: list
+def database_module(path=None):
+    """The database's circuit module, tools/circuits.py, loaded from its path."""
+    location = (database_path(path) / "tools" / "circuits.py").resolve()
+    if location not in _parsers:
+        if not location.is_file():
+            raise FileNotFoundError(f"{location} does not exist; pass --database or set OT_DATABASE to a checkout "
+                                    "of the Open TANUKI database")
+        spec = importlib.util.spec_from_file_location(f"opentanuki_database_circuits_{len(_parsers)}", location)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _parsers[location] = module
+    return _parsers[location]
 
 
-def _weight(tokens, i, number):
-    """Read n or p/q at tokens[i]."""
-    value = Fraction(int(tokens[i][1]))
-    if i + 2 < len(tokens) and tokens[i + 1] == ("op", "/") and tokens[i + 2][0] == "number":
-        return value / int(tokens[i + 2][1]), i + 3
-    return value, i + 1
-
-
-def _term(tokens, i, number):
-    """Read [c *] name or name / q."""
-    weight = Fraction(1)
-    if i < len(tokens) and tokens[i][0] == "number":
-        weight, i = _weight(tokens, i, number)
-        if i >= len(tokens) or tokens[i] != ("op", "*"):
-            raise CircuitError(number, "expected * after a coefficient")
-        i += 1
-    if i >= len(tokens) or tokens[i][0] != "name":
-        raise CircuitError(number, "expected a name")
-    name = tokens[i][1]
-    i += 1
-    if i + 1 < len(tokens) and tokens[i] == ("op", "/") and tokens[i + 1][0] == "number":
-        weight /= int(tokens[i + 1][1])
-        i += 2
-    return weight, name, i
-
-
-def parse(text):
-    """Parse a circuit file and check that every name is defined once before its use."""
-    inputs, outputs, lines, defined = [], None, [], set()
-    for number, raw in enumerate(text.split("\n"), 1):
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        tokens = []
-        position = 0
-        while position < len(line):
-            match = TOKEN.match(line, position)
-            if not match or match.end() == position:
-                raise CircuitError(number, f"unexpected character {line[position:].lstrip()[:1]!r}")
-            tokens.append((match.lastgroup, match.group(match.lastgroup)))
-            position = match.end()
-        if tokens[0] in (("name", "input"), ("name", "output")):
-            names = [value for kind, value in tokens[1:] if kind == "name"]
-            if not names or len(names) != len(tokens) - 1:
-                raise CircuitError(number, f"an {tokens[0][1]} line lists names")
-            if tokens[0][1] == "input":
-                if outputs is not None:
-                    raise CircuitError(number, "input lines come first")
-                inputs.append(names)
-                defined.update(names)
-            else:
-                if outputs is not None or not inputs:
-                    raise CircuitError(number, "one output line follows the input lines")
-                outputs = names
-            continue
-        if outputs is None or len(tokens) < 3 or tokens[0][0] != "name" or tokens[1] != ("op", "="):
-            raise CircuitError(number, "expected an assignment name = expression after the header")
-        name, rest = tokens[0][1], tokens[2:]
-        sign, i = (-1, 1) if rest[0] == ("op", "-") else (1, 0)
-        weight, first, i = _term(rest, i, number)
-        if i < len(rest) and rest[i] == ("op", "*"):
-            if i + 2 != len(rest) or rest[i + 1][0] != "name":
-                raise CircuitError(number, "a product multiplies exactly two names")
-            entry = Line(number, name, factors=(first, rest[i + 1][1]), weight=sign * weight)
-        else:
-            terms = [(sign * weight, first)]
-            while i < len(rest):
-                if rest[i] not in (("op", "+"), ("op", "-")):
-                    raise CircuitError(number, f"expected + or - before {rest[i][1]!r}")
-                weight, operand, j = _term(rest, i + 1, number)
-                terms.append((weight if rest[i][1] == "+" else -weight, operand))
-                i = j
-            entry = Line(number, name, terms=tuple(terms))
-        if name in defined:
-            raise CircuitError(number, f"{name} is already defined")
-        missing = [n for n in entry.operands() if n not in defined]
-        if missing:
-            raise CircuitError(number, f"{missing[0]} is used before it is defined")
-        defined.add(name)
-        lines.append(entry)
-    if not inputs or outputs is None:
-        raise ValueError("a circuit needs input lines and an output line")
-    for name in outputs:
-        if name not in defined:
-            raise ValueError(f"the output {name} is never defined")
-    return Program(inputs, outputs, lines)
+def parse(text, database=None):
+    """Parse a circuit file with the database's parser."""
+    module = database_module(database)
+    try:
+        return module.parse(text)
+    except module.CircuitError as error:
+        raise CircuitError(str(error)) from None
 
 
 def _power_of_two(w):
     return w != 0 and abs(w) != 1 and all(x & (x - 1) == 0 for x in (abs(w.numerator), w.denominator))
 
 
-def literal(w):
-    """An exact C literal for a dyadic weight, as the existing bodies write it."""
+def exact_in_float32(w):
+    """Whether a rational number has an exact float32 value, normal or zero."""
+    if w == 0:
+        return True
     if w.denominator & (w.denominator - 1):
-        raise ValueError(f"the weight {w} has no exact binary value")
-    if abs(w.numerator) >= 1 << 24 or w.denominator > 1 << 126:
-        raise ValueError(f"the weight {w} is not exact in float32")
-    return str(w.numerator) if w.denominator == 1 else f"{float(w)!r}f"
+        return False
+    odd, shift = abs(w.numerator), 0
+    while odd % 2 == 0:
+        odd //= 2
+        shift += 1
+    exponent = shift - (w.denominator.bit_length() - 1) + odd.bit_length() - 1
+    return odd < RATIO_LIMIT and -126 <= exponent <= 127
+
+
+def literal(w):
+    """A C expression for a nonzero rational weight or constant, exact when the value is exact in float32."""
+    if exact_in_float32(w):
+        if w.denominator == 1 and abs(w) < 1 << 53:
+            return str(w.numerator)
+        text = repr(float(w))
+        return f"{text}f" if "e" in text or "." in text else f"{text}.0f"
+    if abs(w.numerator) >= RATIO_LIMIT or w.denominator >= RATIO_LIMIT:
+        raise ValueError(f"the weight {w} has no exact binary value and is too large for OT_RATIO")
+    return f"OT_RATIO({w.numerator}, {w.denominator})"
 
 
 def _prefix(names):
@@ -166,6 +120,13 @@ def _prefix(names):
     return None
 
 
+@dataclass
+class _Wire:
+    """The C expression of a name: a vector, or a scalar literal for a constant."""
+    text: str
+    constant: Fraction = None
+
+
 def render(program, inputs=None, output=None, separate=False, source="the circuit"):
     """Return the evaluation body of a parsed program."""
     arity = len(program.inputs)
@@ -174,7 +135,10 @@ def render(program, inputs=None, output=None, separate=False, source="the circui
     arrays = [*inputs, output]
     if len(inputs) != arity or len(set(arrays)) != len(arrays):
         raise ValueError(f"expected {arity} distinct input arrays and a different output array")
-    wires = {name: f"{inputs[i]}[{j}]" for i, group in enumerate(program.inputs) for j, name in enumerate(group)}
+    wires = {name: _Wire(f"{inputs[i]}[{j}]") for i, group in enumerate(program.inputs)
+             for j, name in enumerate(group)}
+    for name, value in program.constants.items():
+        wires[name] = _Wire(literal(value), value)
     by_name = {line.name: line for line in program.lines}
     # Keep only the lines whose values reach an output.
     live, stack = set(), [n for n in program.outputs if n in by_name]
@@ -198,90 +162,142 @@ def render(program, inputs=None, output=None, separate=False, source="the circui
         locals_[name] = candidate
         return candidate
 
-    def gate(value, w, u):
-        if w == 1:
-            return f"{value} + {u}"
-        if w == -1:
-            return f"{value} - {u}"
-        if _power_of_two(w) and not separate:
-            return f"OT_FMA({value}, {u}, {literal(w)})"
-        return f"{value} {'-' if w < 0 else '+'} {literal(abs(w))}*{u}"
+    counts = dict.fromkeys(("products", "gates", "weighted", "scalings", "negations", "divisions",
+                            "multiply_adds"), 0)
 
-    counts = {"products": 0, "gates": 0, "weighted": 0, "scalings": 0, "negations": 0}
+    def vector(wire):
+        """A wire as a vector, splatting a constant."""
+        return f"OT_SPLAT({wire.text})" if wire.constant is not None else wire.text
+
+    def gate(value, w, u):
+        """The gate value + w u, where u is a vector or a constant term c with weight w."""
+        counts["gates"] += 1
+        if u.constant is not None:
+            c = w * u.constant
+            return f"{value} {'-' if c < 0 else '+'} {literal(abs(c))}"
+        if w == 1:
+            return f"{value} + {u.text}"
+        if w == -1:
+            return f"{value} - {u.text}"
+        if _power_of_two(w) and not separate:
+            counts["weighted"] += 1
+            return f"OT_FMA({value}, {u.text}, {literal(w)})"
+        counts["scalings"] += 1
+        return f"{value} {'-' if w < 0 else '+'} {literal(abs(w))}*{u.text}"
 
     def combination(terms):
         terms = [(w, wires[n]) for w, n in terms]
         (w, x), rest = terms[0], terms[1:]
-        if w == 1:
-            value = x
-        elif rest and w == -1 and rest[0][0] == 1:
+        if x.constant is not None:
+            c = w * x.constant
+            value = literal(c) if c > 0 else f"-{literal(-c)}"
+            if rest and rest[0][1].constant is None and _power_of_two(rest[0][0]) and not separate:
+                # c + w u is the weighted gate OT_FMA(c, u, w) with a splatted constant
+                value = f"OT_SPLAT({value})"
+        elif w == 1:
+            value = x.text
+        elif rest and w == -1 and rest[0][0] == 1 and rest[0][1].constant is None:
             # -x + y is the subtraction y - x.
-            value, rest = f"{rest[0][1]} - {x}", rest[1:]
+            value, rest = f"{rest[0][1].text} - {x.text}", rest[1:]
             counts["gates"] += 1
         elif rest and _power_of_two(w) and abs(rest[0][0]) == 1 and not separate:
-            # w x + y is the weighted gate y + w x.
-            negative = rest[0][0] < 0
-            value = f"OT_FMA({'-' if negative else ''}{rest[0][1]}, {x}, {literal(w)})"
+            # w x + y is the weighted gate y + w x, and w x + c is c + w x.
+            y = rest[0][1]
+            if y.constant is not None:
+                c = rest[0][0] * y.constant
+                addend = f"OT_SPLAT({literal(c) if c > 0 else '-' + literal(-c)})"
+            else:
+                negative = rest[0][0] < 0
+                addend = f"{'-' if negative else ''}{y.text}"
+                counts["negations"] += negative
+            value = f"OT_FMA({addend}, {x.text}, {literal(w)})"
             rest = rest[1:]
             counts["gates"] += 1
             counts["weighted"] += 1
-            counts["negations"] += negative
         elif w == -1:
-            value = f"-{x}"
+            value = f"-{x.text}"
             counts["negations"] += 1
         else:
-            value = f"{literal(w)}*{x}"
+            value = f"{literal(w)}*{x.text}"
             counts["scalings"] += 1
         for w, u in rest:
             value = gate(value, w, u)
-            counts["gates"] += 1
-            counts["weighted"] += abs(w) != 1 and _power_of_two(w) and not separate
-            counts["scalings"] += abs(w) != 1 and (separate or not _power_of_two(w))
         return value
 
-    body, outputs, phase = [], {}, None
+    body, assigned, phase = [], set(), None
     pending = {name: [j for j, n in enumerate(program.outputs) if n == name] for name in program.outputs}
     for line in program.lines:
         if line.name not in live:
             continue
-        if line.factors:
-            x, y = (wires[n] for n in line.factors)
+        kind = line.kind
+        if kind == "product":
+            x, y = (wires[n].text for n in line.factors)
             counts["products"] += 1
             value = f"{x} * {y}"
-            if line.weight == -1:
+            if line.coefficient == -1:
                 value = f"-({value})"
                 counts["negations"] += 1
-            elif line.weight != 1:
-                value = f"{literal(line.weight)}*({value})"
+            elif line.coefficient != 1:
+                value = f"{literal(line.coefficient)}*({value})"
                 counts["scalings"] += 1
-        elif len(line.terms) == 1 and line.terms[0][0] == 1:
+        elif kind == "quotient":
+            x, y = (wires[n].text for n in line.args)
+            counts["divisions"] += 1
+            value = f"{x} / {y}"
+        elif kind == "reciprocal":
+            counts["divisions"] += 1
+            value = f"1 / {wires[line.args[0]].text}"
+        elif kind == "fma":
+            x, y, w = (wires[n] for n in line.args)
+            counts["multiply_adds"] += 1
+            value = f"OT_MULADD({x.text}, {y.text}, {vector(w)})"
+        elif line.is_copy:
             value = None
             wires[line.name] = wires[line.terms[0][1]]
         else:
             value = combination(line.terms)
-        if phase is not None and phase != bool(line.factors) and value is not None:
-            body.append("")
-        if value is not None:
-            phase = bool(line.factors)
+        # A blank line separates a run of products from a run of linear combinations.
+        if kind in ("product", "combination") and value is not None:
+            if phase is not None and phase != (kind == "product"):
+                body.append("")
+            phase = kind == "product"
         # An output read nowhere else is assigned directly.
         if pending.get(line.name) and len(pending[line.name]) == 1 and not uses.get(line.name):
             j = pending.pop(line.name)[0]
-            body.append(f"    {output}[{j}] = {value if value is not None else wires[line.name]};")
-            outputs[j] = True
+            body.append(f"    {output}[{j}] = {value if value is not None else vector(wires[line.name])};")
+            assigned.add(j)
             continue
         if value is not None:
-            wires[line.name] = local(line.name)
-            body.append(f"    const V {wires[line.name]} = {value};")
+            wires[line.name] = _Wire(local(line.name))
+            body.append(f"    const V {wires[line.name].text} = {value};")
     for j, name in enumerate(program.outputs):
-        if j not in outputs:
-            body.append(f"    {output}[{j}] = {wires[name]};")
-    summary = (f"{counts['products']} products and {counts['gates']} linear gates, {counts['weighted']} of them "
-               f"weighted gates OT_FMA(v, u, w)")
+        if j not in assigned:
+            body.append(f"    {output}[{j}] = {vector(wires[name])};")
+    def count(n, one, many=None):
+        return f"{n} {one if n == 1 else many or one + 's'}"
+
+    weighted = counts["weighted"]
+    summary = (f"{count(counts['products'], 'product')} and {count(counts['gates'], 'linear gate')}, of which "
+               f"{weighted} {'is a weighted gate' if weighted == 1 else 'are weighted gates'} OT_FMA(v, u, w)")
+    extras = [count(counts["divisions"], "division") if counts["divisions"] else "",
+              count(counts["multiply_adds"], "fused multiply-add") + " OT_MULADD(x, y, w)"
+              if counts["multiply_adds"] else ""]
+    extras = [e for e in extras if e]
+    if extras:
+        summary += ", " + " and ".join(extras)
     if counts["scalings"] or counts["negations"]:
-        summary += f", with {counts['scalings']} separate scalings and {counts['negations']} negations"
-    header = [f"/* Generated from {source} by tools/circuit_body.py: {summary}.",
-              f" * Inputs {', '.join(inputs)} and output {output}. */"]
+        summary += (f", with {count(counts['scalings'], 'separate scaling')} and "
+                    f"{count(counts['negations'], 'negation')}")
+    wrapped = textwrap.wrap(f"Generated from {source} by tools/circuit_body.py: {summary}. Inputs "
+                            f"{', '.join(inputs)} and output {output}.", 74, break_on_hyphens=False)
+    header = ["/* " + wrapped[0], *(" * " + w for w in wrapped[1:])]
+    header[-1] += " */"
     return "\n".join(header + body) + "\n"
+
+
+def weighted_gates(text):
+    """The number of gates in a body that a fused variant evaluates with fused instructions."""
+    return len(re.findall(r"\bOT_(?:FMA|MULADD)\s*\(", re.sub(r"/\*.*?\*/", " ", text, flags=re.S)))
 
 
 # Comparison with an existing body. A gate is a canonical tuple, so two
@@ -386,14 +402,16 @@ class _Expression:
 
     def product(self):
         node = self.unary()
-        while self.peek()[1] == "*":
-            self.take()
+        while self.peek()[1] in ("*", "/"):
+            op = self.take()[1]
             right = self.unary()
             if node[0] == "const" and right[0] == "const":
-                node = ("const", node[1] * right[1])
+                node = ("const", node[1] * right[1] if op == "*" else node[1] / right[1])
                 continue
             self.count()
-            if node[0] == "const" or right[0] == "const":
+            if op == "/":
+                node = ("div", node, right)
+            elif node[0] == "const" or right[0] == "const":
                 c, other = (node, right) if node[0] == "const" else (right, node)
                 node = ("scale", other, c[1])
             else:
@@ -410,6 +428,15 @@ class _Expression:
             return ("neg", node)
         return self.primary()
 
+    def arguments(self, count):
+        self.take("(")
+        args = [self.sum()]
+        for _ in range(count - 1):
+            self.take(",")
+            args.append(self.sum())
+        self.take(")")
+        return args
+
     def primary(self):
         kind, value = self.take()
         if kind == "number":
@@ -419,17 +446,21 @@ class _Expression:
             self.take(")")
             return node
         if value == "OT_FMA":
-            self.take("(")
-            v = self.sum()
-            self.take(",")
-            u = self.sum()
-            self.take(",")
-            w = self.sum()
-            self.take(")")
+            v, u, w = self.arguments(3)
             if w[0] != "const":
                 raise ValueError("the weight of OT_FMA must be a constant")
             self.count()
             return ("gate", "fma" if abs(w[1]) != 1 else "unit", v, u, w[1])
+        if value == "OT_MULADD":
+            x, y, w = self.arguments(3)
+            self.count()
+            return ("muladd", *sorted((x, y), key=repr), w)
+        if value == "OT_RATIO":
+            p, q = self.arguments(2)
+            return ("const", p[1] / q[1])
+        if value == "OT_SPLAT":
+            (c,) = self.arguments(1)
+            return c
         if kind == "name":
             if self.peek()[1] == "[":
                 self.take("[")
@@ -480,6 +511,8 @@ def compare(generated, path, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("circuit", type=Path, help="circuit file in the circuit-text format")
+    parser.add_argument("--database", type=Path, help="checkout of the Open TANUKI database that supplies the "
+                                                      "circuit parser")
     parser.add_argument("--inputs", nargs="+", help="input arrays in argument order, by default the coordinate "
                                                     "prefixes such as a for a0 a1 ...")
     parser.add_argument("--output", help="output array, by default the prefix of the output names")
@@ -489,7 +522,10 @@ def main():
     action.add_argument("--write", type=Path, help="write the body to this file")
     action.add_argument("--compare", type=Path, help="compare gate for gate with an existing body")
     args = parser.parse_args()
-    program = parse(args.circuit.read_text(encoding="utf-8"))
+    try:
+        program = parse(args.circuit.read_text(encoding="utf-8"), args.database)
+    except (CircuitError, FileNotFoundError) as error:
+        sys.exit(f"{args.circuit}: {error}")
     text = render(program, args.inputs, args.output, args.separate, args.circuit.name)
     if args.compare:
         output = args.output or _prefix(program.outputs) or "out"

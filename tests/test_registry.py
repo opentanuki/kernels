@@ -53,6 +53,9 @@ class RegistryTests(unittest.TestCase):
             ({"default": True}, "multiple defaults"),
             ({"basis": ["1"]}, "basis length"),
             ({"parameters": {"gamma": 2}}, "incompatible map"),
+            ({"input_domain": {"equations": ["a0^2 + a1^2 = 1"]}}, "incompatible map"),
+            ({"input_domain": {"description": "Unit pentarnions."}}, "'equations'"),
+            ({"nonvanishing": {"polynomials": []}}, "polynomials"),
             ({"variants": {"scalar": dict(scalar, requires=["neon"])}}, "inconsistent requirements"),
             ({"variants": {"scalar": dict(scalar, fused_multiply_add=True)}}, "no fused multiply-add"),
             ({"variants": {"scalar": {k: v for k, v in scalar.items() if k != "fused_multiply_add"}}},
@@ -125,7 +128,9 @@ class RegistryTests(unittest.TestCase):
     def test_fixtures_of_other_arities(self):
         """The test fixtures validate on their own and never enter the packaged registry."""
         fixtures = discover(ROOT, ROOT / "tests/fixtures/kernels")
-        self.assertEqual([(r["id"], len(r["input_dimensions"])) for r in fixtures], [("I900001", 1), ("I900002", 3)])
+        self.assertEqual([(r["id"], len(r["input_dimensions"])) for r in fixtures],
+                         [("I900001", 1), ("I900002", 3), ("I900003", 2), ("I900004", 1), ("I900005", 2),
+                          ("I900006", 3)])
         self.assertFalse({r["id"] for r in fixtures} & {r["id"] for r in discover(ROOT)})
         out = self.root / "fixtures"
         generate(fixtures, out, ["scalar", "avx2"], target="otkernels_fixtures")
@@ -332,4 +337,5 @@ for call in (lambda: ot.pentarnion_mul(a.astype("f"), a.astype("f"), implementat
         run(*build)
         registered = json.loads(run(exe, "--metadata", "pentarnion-multiplication"))
         self.assertNotIn("scalar-copy", registered["implementations"])
-        self.assertEqual(sorted(registered["implementations"]), ["direct", "guarded-44", "studio-44"])
+        self.assertEqual(sorted(registered["implementations"]),
+                         sorted(r["slug"] for r in discover(ROOT) if r["family"] == "pentarnion-multiplication"))

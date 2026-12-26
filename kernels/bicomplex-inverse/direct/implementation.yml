@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000103
+name: Bicomplex inverse by division
+algorithm_slug: bicomplex-inverse-by-division
+placeholder_references: false
+map: M001036
+algorithm: A000088
+circuit: C000103
+abi_version: 3
+basis: ["1", i1, i2, j]
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [(x0^2 - x1^2 + x2^2 - x3^2)^2 + 4*(x0*x1 + x2*x3)^2]
+  description: The squared modulus $u^2 + v^2$ of the complex norm $u + vi_1$ is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_bicomplex_inverse_direct_f32
+  float64: ot_bicomplex_inverse_direct_f64
+variants:
+  scalar: {kernel: K000511, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000512, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000513, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000514, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000515, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

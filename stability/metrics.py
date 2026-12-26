@@ -2,7 +2,7 @@
 
 from decimal import Decimal, localcontext
 from fractions import Fraction
-from math import prod
+from math import isqrt, prod
 
 import numpy as np
 
@@ -18,18 +18,27 @@ def norm2(vector):
 
 
 def root(value):
-    return float((Decimal(value.numerator) / Decimal(value.denominator)).sqrt())
+    """The square root of a nonnegative rational, rounded to a float. The root of a perfect square is a
+    rational, possibly halfway between two floats, so it is rounded exactly. Any other root is irrational
+    and rounds correctly from its decimal approximation."""
+    n, d = value.numerator, value.denominator
+    rn, rd = isqrt(n), isqrt(d)
+    if rn * rn == n and rd * rd == d:
+        return rn / rd
+    return float((Decimal(n) / Decimal(d)).sqrt())
 
 
-def evaluate(inputs, outputs, baseline, exact, digits=85):
+def evaluate(inputs, outputs, baseline, exact, digits=85, scale=None):
     """Compare squared errors before rounding any statistics.
 
-    The scale of a case is the product of the input norms, which bounds the
-    output of a multilinear map up to a constant.
+    The squared scale of a case comes from the map's scale function when it
+    has one. Otherwise the scale is the product of the input norms, which
+    bounds the output of a multilinear map up to a constant.
     """
     operands = [rational(x) for x in inputs]
     z = exact(*operands)
-    z2, scale2 = norm2(z), prod(norm2(x) for x in operands)
+    z2 = norm2(z)
+    scale2 = scale(*operands) if scale else prod(norm2(x) for x in operands)
     unit_bits = np.finfo(baseline.dtype).nmant + 1
     with localcontext() as ctx:
         ctx.prec = digits

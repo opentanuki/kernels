@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000006
+name: Quaternion multiplication with ten products
+algorithm_slug: quaternion-multiplication-ten-products
+placeholder_references: false
+map: M000001
+algorithm: A000005
+circuit: C000006
+abi_version: 3
+basis: ["1", i, j, k]
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_quaternion_multiplication_10_products_f32
+  float64: ot_quaternion_multiplication_10_products_f64
+variants:
+  scalar: {kernel: K000026, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000027, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000028, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K000029, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K000030, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

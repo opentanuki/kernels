@@ -47,6 +47,14 @@ class StabilityTests(unittest.TestCase):
             self.assertEqual(evaluate((one, one), {"test": rounded}, rounded, exact)["closer"]["test"], "equal")
             self.assertEqual(row, evaluate((one, one), {"test": rounded}, one, exact, digits=170))
 
+    def test_roots_round_correctly(self):
+        """A rational root halfway between two floats rounds to even, at either precision of the decimals."""
+        from stability.metrics import root
+        midpoint = 1 + Fraction(1, 2 ** 53)
+        self.assertEqual(root(midpoint ** 2), 1.0)
+        self.assertEqual(root((midpoint + Fraction(1, 2 ** 52)) ** 2), 1 + 2.0 ** -51)
+        self.assertEqual(root(Fraction(2)), 2 ** 0.5)
+
     def test_undefined_ratios_and_spurious_coefficients(self):
         one, i, _, k, l = np.eye(5)
         zero = np.zeros(5)
@@ -115,8 +123,8 @@ class StabilityTests(unittest.TestCase):
             for family, a, b in corpus(dtype, 33, 44):
                 fa, fb = np.asfortranarray(a), np.asfortranarray(b)
                 for method in ot.available_implementations("pentarnion-multiplication"):
-                    rows = ot.pentarnion_mul(a, b, implementation=method, backend="scalar")
                     for backend in ("auto", *ot.available_backends()):
+                        rows = ot.pentarnion_mul(a, b, implementation=method, backend=backend)
                         out = ot.pentarnion_mul(fa, fb, implementation=method, backend=backend)
                         self.assertEqual(np.ascontiguousarray(out).tobytes(), rows.tobytes(),
                                          (dtype, family, method, backend))
@@ -136,7 +144,7 @@ class StabilityTests(unittest.TestCase):
             self.assertEqual((guarded["id"], guarded["algorithm"]), ("I000002", "guarded-44"))
             self.assertEqual(guarded["kernels"]["scalar"], "K000006")
             self.assertEqual(guarded["backends"], ["auto", *ot.available_backends(implementation="I000002")])
-            self.assertEqual(first["schema"], "opentanuki-stability-5")
+            self.assertEqual(first["schema"], "opentanuki-stability-6")
             for g in first["groups"]:
                 self.assertEqual(sum(g["closer"]["guarded-44"].values()), g["cases"])
                 self.assertIn("guarded-44", g["methods"])

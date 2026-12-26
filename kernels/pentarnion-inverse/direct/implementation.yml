@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000048
+name: Pentarnion inverse by division
+algorithm_slug: pentarnion-inverse-by-division
+placeholder_references: false
+map: M000027
+algorithm: A000044
+circuit: C000048
+abi_version: 3
+basis: ["1", I, J, K, L]
+input_dimensions: [5]
+output_dimension: 5
+nonvanishing:
+  polynomials: [x0^2 + 2*(x1^2 + x2^2 + x3^2 + x4^2)]
+  description: The norm $a_0^2 + 2(a_1^2 + a_2^2 + a_3^2 + a_4^2)$ is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pentarnion_inverse_direct_f32
+  float64: ot_pentarnion_inverse_direct_f64
+variants:
+  scalar: {kernel: K000236, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000237, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000238, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000239, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000240, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

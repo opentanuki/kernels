@@ -1,17 +1,22 @@
-/* Exercise dispatch for the unary and ternary test fixtures: every backend,
- * row and planar layouts, scalar tails, input validation and the fused
- * multiply-add tag. The inputs are small multiples of 1/4, so every output
- * is exact and equals the formula evaluated in double. */
+/* Exercise dispatch for the test fixtures of other arities and shapes: every
+ * backend, row and planar layouts, tails, input validation and the fused
+ * multiply-add tag. For negation and the weighted sum, the inputs are small
+ * multiples of 1/4, so every output is exact and equals the formula
+ * evaluated in double. The Python tests compare the other fixtures with
+ * their formulas. */
 #include "opentanuki/kernel.h"
 #include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define CHECK(expr) do { if (!(expr)) { \
     fprintf(stderr, "failed at line %d: %s\n", __LINE__, #expr); return 1; \
 } } while (0)
+
+#include "layouts.h"
 
 enum { N = 35, STRIDE = 41, ROWS = 64, MAX_ARITY = 3, MAX_DIM = 4 };
 
@@ -176,7 +181,7 @@ static int check_named(void) {
 
 int main(void) {
     CHECK(ot_abi_version() == OT_ABI_VERSION && OT_ABI_VERSION == 3);
-    CHECK(ot_implementation_count() == 2);
+    CHECK(ot_implementation_count() == 6);
     const ot_implementation_info *negation = ot_implementation_at(0), *sum = ot_implementation_at(1);
     CHECK(!strcmp(negation->id, "I900001") && !strcmp(negation->map, "negation"));
     CHECK(negation->arity == 1 && negation->input_dimensions[0] == 4 && negation->output_dimension == 4);
@@ -189,10 +194,11 @@ int main(void) {
         CHECK(!negation->fused_multiply_add[backend]);
         CHECK(sum->fused_multiply_add[backend] == (backend >= OT_AVX2 && sum->kernels[backend] != NULL));
     }
-    for (size_t index = 0; index < 2; ++index) {
+    for (size_t index = 0; index < ot_implementation_count(); ++index) {
         const ot_implementation_info *info = ot_implementation_at(index);
+        CHECK(check_layouts64(index, info) == 0 && check_layouts32(index, info) == 0);
         for (size_t itemsize = 4; itemsize <= 8; itemsize += 4) {
-            CHECK(check_layouts(index, itemsize) == 0);
+            if (index < 2) CHECK(check_layouts(index, itemsize) == 0);
             for (size_t count = 0; count <= 40; ++count) {
                 int backend = ot_implementation_select(index, count, itemsize);
                 CHECK(backend >= OT_SCALAR && ot_implementation_available(index, backend));

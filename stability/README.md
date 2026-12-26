@@ -1,11 +1,11 @@
-# Numerical stability of Studio pentarnion multiplication
+# Numerical stability of the kernels
 
-This study evaluates every compiled implementation and a NumPy direct
-baseline on the same stored operands
-and compares their outputs with the exact product at γ = 1 in the ordered
-basis `(1, I, J, K, L)`. It follows the
-[fastCD stability study](https://github.com/TANUKI-CD/fastCD/blob/af730aa9b843d77eab3dccd8732a4200eefa56ea/docs/stability.md)
-with input families specific to the Studio product.
+This study evaluates every compiled implementation of one map and a NumPy
+direct baseline on the same stored operands, and it compares their outputs
+with the exact value of the map. It follows the
+[fastCD stability study](https://github.com/TANUKI-CD/fastCD/blob/af730aa9b843d77eab3dccd8732a4200eefa56ea/docs/stability.md).
+Studio pentarnion multiplication at γ = 1 has input families of its own,
+and every other map uses generic families adapted to its shape.
 
 ## Run the study
 
@@ -16,6 +16,7 @@ python -m pip install .
 python -m stability --map pentarnion-multiplication --output build/stability.json
 ```
 
+Replace the map slug with any other map, such as `quaternion-inverse`.
 The default seed is 44. For a shorter run, add `--samples 32`. To generate
 another corpus, add `--seed 45`. The
 [benchmark workflow](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
@@ -34,20 +35,29 @@ lives in the source tree. No additional numerical library is required.
 ## Reference and baseline
 
 Each stored coefficient is a rational number whose denominator is a power
-of two. The reference expands the five output coordinates in exact rational
-arithmetic. This measures the error introduced after the inputs have been
-rounded to their working precision. The tests check all 25 ordered basis
-products against a separate multiplication table.
+of two. The reference evaluates the map at the stored coefficients in exact
+rational arithmetic. This measures the error introduced after the inputs
+have been rounded to their working precision. For the pentarnion product,
+the reference expands the five output coordinates, and the tests check all
+25 ordered basis products against a separate multiplication table. Every
+other map evaluates its reference definition, the `definition.inc` of its
+directory, through [`definition.py`](definition.py).
 
-The direct baseline evaluates the scalar products and six antisymmetric
-differences in the input precision, following the formula in the native
-benchmark. It is a NumPy comparison method for accuracy. The compiled
+The direct baseline of the pentarnion product evaluates the scalar products
+and six antisymmetric differences in the input precision, following the
+formula in the native benchmark. For the other maps it evaluates the
+reference definition in the input precision, rounding every operation. It
+is a NumPy comparison method for accuracy. The compiled
 implementations, including `direct`, run in the native library. Each family
 runs as one batch on every available kernel and with automatic selection. A
 disagreement with the scalar kernel of the same implementation stops the
-run, so the tables report each implementation once.
+run, so the tables report each implementation once. The only exception is
+an implementation whose body has fused multiply-adds `OT_MULADD`. Its fused
+kernels round those gates once, so they must agree with one another
+instead, and the tables report their shared output as a second method with
+the suffix `@fused`.
 
-In `opentanuki-stability-5`, each summary group and raw case has a
+In `opentanuki-stability-6`, each summary group and raw case has a
 `methods` object keyed by implementation slug, such as
 `methods["guarded-44"]`. The top-level `implementations` object maps each
 slug to its implementation ID, algorithm slug, the kernel ID and
@@ -55,17 +65,22 @@ slug to its implementation ID, algorithm slug, the kernel ID and
 stays separate from the compiled `direct` implementation. For each slug,
 `closer[slug]` records `smaller`, `equal` or `larger` for one case and their
 counts for a group. Only implementations supporting the group's precision
-are included.
+are included. The objects `bound` and `domain_defect` hold the ratios and
+distances described under [rounding bounds](#rounding-bounds), for a case
+and as maxima for a group.
 
 ## Measures
 
 Let x and y be the stored operands, z their exact product and w a computed
 product. The Euclidean norm ‖v‖ is the square root of the sum of the
 squared coordinates of v. Unit roundoff u is 2⁻²⁴ for float32 and 2⁻⁵³ for
-float64. The scale s ≔ ‖x‖ ‖y‖ is the product of the input norms. A map
-with any number of inputs uses the same definitions with s the product of
-all input norms, which bounds the output of a multilinear map up to a
-constant.
+float64. For the pentarnion product, the scale s ≔ ‖x‖ ‖y‖ is the product
+of the input norms, which bounds the output of a multilinear map up to a
+constant. For the other maps, s is the norm of the reference definition
+evaluated at the absolute values of the inputs, with every subtraction
+turned into an addition and every divisor at its exact value. It bounds
+the output of a polynomial map without cancellation and follows the size
+of the output of a rational map.
 
 | Field | Definition |
 |---|---|
@@ -91,9 +106,9 @@ inputs and give no proved upper bound on error.
 
 ## Input families
 
-The default study covers 6,683 pairs in each precision. It includes all
-25 ordered basis pairs, two cases with a zero operand, and 512 pairs in
-each of the following 13 families.
+For the pentarnion product, the default study covers 6,683 pairs in each
+precision. It includes all 25 ordered basis pairs, two cases with a zero
+operand, and 512 pairs in each of the following 13 families.
 
 | Family | Construction |
 |---|---|
@@ -107,6 +122,45 @@ each of the following 13 families.
 | `exact-cancellation` | The two surviving terms in the exact scalar coefficient cancel. |
 | `zero-divisor` | Independent multiples of K − L and 1 + I, whose ordered product vanishes. |
 | `near-zero-divisor` | A J coefficient equal to 4u times the right scalar coefficient perturbs that pair. |
+
+Every other map uses the generic families of [`definition.py`](definition.py).
+They include every tuple of basis vectors when there are at most 4,096,
+one zero input at a time, and 512 cases in each of `gaussian`, `uniform`,
+`random-sign`, `sparse` and `wide-exponents`, constructed as above. Maps
+whose inputs share one dimension add `equal-inputs`, `near-equal-inputs`
+and `near-opposite`. A map with the unit sphere as its input domain
+receives first inputs scaled to unit length before conversion, and it
+skips the zero inputs. A map that divides adds `scaled`, whose unit inputs
+are multiplied by powers of two from 2⁻²⁰ through 2²⁰. It skips the zero
+inputs and every row at which a divisor of the definition vanishes.
+
+## Rounding bounds
+
+Every implementation whose body has no division must stay within an a
+priori bound of its rounding error, and a case outside the bound stops the
+study. Let r be the number of roundings on the longest path to an output
+coordinate, where a product of two rounded values counts the roundings of
+both factors plus one. Let A be the body evaluated at the absolute values
+of the inputs with every subtraction turned into an addition. Then each
+computed coordinate differs from the exact one by at most γ_r A, with
+γ_r = r u / (1 − r u), plus terms for products that underflow. The bound
+holds for fused and unfused gates alike. The report lists the largest
+ratio of an error to its bound for each family and implementation, which
+is at most 1. For a map on the unit sphere, the stored inputs lie only
+near the sphere, so the bound applies to the circuit's own exact value,
+and `domain_defect` records its distance from the map's value.
+
+## Near a zero norm
+
+A dividing implementation has no a priori bound, since its error grows as
+its divisor approaches zero. `python -m stability.singular --map <map>`
+measures that growth for the inverses. It scales unit inputs by powers of
+two across the whole range of the precision. When the norm also vanishes at
+nonzero inputs, as for the bicomplex numbers, the biquaternions and the
+dual quaternions, it also perturbs random inputs of zero norm by 2^-k. Its
+tables give the median and largest relative errors, in units of u, and the
+number of rows with an output that is not finite, at each step. The study
+sets no threshold.
 
 ## Inspect a worst case
 

@@ -1,0 +1,10 @@
+# The sum x0 y0 z0 + x1 y1 z1 of the products of three vectors of two coefficients.
+input x0 x1
+input y0 y1
+input z0 z1
+output w
+a = x0 * y0
+b = a * z0
+c = x1 * y1
+d = c * z1
+w = b + d

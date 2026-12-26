@@ -79,9 +79,10 @@ def discover(root=ROOT, directory=None):
         dims = [*record["input_dimensions"], record["output_dimension"]]
         if "basis" in record and any(n != len(record["basis"]) for n in dims):
             raise ValueError(f"{path}: basis length must match all dimensions")
-        signature = (record["map"], dims, record.get("basis"), record.get("parameters", {}))
+        domain = record.get("input_domain", {}).get("equations")
+        signature = (record["map"], dims, record.get("basis"), record.get("parameters", {}), domain)
         if signatures.setdefault(family, signature) != signature:
-            raise ValueError(f"{path}: incompatible map, dimensions, basis or parameters in {family}")
+            raise ValueError(f"{path}: incompatible map, dimensions, basis, parameters or input domain in {family}")
         if record.get("default"):
             if family in defaults:
                 raise ValueError(f"{path}: multiple defaults for {family}")
@@ -272,7 +273,9 @@ def generate(records, output, backends, target="otkernels"):
     write(output / "opentanuki/registered.h", public)
     write(output / "registry.inc", private + adapters + ["static const entry registry[] = {",
                                                          *entries, "};", *wrappers])
-    write(output / "maps.inc", [f'OT_MAP("{f}", ot_reference_{f.replace("-", "_")})'
+    # A map whose input domain is the unit sphere of its first input receives unit rows there.
+    sphere = {r["family"] for r in records if r.get("input_domain")}
+    write(output / "maps.inc", [f'OT_MAP("{f}", ot_reference_{f.replace("-", "_")}, {int(f in sphere)})'
                                  for f in families])
 
 

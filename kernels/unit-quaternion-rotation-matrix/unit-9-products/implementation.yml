@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000028
+name: Rotation matrix of a unit quaternion with nine products
+algorithm_slug: quaternion-rotation-matrix-unit-nine-products
+placeholder_references: false
+map: M000012
+algorithm: A000027
+circuit: C000028
+abi_version: 3
+input_dimensions: [4]
+output_dimension: 9
+input_domain:
+  equations: [x0^2 + x1^2 + x2^2 + x3^2 = 1]
+  description: The unit quaternions.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unit_quaternion_rotation_matrix_unit_9_products_f32
+  float64: ot_unit_quaternion_rotation_matrix_unit_9_products_f64
+variants:
+  scalar: {kernel: K000136, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000137, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000138, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K000139, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K000140, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -53,16 +53,19 @@ static const char *names[] = {"auto", "scalar", "sse2", "avx2", "avx512", "neon"
 
 /* The registry supplies all implementations. Each map supplies one
  * independent long-double reference regardless of its implementation count.
- * Element i of its first argument points to the coefficients of input i. */
-#define OT_MAP(slug, fn) void fn(const long double *const *, long double *);
+ * Element i of its first argument points to the coefficients of input i.
+ * A map whose input domain is the unit sphere of its first input has the
+ * flag sphere. */
+#define OT_MAP(slug, fn, sphere) void fn(const long double *const *, long double *);
 #include "maps.inc"
 #undef OT_MAP
 typedef struct {
     const char *slug;
     void (*reference)(const long double *const *, long double *);
+    int sphere;
 } study;
 static const study studies[] = {
-#define OT_MAP(slug, fn) {slug, fn},
+#define OT_MAP(slug, fn, sphere) {slug, fn, sphere},
 #include "maps.inc"
 #undef OT_MAP
 };

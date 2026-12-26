@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000149
+name: Dual quaternion squaring with sixteen products
+algorithm_slug: dual-quaternion-squaring-factored
+placeholder_references: false
+map: M001058
+algorithm: A000120
+circuit: C000149
+abi_version: 3
+basis: ["1", i, j, k, ε, εi, εj, εk]
+input_dimensions: [8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_dual_quaternion_squaring_16_products_f32
+  float64: ot_dual_quaternion_squaring_16_products_f64
+variants:
+  scalar: {kernel: K000741, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000742, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000743, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K000744, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K000745, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

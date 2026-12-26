@@ -1,0 +1,79 @@
+/* Generated from circuit C000143,
+ * dual-quaternion-multiplication-24-products-unit-weights.txt by
+ * tools/circuit_body.py: 24 products and 64 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w), with 0 separate scalings and 5 negations.
+ * Inputs x, y and output out. */
+    const V ag0 = x[2] - x[0];
+    const V ag1 = x[0] + x[3];
+    const V ag2 = x[1] + x[2];
+    const V ag3 = x[3] - x[1];
+    const V ag4 = x[6] - x[4];
+    const V ag5 = x[4] + x[7];
+    const V ag6 = x[5] + x[6];
+    const V ag7 = x[7] - x[5];
+    const V ag8 = x[2] - x[1];
+    const V ag9 = ag1 + ag8;
+    const V ag10 = x[3] - x[0];
+    const V ag11 = ag2 + ag10;
+    const V ag12 = x[6] - x[5];
+    const V ag13 = ag5 + ag12;
+    const V ag14 = x[7] - x[4];
+    const V ag15 = ag6 + ag14;
+    const V bg0 = y[1] - y[0];
+    const V bg1 = y[0] + y[2];
+    const V bg2 = y[1] + y[3];
+    const V bg3 = y[3] - y[2];
+    const V bg4 = y[5] - y[4];
+    const V bg5 = y[4] + y[6];
+    const V bg6 = y[5] + y[7];
+    const V bg7 = y[7] - y[6];
+    const V bg8 = y[0] + y[1];
+    const V bg9 = bg3 + bg8;
+    const V bg10 = y[3] - y[1];
+    const V bg11 = bg1 + bg10;
+    const V bg12 = y[4] + y[5];
+    const V bg13 = bg7 + bg12;
+    const V bg14 = y[7] - y[5];
+    const V bg15 = bg5 + bg14;
+
+    const V m0 = x[3] * bg2;
+    const V m1 = x[2] * bg1;
+    const V m2 = ag3 * bg0;
+    const V m3 = ag2 * bg11;
+    const V m4 = ag1 * bg9;
+    const V m5 = ag0 * bg3;
+    const V m6 = ag9 * y[0];
+    const V m7 = ag11 * y[3];
+    const V m8 = x[7] * bg2;
+    const V m9 = x[6] * bg1;
+    const V m10 = ag7 * bg0;
+    const V m11 = ag6 * bg11;
+    const V m12 = ag5 * bg9;
+    const V m13 = ag4 * bg3;
+    const V m14 = ag13 * y[0];
+    const V m15 = ag15 * y[3];
+    const V m16 = x[3] * bg6;
+    const V m17 = x[2] * bg5;
+    const V m18 = ag3 * bg4;
+    const V m19 = ag2 * bg15;
+    const V m20 = ag1 * bg13;
+    const V m21 = ag0 * bg7;
+    const V m22 = ag9 * y[4];
+    const V m23 = ag11 * y[7];
+
+    const V cg15 = -m9 - m17;
+    const V cg13 = m8 + m16;
+    const V cg7 = -m15 - m23 + cg13;
+    const V cg6 = m13 + m21;
+    const V cg5 = -m10 - m18;
+    const V cg4 = -m14 - m22 - cg15;
+    const V cg3 = m0 - m7;
+    const V cg0 = m1 - m6;
+    out[7] = m11 + m19 + cg15 + cg7 + cg5;
+    out[6] = cg7 - cg15 + cg6;
+    out[5] = m12 + m20 - cg13 + cg6 + cg4;
+    out[4] = -cg13 - cg5 - cg4;
+    out[3] = m3 - m1 + cg3 - m2;
+    out[2] = m1 + cg3 + m5;
+    out[1] = m4 - m0 + m5 + cg0;
+    out[0] = m2 - m0 - cg0;

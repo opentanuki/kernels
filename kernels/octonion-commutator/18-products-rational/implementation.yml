@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000130
+name: Octonion commutator with eighteen products over the rationals
+algorithm_slug: octonion-commutator-eighteen-products-rational
+placeholder_references: false
+map: M000617
+algorithm: A000108
+circuit: C000130
+abi_version: 3
+basis: [e0, e1, e2, e3, e4, e5, e6, e7]
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_octonion_commutator_18_products_rational_f32
+  float64: ot_octonion_commutator_18_products_rational_f64
+variants:
+  scalar: {kernel: K000646, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000647, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000648, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000649, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000650, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

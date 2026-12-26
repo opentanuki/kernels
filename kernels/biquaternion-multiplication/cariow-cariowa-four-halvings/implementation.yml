@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000061
+name: Cariow-Cariowa biquaternion multiplication with four halvings
+algorithm_slug: biquaternion-cariow-cariowa
+placeholder_references: false
+map: M001050
+algorithm: A000052
+circuit: C000061
+abi_version: 3
+basis: ["1", i, j, k, h, hi, hj, hk]
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_biquaternion_multiplication_cariow_cariowa_four_halvings_f32
+  float64: ot_biquaternion_multiplication_cariow_cariowa_four_halvings_f64
+variants:
+  scalar: {kernel: K000301, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000302, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000303, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000304, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000305, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,126 @@
+/* Generated from circuit C000054,
+ * biquaternion-multiplication-24-products-blocks.txt by
+ * tools/circuit_body.py: 24 products and 95 linear gates, of which 18 are
+ * weighted gates OT_FMA(v, u, w), with 0 separate scalings and 3 negations.
+ * Inputs x, y and output out. */
+    const V as0 = x[0] + x[4];
+    const V as1 = x[1] + x[5];
+    const V as2 = x[2] + x[6];
+    const V as3 = x[3] + x[7];
+    const V bs0 = y[0] + y[4];
+    const V bs1 = y[1] + y[5];
+    const V bs2 = y[2] + y[6];
+    const V bs3 = y[3] + y[7];
+    const V rag1 = x[2] - x[0];
+    const V rag2 = x[2] + x[1];
+    const V rag3 = x[3] + x[0];
+    const V rag4 = x[3] - x[1];
+    const V rag5 = rag1 + rag4;
+    const V rag6 = OT_FMA(rag5, x[0], 2);
+    const V rag7 = OT_FMA(rag5, x[1], 2);
+    const V rbg1 = y[1] - y[0];
+    const V rbg2 = y[2] + y[0];
+    const V rbg3 = y[3] + y[1];
+    const V rbg4 = y[3] - y[2];
+    const V rbg5 = rbg1 + rbg4;
+    const V rbg6 = OT_FMA(rbg5, y[0], 2);
+    const V rbg7 = OT_FMA(-rbg5, y[3], 2);
+
+    const V rm0 = x[3] * rbg3;
+    const V rm1 = x[2] * rbg2;
+    const V rm2 = rag4 * rbg1;
+    const V rm3 = rag2 * rbg7;
+    const V rm4 = rag3 * rbg6;
+    const V rm5 = rag1 * rbg4;
+    const V rm6 = rag6 * y[0];
+    const V rm7 = rag7 * y[3];
+
+    const V rog0 = rm1 + rm0;
+    const V rog1 = rog0 - rm7;
+    const V rog2 = rog0 - rm6;
+    const V rog3 = rm3 + rog1;
+    const V rog4 = rog3 - rm2;
+    const V rog5 = OT_FMA(rog4, rm1, -2);
+    const V rog6 = rog1 + rm5;
+    const V rog7 = rm4 + rm5;
+    const V rog8 = rog7 + rog2;
+    const V rog9 = OT_FMA(rog8, rm0, -2);
+    const V rog10 = rm2 - rog2;
+    const V sag1 = x[6] - x[4];
+    const V sag2 = x[6] + x[5];
+    const V sag3 = x[7] + x[4];
+    const V sag4 = x[7] - x[5];
+    const V sag5 = sag1 + sag4;
+    const V sag6 = OT_FMA(sag5, x[4], 2);
+    const V sag7 = OT_FMA(sag5, x[5], 2);
+    const V sbg1 = y[5] - y[4];
+    const V sbg2 = y[6] + y[4];
+    const V sbg3 = y[7] + y[5];
+    const V sbg4 = y[7] - y[6];
+    const V sbg5 = sbg1 + sbg4;
+    const V sbg6 = OT_FMA(sbg5, y[4], 2);
+    const V sbg7 = OT_FMA(-sbg5, y[7], 2);
+
+    const V sm0 = x[7] * sbg3;
+    const V sm1 = x[6] * sbg2;
+    const V sm2 = sag4 * sbg1;
+    const V sm3 = sag2 * sbg7;
+    const V sm4 = sag3 * sbg6;
+    const V sm5 = sag1 * sbg4;
+    const V sm6 = sag6 * y[4];
+    const V sm7 = sag7 * y[7];
+
+    const V sog0 = sm1 + sm0;
+    const V sog1 = sog0 - sm7;
+    const V sog2 = sog0 - sm6;
+    const V sog3 = sm3 + sog1;
+    const V sog4 = sog3 - sm2;
+    const V sog5 = OT_FMA(sog4, sm1, -2);
+    const V sog6 = sog1 + sm5;
+    const V sog7 = sm4 + sm5;
+    const V sog8 = sog7 + sog2;
+    const V sog9 = OT_FMA(sog8, sm0, -2);
+    const V sog10 = sm2 - sog2;
+    const V tag1 = as2 - as0;
+    const V tag2 = as2 + as1;
+    const V tag3 = as3 + as0;
+    const V tag4 = as3 - as1;
+    const V tag5 = tag1 + tag4;
+    const V tag6 = OT_FMA(tag5, as0, 2);
+    const V tag7 = OT_FMA(tag5, as1, 2);
+    const V tbg1 = bs1 - bs0;
+    const V tbg2 = bs2 + bs0;
+    const V tbg3 = bs3 + bs1;
+    const V tbg4 = bs3 - bs2;
+    const V tbg5 = tbg1 + tbg4;
+    const V tbg6 = OT_FMA(tbg5, bs0, 2);
+    const V tbg7 = OT_FMA(-tbg5, bs3, 2);
+
+    const V tm0 = as3 * tbg3;
+    const V tm1 = as2 * tbg2;
+    const V tm2 = tag4 * tbg1;
+    const V tm3 = tag2 * tbg7;
+    const V tm4 = tag3 * tbg6;
+    const V tm5 = tag1 * tbg4;
+    const V tm6 = tag6 * bs0;
+    const V tm7 = tag7 * bs3;
+
+    const V tog0 = tm1 + tm0;
+    const V tog1 = tog0 - tm7;
+    const V tog2 = tog0 - tm6;
+    const V tog3 = tm3 + tog1;
+    const V tog4 = tog3 - tm2;
+    const V tog5 = OT_FMA(tog4, tm1, -2);
+    const V tog6 = tog1 + tm5;
+    const V tog7 = tm4 + tm5;
+    const V tog8 = tog7 + tog2;
+    const V tog9 = OT_FMA(tog8, tm0, -2);
+    const V tog10 = tm2 - tog2;
+    out[0] = rog10 - sog10;
+    out[4] = tog10 - rog10 - sog10;
+    out[1] = rog9 - sog9;
+    out[5] = tog9 - rog9 - sog9;
+    out[2] = rog6 - sog6;
+    out[6] = tog6 - rog6 - sog6;
+    out[3] = rog5 - sog5;
+    out[7] = tog5 - rog5 - sog5;

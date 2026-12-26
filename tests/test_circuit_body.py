@@ -1,10 +1,21 @@
 """Check the evaluation bodies written from circuit files and their gate-for-gate comparison."""
 
+from fractions import Fraction
 from pathlib import Path
+import random
+import re
 import tempfile
 import unittest
 
-from tools.circuit_body import CircuitError, compare, parse, read_gates, render
+from tools.body import Body
+from tools.circuit_body import CircuitError, compare, database_module, literal, parse, read_gates, render
+
+
+def setUpModule():
+    try:
+        database_module()
+    except FileNotFoundError as error:
+        raise unittest.SkipTest(f"the circuit parser of the database is unavailable: {error}")
 
 COMPLEX = """\
 # (a0 + a1 i)(b0 + b1 i) with three products
@@ -21,14 +32,35 @@ c1 = r - p - q
 """
 
 
+FIXTURE = """\
+input x0 x1 x2
+constant third = 1/3
+output y0 y1 y2
+q = x0 * x0
+s = x1 * x2
+t = q - 2*s
+y0 = t / x1
+r = 1 / x2
+y1 = fma(r, x0, third)
+y2 = x0/3 + 3/2*x1
+"""
+
+
 def body(text, *args, **kwargs):
     return render(parse(text), *args, **kwargs)
+
+
+def _product(monomial, flat):
+    out = Fraction(1)
+    for i in monomial:
+        out *= flat[i]
+    return out
 
 
 class CircuitBodyTests(unittest.TestCase):
     def test_complex_product(self):
         text = body(COMPLEX, source="complex.txt")
-        self.assertEqual(text.splitlines()[2:], [
+        self.assertEqual([line for line in text.splitlines() if not line.startswith(("/*", " *"))], [
             "    const V p = a[0] * b[0];",
             "    const V q = a[1] * b[1];",
             "",
@@ -40,7 +72,7 @@ class CircuitBodyTests(unittest.TestCase):
             "    c[0] = p - q;",
             "    c[1] = r - p - q;",
         ])
-        self.assertIn("3 products and 5 linear gates, 0 of them weighted", text)
+        self.assertIn("3 products and 5 linear gates, of which 0 are weighted", re.sub(r"\s*\n\s*\*\s*", " ", text))
 
     def test_weights_copies_and_signs(self):
         text = body("""\
@@ -85,7 +117,6 @@ dead = x0 + x1
 
     def test_rejections(self):
         for text, reason in (
-            ("input a0\noutput c0\nc0 = a0/3\n", "no exact binary value"),
             ("input a0\noutput c0\nc0 = b0 + a0\n", "used before"),
             ("input a0\noutput c0\nc0 = a0 * a0 * a0\n", "exactly two names"),
             ("input a0\noutput c0\nc0 = a0\nc0 = a0 + a0\n", "already defined"),
@@ -95,6 +126,74 @@ dead = x0 + x1
                 with self.assertRaisesRegex(ValueError, reason):
                     body(text)
         self.assertTrue(issubclass(CircuitError, ValueError))
+
+    def test_constants_divisions_and_multiply_adds(self):
+        """Constants enter as literals, and a constant without an exact binary value as OT_RATIO(p, q).
+        Quotients and reciprocals divide, and fused multiply-adds become OT_MULADD(x, y, w)."""
+        text = body("""\
+input x0 x1
+constant third = 1/3
+constant half = 1/2
+output y0 y1 y2 y3 x1 half
+q = x0 * x0
+a = x1 + third
+y0 = a / q
+r = 1 / q
+m = half + 2*r
+y1 = fma(x0, x1, m)
+y2 = x0/3 - x1
+s = fma(x0, x0, half)
+y3 = s - half
+""", ["x"], "y")
+        lines = text.splitlines()
+        self.assertIn("    const V a = x[1] + OT_RATIO(1, 3);", lines)
+        self.assertIn("    y[0] = a / q;", lines)
+        self.assertIn("    const V r = 1 / q;", lines)
+        self.assertIn("    const V m = OT_FMA(OT_SPLAT(0.5f), r, 2);", lines)
+        self.assertIn("    y[1] = OT_MULADD(x[0], x[1], m);", lines)
+        self.assertIn("    y[2] = OT_RATIO(1, 3)*x[0] - x[1];", lines)
+        self.assertIn("    const V s = OT_MULADD(x[0], x[0], OT_SPLAT(0.5f));", lines)
+        self.assertIn("    y[3] = s - 0.5f;", lines)
+        # Outputs may name an input or a constant.
+        self.assertEqual(lines[-2:], ["    y[4] = x[1];", "    y[5] = OT_SPLAT(0.5f);"])
+        self.assertIn("2 divisions and 2 fused multiply-adds", re.sub(r"\s*\n\s*\*\s*", " ", text))
+
+    def test_literals(self):
+        self.assertEqual([literal(Fraction(w)) for w in (2, -1, Fraction(1, 4), 3, Fraction(3, 2))],
+                         ["2", "-1", "0.25f", "3", "1.5f"])
+        self.assertEqual(literal(Fraction(1, 3)), "OT_RATIO(1, 3)")
+        self.assertEqual(literal(Fraction(2 ** 30)), "1073741824")
+        for w in (Fraction(2 ** 24 + 1), Fraction(1, 2 ** 24 + 1)):
+            with self.assertRaisesRegex(ValueError, "too large"):
+                literal(w)
+
+    def test_bodies_evaluate_as_circuits(self):
+        """Each generated body evaluates exactly to the circuit's outputs, which the database's evaluator
+        computes, at random rational points."""
+        module = database_module()
+        for text in (COMPLEX, FIXTURE):
+            program = parse(text)
+            arrays = (["a", "b"], "c") if text == COMPLEX else (["x"], "y")
+            generated = Body.parse(render(program, *arrays), *arrays)
+            values = module.evaluate_rational(program)
+            rng = random.Random(3)
+            for _ in range(5):
+                point = [[Fraction(rng.randint(-9, 9), rng.randint(1, 5)) for _ in g] for g in program.inputs]
+                flat = [c for g in point for c in g]
+                expected = []
+                for num, den in values:
+                    n, d = (sum(c * _product(m, flat) for m, c in poly.items()) for poly in (num, den))
+                    expected.append(n / d)
+                self.assertEqual(generated.exact(*point), tuple(expected))
+
+    def test_fixtures_regenerate(self):
+        """The bodies of the test fixtures are the writer's output for their circuit files."""
+        root = Path(__file__).resolve().parent / "fixtures/kernels"
+        for circuit in sorted(root.glob("*/direct/circuit.txt")):
+            from tools.body import header_names
+            inputs, output = header_names(circuit.parents[1] / "instantiate.h")
+            expected = render(parse(circuit.read_text()), inputs, output, source="circuit.txt")
+            self.assertEqual((circuit.parent / "circuit.inc").read_text(), expected, circuit)
 
     def test_comparison(self):
         """Nested expressions, commuted additions and shared includes compare by their gates."""

@@ -105,7 +105,7 @@ endif()
 if(BUILD_TESTING)
     add_executable(test_kernel tests/test_kernel.c)
     target_link_libraries(test_kernel PRIVATE otkernels)
-    add_test(NAME pentarnion_kernels COMMAND test_kernel)
+    add_test(NAME kernels COMMAND test_kernel)
 
     # Fixture implementations of other arities form a separate library that
     # is never installed. A copy of the Python module beside it loads it.
@@ -136,6 +136,9 @@ endif()
 if(OT_BENCHMARKS)
     add_executable(ot_bench benchmarks/bench.c)
     target_link_libraries(ot_bench PRIVATE otkernels)
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(ot_bench PRIVATE m)
+    endif()
     target_compile_definitions(ot_bench PRIVATE
         OT_COMPILER="${CMAKE_C_COMPILER_ID} ${CMAKE_C_COMPILER_VERSION}"
         OT_CONFIG="$<CONFIG>")

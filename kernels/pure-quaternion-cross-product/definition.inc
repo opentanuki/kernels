@@ -1,0 +1,7 @@
+/* Reference definition. The cross product Im(uv) of two pure quaternions,
+ * with coordinates on i, j, k. Each output coordinate is the expanded
+ * polynomial of this formula in the input coordinates, independent of every
+ * circuit. */
+    out[0] = x[1]*y[2] - x[2]*y[1];
+    out[1] = -x[0]*y[2] + x[2]*y[0];
+    out[2] = x[0]*y[1] - x[1]*y[0];
