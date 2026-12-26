@@ -1,0 +1,33 @@
+{
+ "map": "M001031",
+ "slug": "bicomplex-squaring",
+ "name": "Bicomplex squaring",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.BicomplexNumbers", "declaration": "Catalogue.bicomplexSquaring", "application": "bicomplexSquaring R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["-1", ["a1", "a1"]],
+   ["-1", ["a2", "a2"]],
+   ["1", ["a3", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a1"]],
+   ["-2", ["a2", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a2"]],
+   ["-2", ["a1", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a3"]],
+   ["2", ["a1", "a2"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

@@ -1,0 +1,25 @@
+{
+ "map": "M001616",
+ "slug": "projective-geometric-algebra-squared-bulk-norm",
+ "name": "Projective geometric algebra squared bulk norm",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [16], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.ProjectiveGeometricAlgebra", "declaration": "Catalogue.projectiveGeometricAlgebraSquaredBulkNorm", "application": "projectiveGeometricAlgebraSquaredBulkNorm R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a2", "a2"]],
+   ["1", ["a4", "a4"]],
+   ["1", ["a6", "a6"]],
+   ["1", ["a8", "a8"]],
+   ["1", ["a10", "a10"]],
+   ["1", ["a12", "a12"]],
+   ["1", ["a14", "a14"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

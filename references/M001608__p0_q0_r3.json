@@ -1,0 +1,18 @@
+{
+ "map": "M001608",
+ "slug": "even-clifford-squared-norm",
+ "name": "Even Clifford squared norm",
+ "instance": {"p": 0, "q": 0, "r": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.EvenCliffordAlgebras", "declaration": "Catalogue.evenCliffordSquaredNorm", "application": "evenCliffordSquaredNorm 0 0 3 R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

@@ -103,6 +103,22 @@ the definition and the generated body against the database's exact
 evaluation of the circuit at random points. See
 [implementations from circuits](SPECIFICATION.md#implementations-from-circuits).
 
+The six algebras above have hand-written coordinate formulas in
+[`tools/references.py`](tools/references.py). Every other map takes its
+reference definition from its structure description in
+[`references`](references), exported from the map's Lean definition as a
+structure tensor, as polynomials or as numerators and denominators. Store
+the description of a new map before generating its first implementation.
+
+```sh
+python tools/structures.py add path/to/M001113.json
+```
+
+The command only creates `references/M001113.json`, and it exits with
+status 3 and writes nothing for a map over a finite field or another ring
+outside floating-point arithmetic. See
+[structure descriptions](SPECIFICATION.md#structure-descriptions).
+
 To write an implementation by hand, add a directory at
 `kernels/<map>/<implementation>/` with an `implementation.yml` and its C
 sources. The directory names identify the map
@@ -213,6 +229,20 @@ download and unpack the matching artifact from a successful
 and install its wheel with `python -m pip install path/to/file.whl`.
 Pushing a matching version tag such as `v0.1.0` also attaches tested wheels
 and their checksums to a GitHub Release. The workflow does not publish to PyPI.
+
+## Check NEON kernels on x86-64
+
+With clang, ld.lld and qemu-aarch64 installed, the following command runs the
+NEON kernels of the named implementations under emulation and compares them
+byte for byte with their scalar kernels. It needs no AArch64 C library.
+
+```sh
+python tools/neon_check.py kernels/quaternion-multiplication/direct
+python tools/neon_check.py --all --jobs 2
+```
+
+See [the specification](SPECIFICATION.md#arithmetic-and-tests) for what the
+check compares.
 
 ## Check the metadata
 

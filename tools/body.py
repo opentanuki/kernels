@@ -4,8 +4,11 @@ A body is a sequence of statements `const V name = expression;` and
 `out[j] = expression;`, with `#include "file"` lines and comments, in which an
 expression combines numbers, input coefficients `x[j]`, earlier names, the
 operators + - * / and parentheses, and the template's gates OT_FMA(v, u, w),
-OT_MULADD(x, y, w), OT_SPLAT(c) and OT_RATIO(p, q). Every generated body and
-every map definition has this form.
+OT_MULADD(x, y, w), OT_SPLAT(c), OT_RATIO(p, q) and OT_CONSTANT(f, d), an
+algebraic constant rounded to float32 as f and to float64 as d. Every generated
+body and every map definition has this form. The exact evaluation takes the
+value of an algebraic constant from EXACT_CONSTANTS, keyed by d, when a caller
+has registered it there, and d otherwise.
 
 The bound follows the standard model of floating-point arithmetic. Each
 operation returns its exact result times 1 + d with |d| at most the unit
@@ -153,7 +156,7 @@ class _Parser:
             return ("muladd", *self.arguments(3))
         if value == "OT_SPLAT":
             (c,) = self.arguments(1)
-            if c[0] not in ("num", "ratio"):
+            if c[0] not in ("num", "ratio", "constant"):
                 raise ValueError("OT_SPLAT takes a constant")
             return c
         if value == "OT_RATIO":
@@ -161,6 +164,11 @@ class _Parser:
             if p[0] != "num" or q[0] != "num":
                 raise ValueError("OT_RATIO takes two integers")
             return ("ratio", p[1], q[1])
+        if value == "OT_CONSTANT":
+            f, d = self.arguments(2)
+            if f[0] != "num" or d[0] != "num":
+                raise ValueError("OT_CONSTANT takes two numbers")
+            return ("constant", f[1], d[1])
         if kind == "name":
             if self.peek()[1] == "[":
                 self.take("[")
@@ -243,6 +251,8 @@ class Body:
                 return ops.number(node[1])
             if kind == "ratio":
                 return ops.ratio(node[1], node[2])
+            if kind == "constant":
+                return ops.constant(node[1], node[2])
             if kind == "neg":
                 return ops.neg(value(node[1]))
             if kind == "fma":
@@ -296,10 +306,20 @@ class Body:
         return np.stack([model.total(v) for v in out], axis=1)
 
 
+# The exact values of algebraic constants, as Fractions keyed by their float64 literal d, which a caller such as the
+# stability study registers from the constants of a map.
+EXACT_CONSTANTS = {}
+
+
+def _exact_constant(f, d):
+    return EXACT_CONSTANTS.get(d, d)
+
+
 class _Exact:
     input = staticmethod(Fraction)
     number = staticmethod(lambda c: c)
     ratio = staticmethod(lambda p, q: p / q)
+    constant = staticmethod(_exact_constant)
     neg = staticmethod(lambda a: -a)
     add = staticmethod(lambda a, b: a + b)
     sub = staticmethod(lambda a, b: a - b)
@@ -314,6 +334,7 @@ class _Magnitude:
     input = staticmethod(lambda c: (Fraction(c), abs(Fraction(c))))
     number = staticmethod(lambda c: (c, abs(c)))
     ratio = staticmethod(lambda p, q: (p / q, abs(p / q)))
+    constant = staticmethod(lambda f, d: (_exact_constant(f, d), abs(_exact_constant(f, d))))
     neg = staticmethod(lambda a: (-a[0], a[1]))
     add = staticmethod(lambda a, b: (a[0] + b[0], a[1] + b[1]))
     sub = staticmethod(lambda a, b: (a[0] - b[0], a[1] + b[1]))
@@ -354,6 +375,9 @@ class _Rounded:
 
     def ratio(self, p, q):
         return np.full(self.n, self.dtype(p) / self.dtype(q), dtype=self.dtype)
+
+    def constant(self, f, d):
+        return self.number(f if np.finfo(self.dtype).nmant < 52 else d)
 
     @staticmethod
     def neg(a):
@@ -412,6 +436,10 @@ class _Bound:
 
     def ratio(self, p, q):
         return self.number(Fraction(p) / Fraction(q))
+
+    def constant(self, f, d):
+        """An algebraic constant, irrational, so that its literal carries one rounding error."""
+        return _Value(np.full(self.n, abs(float(d))), 1, np.zeros(self.n), Fraction(d))
 
     @staticmethod
     def neg(a):

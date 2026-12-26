@@ -9,16 +9,22 @@ the conventions they describe.
 ## How contributions arrive
 
 New implementations reach this repository through the maintainers' tooling,
-which generates each implementation from a circuit of the catalogue, allocates
-its permanent implementation and kernel IDs, and runs the checks below. Hand
-your work to that tooling in the form it asks for, and leave commits, pushes,
-and every other change to the Git history to the maintainers.
+which generates each implementation from a circuit of the catalogue. The tooling
+also allocates the permanent implementation and kernel IDs and runs the checks
+below. Hand your work to that tooling in the form it asks for, and leave
+commits, pushes, and every other change to the Git history to the maintainers.
 
 ## What may and may not change
 
+The rules below govern contributions made through the maintainers' submission
+tooling. The maintainers themselves change the runtime, the build, the tools,
+the schemas, the tests, and the identifiers, so these rules describe what a
+contribution may touch, not what the repository never changes.
+
 - A contribution adds new implementation directories, and for a new map its
-  header, reference definition, timing reference, and stability module. It
-  never changes an existing implementation or another map's references.
+  structure description in `references/`, header, reference definition,
+  timing reference, and stability module. It never changes an existing
+  implementation or another map's references.
 - Generate each implementation from its catalogue circuit with
   `tools/new_implementation.py`, so that the kernels and the circuit come from
   one source. A hand-written body is allowed only when it evaluates the gates
@@ -52,7 +58,8 @@ python -m stability --map <map> --samples 32
 
 A dividing map also needs `python -m stability.singular --map <map>`. NEON
 kernels are compiled only for AArch64, so they count as checked only after
-their tests have run on an AArch64 machine or under an emulator. A check that
+their tests have run on an AArch64 machine or under an emulator, for example
+with `python tools/neon_check.py <implementation>`. A check that
 fails is fixed in the contribution, never by weakening the check.
 
 ## Build limits

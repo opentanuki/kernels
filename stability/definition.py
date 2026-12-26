@@ -8,10 +8,13 @@ squared norm of the definition evaluated with absolute values, so that it
 bounds the output of any polynomial map without cancellation. The corpus adapts generic
 families to the map's shape: it normalizes the first input of a map with the
 unit sphere as its input domain, and it leaves out zero inputs for a map that
-divides.
+divides. A map with algebraic constants, written OT_CONSTANT(f, d) in its
+definition, takes their values from the constants of its reference records, so
+that the exact reference uses each constant itself rather than its rounding.
 """
 
 from dataclasses import dataclass
+import json
 from math import fsum, sqrt
 from pathlib import Path
 import re
@@ -19,6 +22,8 @@ import re
 import numpy as np
 import yaml
 
+from stability import constants as algebraic
+from tools import body
 from tools.body import Body, header_names, read_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,9 +69,21 @@ def read_map(map_slug, root=ROOT):
     if not records:
         raise ValueError(f"{map_slug} has no implementations")
     record = records[0][1]
+    register_constants(record.get("map"), root)
     definition = Body.read(directory / "definition.inc", inputs, output, record["output_dimension"])
     return Map(map_slug, inputs, output, record["input_dimensions"], record["output_dimension"],
                record.get("input_domain"), definition)
+
+
+def register_constants(map_id, root=ROOT):
+    """Register the exact values of the algebraic constants of every reference record of a map, so that the
+    exact evaluation of a body reads each OT_CONSTANT(f, d) as the constant itself."""
+    if not map_id:
+        return
+    for path in sorted((root / "references").glob(f"{map_id}*.json")):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        if record.get("map") == map_id and record.get("constants"):
+            algebraic.register(record["constants"], body.EXACT_CONSTANTS)
 
 
 def implementation_body(map_slug, slug, root=ROOT):

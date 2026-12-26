@@ -19,8 +19,10 @@
  * OT_FMA(v, u, w) evaluates the gate v + w u for a constant weight w, and
  * OT_MULADD(x, y, w) evaluates x y + w for three values of type V. A quotient
  * x / y and a reciprocal 1 / x divide lane by lane. OT_SPLAT(c) is the
- * constant c as a value of type V, and OT_RATIO(p, q) is the rational
- * constant p/q rounded once to the coefficient type. */
+ * constant c as a value of type V, OT_RATIO(p, q) is the rational
+ * constant p/q rounded once to the coefficient type, and OT_CONSTANT(f, d)
+ * is an algebraic constant, whose value is rounded once to float32 as f and
+ * once to float64 as d. */
 #include "internal.h"
 #include <stdint.h>
 #include <string.h>
@@ -50,6 +52,10 @@ _Static_assert((0 OT_INPUTS(OT_MASK_)) == (~0ull >> (64 - OT_ARITY)),
 /* Both operands are integers below 2^24, so they are exact in either
  * precision, and the quotient rounds once. */
 #define OT_RATIO(p, q) ((OT_REAL)(p) / (OT_REAL)(q))
+/* The literal of the current precision, chosen when a body expands. */
+#define OT_CONSTANT(f, d) OT_CAT(OT_CONSTANT_, OT_SUFFIX)(f, d)
+#define OT_CONSTANT_f32(f, d) (f)
+#define OT_CONSTANT_f64(f, d) (d)
 
 /* A gate v + w u with a power-of-two weight w rounds once, because w u is
  * exact. A multiply-add x y + w of three values rounds once only in a fused

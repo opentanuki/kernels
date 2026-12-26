@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000189
+name: Direct addition in the Lorentz algebra
+algorithm_slug: addition-in-the-lorentz-algebra-direct-method
+placeholder_references: false
+map: M003577
+algorithm: A000156
+circuit: C000193
+abi_version: 3
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_addition_in_the_lorentz_algebra_direct_f32
+  float64: ot_addition_in_the_lorentz_algebra_direct_f64
+variants:
+  scalar: {kernel: K000941, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000942, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000943, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000944, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000945, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

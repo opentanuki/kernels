@@ -1,0 +1,18 @@
+{
+ "map": "M001606",
+ "slug": "degenerate-clifford-squared-bulk-norm",
+ "name": "Degenerate Clifford squared bulk norm",
+ "instance": {"p": 0, "q": 0, "r": 2},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.DegenerateCliffordAlgebras", "declaration": "Catalogue.degenerateCliffordSquaredBulkNorm", "application": "degenerateCliffordSquaredBulkNorm 0 0 2 R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

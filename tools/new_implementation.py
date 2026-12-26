@@ -4,9 +4,13 @@ For each circuit, given by its ID, its slug or its record directory, the tool
 writes kernels/<map>/<implementation>/ with the manifest, the evaluation body
 circuit.inc generated from the circuit file, and one two-line source for each
 backend. When the map directory is new, it also writes the map header
-instantiate.h, the reference definition.inc from the coordinate formula in
-tools/references.py, the timing reference benchmarks/maps/<map>.c and the
-stability module stability/maps/<map>.py.
+instantiate.h, the reference definition.inc, the timing reference
+benchmarks/maps/<map>.c and the stability module stability/maps/<map>.py.
+The definition comes from the hand-written coordinate formula in
+tools/references.py when the map has one, and otherwise from the map's
+structure description in references/, which tools/structures.py reads. A
+circuit for one instance of a parameterized map, such as n = 2, gets the map
+directory <map>-n2.
 
 Every run checks the reference definition and the generated body against the
 database's exact evaluation of the circuit at random rational points, chosen
@@ -30,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import circuit_body  # noqa: E402
 from body import Body, header_names  # noqa: E402
 import references  # noqa: E402
+import structures  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKENDS = {  # backend: (architecture, requirements, vector width in bytes, fused multiply-add)
@@ -86,6 +91,33 @@ def unit_sphere(module, program, record):
     return True
 
 
+def instance_of(record):
+    """The parameter values that a circuit or algorithm record fixes, without the bindings of the base ring to a
+    domain such as D000001."""
+    return {k: v for k, v in (record.get("parameters") or {}).items()
+            if not (isinstance(v, str) and re.fullmatch(r"D[0-9]+", v))}
+
+
+def map_directory(map_record, instance=None, sphere=False):
+    """The name of a map directory: the catalogue slug, prefixed with unit- for a circuit restricted to the unit
+    sphere and followed by the instance, as in cayley-dickson-norm-n2."""
+    return ("unit-" if sphere else "") + map_record["slug"] + structures.instance_slug(instance)
+
+
+def kernel_support(map_record, instance=None, sphere=False, root=ROOT):
+    """(map directory, reason) for a circuit of the map instance, where the reason is None when the tool can
+    write its kernels: the map directory already has a definition, or a formula or an in-scope structure
+    description gives one. Otherwise the reason says why not."""
+    directory = map_directory(map_record, instance, sphere)
+    if (Path(root) / "kernels" / directory / "definition.inc").is_file():
+        return directory, None
+    try:
+        references.lookup(directory, map_record.get("id"), instance, root, sphere)
+    except (LookupError, ValueError) as error:
+        return directory, str(error)
+    return directory, None
+
+
 def array_names(arity):
     return ["x", "y", "z"][:arity] if arity <= 3 else [f"x{k}" for k in range(arity)]
 
@@ -94,12 +126,40 @@ def snake(slug):
     return slug.replace("-", "_")
 
 
-def implementation_slug(circuit_slug, map_slug):
-    """The circuit slug without the map slug in front of it."""
-    for prefix in (map_slug, map_slug.removeprefix("unit-")):
+def implementation_slug(circuit_slug, map_slug, instance=None):
+    """The circuit slug without the map slug in front of it, and for an instance without the instance suffix
+    that the map directory already carries, so that cayley-dickson-norm-direct-n2 becomes direct."""
+    suffix = structures.instance_slug(instance)
+    base = map_slug.removeprefix("unit-")
+    prefixes = [map_slug, base]
+    if suffix and base.endswith(suffix):
+        prefixes.append(base[:-len(suffix)])
+    rest = circuit_slug
+    for prefix in prefixes:
         if circuit_slug.startswith(prefix + "-"):
-            return circuit_slug[len(prefix) + 1:]
-    return circuit_slug
+            rest = circuit_slug[len(prefix) + 1:]
+            break
+    if suffix and rest.endswith(suffix) and len(rest) > len(suffix):
+        rest = rest[:-len(suffix)]
+    return rest
+
+
+def target(db, reference):
+    """The map directory and the implementation directory that generate writes for a circuit, as
+    (map directory, implementation slug)."""
+    circuit_dir, record = db.circuit(reference)
+    map_record = db.get(db.get(record["algorithm"])["map"])
+    program = db.module.parse((circuit_dir / record["file"]).read_text(encoding="utf-8"))
+    instance = instance_of(record)
+    map_slug = map_directory(map_record, instance, unit_sphere(db.module, program, record))
+    return map_slug, implementation_slug(record["slug"], map_slug, instance)
+
+
+def lower_first(text):
+    """The text with its first letter in lower case, unless the first word is a name such as Cayley-Dickson or
+    SU(2)."""
+    word = text.split(" ", 1)[0]
+    return text if any(c.isupper() for c in word[1:]) else text[:1].lower() + text[1:]
 
 
 def manifests(root):
@@ -140,28 +200,28 @@ def write(path, text, force=True):
     path.write_text(text, encoding="utf-8")
 
 
-def write_map(root, map_slug, title, arity, dimensions, output_dimension):
-    """The map header, reference definition and the two measurement references of a new map directory."""
-    spec = references.MAPS.get(map_slug)
-    if spec is None:
-        raise LookupError(f"tools/references.py has no coordinate formula for {map_slug}")
+def write_map(root, map_slug, title, arity, dimensions, output_dimension, map_id=None, instance=None, sphere=False):
+    """The map header, reference definition and the two measurement references of a new map directory. Raises
+    LookupError when no formula or description gives the map, and structures.OutOfScope, a ValueError, when
+    floating-point kernels cannot evaluate it."""
+    spec = references.lookup(map_slug, map_id, instance, root, sphere)
     if (tuple(spec.dimensions), spec.output) != (tuple(dimensions), output_dimension):
         raise ValueError(f"{map_slug}: the circuit has dimensions {dimensions} -> {output_dimension}, and the formula "
                          f"{list(spec.dimensions)} -> {spec.output}")
     directory = root / "kernels" / map_slug
     names = array_names(arity)
     write(directory / "instantiate.h", header(arity, dimensions, output_dimension, title))
-    write(directory / "definition.inc", references.render(map_slug, names, "out"))
+    write(directory / "definition.inc", references.render(map_slug, names, "out", spec))
     inputs = " ".join(f"X({k}, {name})" for k, name in enumerate(names))
     write(root / "benchmarks" / "maps" / f"{map_slug}.c",
-          f"/* Long double reference for {title[0].lower() + title[1:]}, from the map's definition. */\n"
+          f"/* Long double reference for {lower_first(title)}, from the map's definition. */\n"
           f"#define OT_REFERENCE ot_reference_{snake(map_slug)}\n"
           f"#define OT_INPUTS(X) {inputs}\n"
           f"#define OT_OUTPUT out\n"
           f'#define OT_DEFINITION "../kernels/{map_slug}/definition.inc"\n'
           f'#include "../reference.inc"\n')
     write(root / "stability" / "maps" / f"{snake(map_slug)}.py",
-          f'"""Input families and references for {title[0].lower() + title[1:]}, from the map\'s definition."""\n\n'
+          f'"""Input families and references for {lower_first(title)}, from the map\'s definition."""\n\n'
           f"from ..definition import profile\n\n"
           f'corpus, direct, exact, scale = profile("{map_slug}")\n')
 
@@ -278,7 +338,8 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
     if map_record is None:
         raise LookupError(f"{record['id']}: the map {algorithm['map']} has no record")
     sphere = unit_sphere(db.module, program, record)
-    map_slug = ("unit-" if sphere else "") + map_record["slug"]
+    instance = instance_of(record)
+    map_slug = map_directory(map_record, instance, sphere)
     dims = [len(g) for g in program.inputs]
     arity, output_dimension = len(dims), len(program.outputs)
     directory = root / "kernels" / map_slug
@@ -287,8 +348,9 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
         path, old = existing[record["id"]]
         return f"{record['id']} already has {path.parent.relative_to(root)}"
     if not (directory / "definition.inc").exists():
-        title = map_record["name"] + (" on the unit sphere" if sphere else "")
-        write_map(root, map_slug, title, arity, dims, output_dimension)
+        words = structures.instance_words(instance)
+        title = map_record["name"] + (f" for {words}" if words else "") + (" on the unit sphere" if sphere else "")
+        write_map(root, map_slug, title, arity, dims, output_dimension, map_record["id"], instance, sphere)
     names, output = header_names(directory / "instantiate.h")
     if len(names) != arity:
         raise ValueError(f"{record['id']}: {map_slug} has {len(names)} inputs, and the circuit has {arity}")
@@ -297,7 +359,7 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
         slug = path.parent.name
         ids = {"id": old["id"], **{b: old["variants"][b]["kernel"] for b in BACKENDS}}
     else:
-        slug = slug or implementation_slug(record["slug"], map_slug)
+        slug = slug or implementation_slug(record["slug"], map_slug, instance)
         if (directory / slug / "implementation.yml").exists():
             raise FileExistsError(f"{directory / slug} already holds the implementation of another circuit")
         number, kernel = numbering if numbering else next_ids(root)
@@ -313,13 +375,15 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
         "variants": {b: {"kernel": ids[b], "fused_multiply_add": spec[3] and fused} for b, spec in BACKENDS.items()},
     }
     siblings = [r for p, r in manifests(root) if p.parent.parent == directory and r["circuit"] != record["id"]]
-    spec = references.MAPS.get(map_slug)
+    spec = references.FORMULAS.get(map_slug)
     if siblings:
         # Implementations of one map share its basis and parameters.
         fields["basis"] = siblings[0].get("basis")
         fields["parameters"] = siblings[0].get("parameters")
-    elif spec is not None and spec.basis and len(set(dims + [output_dimension])) == 1:
-        fields["basis"] = spec.basis
+    else:
+        if spec is not None and spec.basis and len(set(dims + [output_dimension])) == 1:
+            fields["basis"] = spec.basis
+        fields["parameters"] = instance or None
     if sphere:
         flat = [f"{names[0]}{j}" for j in range(dims[0])]
         fields["input_domain"] = {"equations": [" + ".join(f"{n}^2" for n in flat) + " = 1"],

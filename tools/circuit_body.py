@@ -23,6 +23,12 @@ constant without an exact binary value becomes OT_RATIO(p, q), the quotient p/q
 rounded once in the coefficient type. A constant term c w enters as one
 literal. A copy y = x costs nothing, and a line whose value reaches no output
 is omitted.
+
+An algebraic constant, a real root of a polynomial with rational
+coefficients, becomes OT_CONSTANT(f, d), its value rounded once to float32 as
+f and once to float64 as d, which the template picks by precision. A scaling
+c * x by such a constant is one multiplication by that literal, with the sign
+of the line folded into it.
 """
 
 import argparse
@@ -112,6 +118,40 @@ def literal(w):
     return f"OT_RATIO({w.numerator}, {w.denominator})"
 
 
+def round_binary(value, bits, smallest):
+    """A rational number rounded to the nearest binary floating-point number with the given number of significand
+    bits and smallest normal exponent, ties to even, as a Fraction."""
+    value = Fraction(value)
+    if value == 0:
+        return Fraction(0)
+    sign, value = (-1 if value < 0 else 1), abs(value)
+    exponent = value.numerator.bit_length() - value.denominator.bit_length()
+    if Fraction(2) ** exponent > value:
+        exponent -= 1
+    exponent = max(exponent, smallest)
+    unit = Fraction(2) ** (exponent - bits + 1)
+    whole, rest = divmod(value / unit, 1)
+    whole = int(whole)
+    if 2 * rest > 1 or (2 * rest == 1 and whole % 2):
+        whole += 1
+    return sign * whole * unit
+
+
+def algebraic_literal(constant, sign=1):
+    """OT_CONSTANT(f, d) for an algebraic constant of the database parser, or its negative for sign -1: its value
+    rounded once to float32 and once to float64, from rational bounds narrow enough that both bounds round alike."""
+    width = Fraction(1, 2 ** 80)
+    for _ in range(16):
+        lower, upper = constant.bounds(width)
+        singles = {round_binary(sign * v, 24, -126) for v in (lower, upper)}
+        doubles = {round_binary(sign * v, 53, -1022) for v in (lower, upper)}
+        if len(singles) == 1 and len(doubles) == 1:
+            single, double = singles.pop(), doubles.pop()
+            return f"OT_CONSTANT({float(single)!r}f, {float(double)!r})"
+        width /= 2 ** 64
+    raise ValueError(f"the bounds on {constant.name} do not decide its rounding")
+
+
 def _prefix(names):
     """The array name p when the names are p0, p1, ... in order."""
     match = re.fullmatch(r"([A-Za-z_]*[A-Za-z_])0", names[0])
@@ -137,8 +177,13 @@ def render(program, inputs=None, output=None, separate=False, source="the circui
         raise ValueError(f"expected {arity} distinct input arrays and a different output array")
     wires = {name: _Wire(f"{inputs[i]}[{j}]") for i, group in enumerate(program.inputs)
              for j, name in enumerate(group)}
+    algebraic = getattr(program, "algebraic", {})
     for name, value in program.constants.items():
-        wires[name] = _Wire(literal(value), value)
+        if name in algebraic:
+            # an algebraic constant enters every combination as a vector
+            wires[name] = _Wire(f"OT_SPLAT({algebraic_literal(value)})")
+        else:
+            wires[name] = _Wire(literal(value), value)
     by_name = {line.name: line for line in program.lines}
     # Keep only the lines whose values reach an output.
     live, stack = set(), [n for n in program.outputs if n in by_name]
@@ -230,7 +275,11 @@ def render(program, inputs=None, output=None, separate=False, source="the circui
         if line.name not in live:
             continue
         kind = line.kind
-        if kind == "product":
+        if kind == "scaling":
+            c, x = line.factors
+            counts["scalings"] += 1
+            value = f"{algebraic_literal(algebraic[c], -1 if line.coefficient < 0 else 1)} * {wires[x].text}"
+        elif kind == "product":
             x, y = (wires[n].text for n in line.factors)
             counts["products"] += 1
             value = f"{x} * {y}"
@@ -257,10 +306,10 @@ def render(program, inputs=None, output=None, separate=False, source="the circui
         else:
             value = combination(line.terms)
         # A blank line separates a run of products from a run of linear combinations.
-        if kind in ("product", "combination") and value is not None:
-            if phase is not None and phase != (kind == "product"):
+        if kind in ("product", "scaling", "combination") and value is not None:
+            if phase is not None and phase != (kind != "combination"):
                 body.append("")
-            phase = kind == "product"
+            phase = kind != "combination"
         # An output read nowhere else is assigned directly.
         if pending.get(line.name) and len(pending[line.name]) == 1 and not uses.get(line.name):
             j = pending.pop(line.name)[0]
@@ -458,6 +507,10 @@ class _Expression:
         if value == "OT_RATIO":
             p, q = self.arguments(2)
             return ("const", p[1] / q[1])
+        if value == "OT_CONSTANT":
+            # an algebraic constant compares by its float64 value
+            f, d = self.arguments(2)
+            return ("const", d[1])
         if value == "OT_SPLAT":
             (c,) = self.arguments(1)
             return c

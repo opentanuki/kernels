@@ -1,0 +1,23 @@
+{
+ "map": "M003562",
+ "slug": "complex-addition",
+ "name": "Complex addition",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [2, 2], "output": 2},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.AdditionsCatalogue", "declaration": "Catalogue.complexAddition", "application": "complexAddition R"},
+ "variables": [["a0", "a1"], ["b0", "b1"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["1", ["b1"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 1}
+}

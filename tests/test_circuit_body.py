@@ -167,6 +167,47 @@ y3 = s - half
             with self.assertRaisesRegex(ValueError, "too large"):
                 literal(w)
 
+    def test_algebraic_constants(self):
+        """An algebraic constant becomes OT_CONSTANT(f, d) with its two roundings, a scaling folds its sign into
+        the literal, and the exact evaluation reads the constant's value once it is registered."""
+        circuit = """\
+input x0 x1
+constant r = root(2*r^2 - 1, 0.70710678118654752440)
+constant s = root(s - 2*r, 1.41421356237309504880)
+output y0 y1 y2
+u = r * x0
+v = -r * x1
+y0 = u + v
+w = x0 - s
+y1 = s * w
+y2 = x1 + 2*r
+"""
+        text = body(circuit, ["x"], "y")
+        lines = text.splitlines()
+        self.assertIn("    const V u = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476) * x[0];", lines)
+        self.assertIn("    const V v = OT_CONSTANT(-0.7071067690849304f, -0.7071067811865476) * x[1];", lines)
+        self.assertIn("    const V w = x[0] - OT_SPLAT(OT_CONSTANT(1.4142135381698608f, 1.4142135623730951));", lines)
+        self.assertIn("    y[2] = OT_FMA(x[1], OT_SPLAT(OT_CONSTANT(0.7071067690849304f, 0.7071067811865476)), 2);",
+                      lines)
+        from stability import constants
+        from tools import body as bodies
+        record = [{"name": "r", "polynomial": "2*r^2 - 1", "root": "0.70710678118654752440"},
+                  {"name": "s", "polynomial": "s - 2*r", "root": "1.41421356237309504880"}]
+        values = constants.values(record)
+        self.assertLess(abs(values["r"] ** 2 * 2 - 1), Fraction(1, 2 ** 190))
+        self.assertEqual(constants.literal(values["s"]), "OT_CONSTANT(1.4142135381698608f, 1.4142135623730951)")
+        constants.register(record, bodies.EXACT_CONSTANTS)
+        try:
+            parsed = Body.parse(text, ["x"], "y", 3)
+            y0, y1, y2 = parsed.exact([Fraction(1), Fraction(1)])
+            self.assertEqual(y0, 0)
+            self.assertLess(abs(y1 - (1 - values["s"]) * values["s"]), Fraction(1, 2 ** 180))
+            import numpy as np
+            single = parsed.evaluate(np.array([[1.0, 2.0]], dtype=np.float32))
+            self.assertEqual(single.dtype, np.float32)
+        finally:
+            bodies.EXACT_CONSTANTS.clear()
+
     def test_bodies_evaluate_as_circuits(self):
         """Each generated body evaluates exactly to the circuit's outputs, which the database's evaluator
         computes, at random rational points."""

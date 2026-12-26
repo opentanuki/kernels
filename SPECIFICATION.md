@@ -227,8 +227,11 @@ slug or directory. For each one it writes
 `kernels/<map>/<implementation>/` with the manifest, the body `circuit.inc`
 and the five variant sources. The map directory is named after the map's
 slug in the catalogue, prefixed with `unit-` when the circuit computes the
-map only on the unit sphere of its single input. The implementation is
-named after the circuit's slug without the map's slug in front. IDs
+map only on the unit sphere of its single input. A circuit for one instance
+of a parameterized map adds the parameter values that its record fixes,
+such as `cayley-dickson-norm-n2` for n = 2, and its manifest records them
+under `parameters`. The implementation is named after the circuit's slug
+without the map's slug in front and without the instance suffix. IDs
 continue the numbering of the existing manifests, the manifest carries
 `placeholder_references: true` with the circuit's ID and the map's ID, and
 the algorithm's ID when the database has its record. The tags
@@ -238,14 +241,22 @@ of a body with multiply-adds define `OT_VECTOR_TAIL`.
 When the map directory is new, the tool also writes the map header
 `instantiate.h`, which names the inputs `x`, `y` and `z` and the output
 `out`, and the reference `definition.inc` from the map's coordinate
-formula. It adds a timing reference `benchmarks/maps/<map>.c`, which
-evaluates the definition in `long double` through
+formula or, without one, from its
+[structure description](#structure-descriptions). It adds a timing
+reference `benchmarks/maps/<map>.c`, which evaluates the definition in
+`long double` through
 [`benchmarks/reference.inc`](benchmarks/reference.inc), and a stability
 module `stability/maps/<map>.py`, which reads the definition through
 [`stability/definition.py`](stability/definition.py). Each run then
 evaluates the circuit exactly with the database's evaluator at random
 rational points, on the unit sphere for a restricted circuit, and requires
 both the definition and the generated body to give the same values there.
+
+The functions `map_directory`, `implementation_slug`, `target` and
+`kernel_support` of the tool give the directory names that a circuit
+receives and whether its map has a reference. `kernel_support` returns the
+reason when the map has none or lies outside floating-point arithmetic, so
+that a caller can skip the kernels of such a circuit before writing any file.
 
 ### Reference definitions
 
@@ -266,6 +277,56 @@ formula, and every generated body to evaluate exactly to its map's
 definition at random rational points. With a database checkout, they also
 compare each definition with the database's exact evaluation of every
 circuit that a manifest names.
+
+### Structure descriptions
+
+A map without a hand-written formula takes its reference from a structure
+description, a JSON file `references/<map>.json` named after the map's ID.
+One instance of a parameterized map has the file
+`references/<map>__<instance>.json`, such as `M000610__n2.json` for n = 2,
+with the parameters in alphabetical order. The catalogue exports each
+description from the Lean definition of its map, and the file records that
+declaration under `lean`. A description gives the following fields.
+
+| Field | Content |
+|---|---|
+| `map`, `slug`, `name`, `instance` | The map's ID, slug and name, and the parameter values of the instance. |
+| `kind`, `arity`, `dimensions` | `multilinear`, `polynomial` or `rational`, the number of inputs, and the dimension of each input and of the output. |
+| `base_ring` | The base ring's type, its Lean name and its constraints and assumptions. |
+| `variables` | The names of the coordinates of each input. |
+| `outputs` | For each output coordinate, a list of terms `[coefficient, [factors]]`. A rational map gives an object with a `numerator` and a `denominator`, each such a list. |
+| `structure` | `{"type": "tensor", "shape": [...], "entries": [[i_1, ..., i_k, j, c], ...]}` for a multilinear map, `{"type": "polynomials", "degree": d}` or `{"type": "rational"}`. |
+
+A coefficient is an integer or a fraction p/q written as a string. A factor
+names one input coordinate, repeated or written `a0^2` for a power. A tensor
+entry adds c times the product of coordinate i_1 of the first input, up to
+coordinate i_k of the last input, to output coordinate j. The tensor and the
+terms of a multilinear map must agree. A rational map may also give
+`numerators` and `denominators`, or one common `denominator`, inside its
+`structure`.
+
+[`tools/structures.py`](tools/structures.py) turns a description into
+polynomials, from the tensor for a multilinear map and from the terms
+otherwise, and [`tools/references.py`](tools/references.py) writes the
+definition from them with one named denominator for each distinct
+denominator. No circuit enters this computation. A hand-written formula
+takes precedence, and the tests require every description of a map with
+such a formula to give the same polynomials.
+
+`python tools/structures.py add <export>` stores the description of one
+map from its export file. It only creates the file, leaves an equal file
+unchanged and refuses to replace a different one. It exits with status 0
+after storing or finding the description, 3 for a map outside
+floating-point arithmetic, for which it writes nothing, and 1 on any other
+error. `python tools/structures.py import <folder>` copies every export of
+a folder in the same way, and `python tools/structures.py scope <folder>`
+lists the exports outside floating-point arithmetic.
+
+The kernels compute in floating-point arithmetic, which models the real
+numbers. A map over a finite field, over a ring of positive characteristic
+or over the complex numbers lies outside it, and so does a map with a
+coefficient that is not rational. The generator refuses such a map and
+names the reason, because its kernels would compute another function.
 
 ### Fused multiply-add
 
@@ -481,6 +542,28 @@ strided or unaligned inputs as needed and returns a new array. When every
 input is Fortran-ordered it calls the planar kernel without copying and
 returns a Fortran-ordered array. Inputs must have matching native floating
 types and batch shapes. There is no implicit broadcasting.
+
+NEON kernels compile only for AArch64.
+[`tools/neon_check.py`](tools/neon_check.py) checks them on an x86-64 Linux
+machine with clang, ld.lld and qemu-aarch64, and needs no AArch64 C
+library. For each implementation it compiles the scalar and NEON kernels
+for AArch64 into a static freestanding program with a small harness and the
+map's reference definition, evaluated in double precision. The program
+runs under qemu-aarch64 and evaluates both kernels on the same inputs, in
+both precisions and layouts and for 11 batch sizes that leave every
+possible tail. The NEON outputs must equal the scalar outputs byte for
+byte. The same harness also runs natively, and the AArch64 scalar outputs
+must equal the x86-64 ones. The double-precision outputs must lie within a
+loose tolerance of the reference definition. A fused NEON kernel of a body
+with multiply-adds is compared with the fused AVX2 kernel instead. A
+circuit restricted to the unit sphere gets unit rows for its first input.
+Pass implementation directories, implementation IDs or map slugs, or
+`--all`.
+
+```sh
+python tools/neon_check.py kernels/quaternion-multiplication/direct
+python tools/neon_check.py quaternion-inverse --jobs 2
+```
 
 Six test fixtures under [`tests/fixtures/kernels`](tests/fixtures/kernels)
 exercise other arities and shapes. They form a separate library, built only

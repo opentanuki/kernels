@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000176
+name: Direct split octonion norm
+algorithm_slug: split-octonion-norm-direct-method
+placeholder_references: false
+map: M001602
+algorithm: A000140
+circuit: C000177
+abi_version: 3
+input_dimensions: [8]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_split_octonion_norm_direct_f32
+  float64: ot_split_octonion_norm_direct_f64
+variants:
+  scalar: {kernel: K000876, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K000877, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K000878, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K000879, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K000880, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

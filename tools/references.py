@@ -6,12 +6,24 @@ its algebra as the catalogue defines it. A map that divides gives polynomial
 numerators over one denominator, which is a product of named polynomials. No
 formula is derived from a circuit, so the definitions serve as independent
 references for every implementation of a map.
+
+FORMULAS holds the formulas written here by hand. MAPS adds every map with a
+structure description in references/ that floating-point kernels can
+evaluate, read through tools/structures.py, under its map directory's name.
+A hand-written formula takes precedence over a description of the same map.
 """
 
 from collections import defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
+from pathlib import Path
 import textwrap
+
+try:
+    from . import structures
+except ImportError:
+    import structures
 
 
 class Poly:
@@ -224,15 +236,21 @@ DUAL_QUATERNIONS = Algebra("dual quaternions", 8, ["1", "i", "j", "k", "ε", "ε
                            dual_quaternion_conj, "the basis 1, i, j, k, ε, εi, εj, εk with a central ε, ε^2 = 0")
 
 
+NOTE = "Each output coordinate is the expanded polynomial of this formula in the input coordinates, independent " \
+       "of every circuit."
+
+
 @dataclass
 class Map:
     """The coordinate formula of a map: input and output dimensions, a function of one coordinate list per
-    input returning the output polynomials or a Rational, a description for the header and an optional basis."""
+    input returning the output polynomials or a Rational, a description for the header, an optional basis and
+    the closing sentence of the definition's comment."""
     dimensions: tuple
     output: int
     formula: object
     description: str
     basis: list = None
+    note: str = NOTE
 
     def evaluate(self):
         result = self.formula(*inputs(*self.dimensions))
@@ -435,7 +453,7 @@ def _dual_quaternion_maps():
     return maps
 
 
-MAPS = {
+FORMULAS = {
     **_quaternion_maps(),
     **_nonassociative_maps(PENTARNIONS, "pentarnion"),
     **_nonassociative_maps(OCTONIONS, "octonion"),
@@ -443,6 +461,130 @@ MAPS = {
     **_biquaternion_maps(),
     **_dual_quaternion_maps(),
 }
+
+STRUCTURE_NOTE = ("Each output coordinate is the polynomial that this exact description gives in the input "
+                  "coordinates, independent of every circuit.")
+
+
+def structure_map(description, sphere=False):
+    """The Map of a structure description from tools/structures.py. Raises structures.OutOfScope when
+    floating-point kernels cannot evaluate it."""
+    reason = structures.scope(description)
+    if reason:
+        raise structures.OutOfScope(f"{structures.directory_slug(description)}: {reason}")
+    numerators, denominators = structures.polynomials(description)
+    numerators = [Poly(p) for p in numerators]
+    factors, powers = [], []
+    for d in denominators:
+        poly = Poly(d)
+        if poly == 1:
+            powers.append({})
+            continue
+        name = next((n for n, f in factors if f == poly), None)
+        if name is None:
+            name = f"d{len(factors)}"
+            factors.append((name, poly))
+        powers.append({name: 1})
+    if len(factors) == 1:
+        factors = [("d", factors[0][1])]
+        powers = [{"d": 1} if p else {} for p in powers]
+    result = Rational(numerators, factors, powers) if factors else None
+    text = structures.describe(description)
+    if sphere:
+        text = text[:-1] + ", evaluated on the unit sphere of its input by the formula that holds for every input."
+    return Map(tuple(description["dimensions"]["inputs"]), description["dimensions"]["output"],
+               (lambda *_: result) if result else (lambda *_: list(numerators)), text, note=STRUCTURE_NOTE)
+
+
+class Catalogue(Mapping):
+    """The hand-written formulas and the in-scope structure descriptions of a repository, by map directory. A
+    directory unit-<map> names the map on the unit sphere of its single input, with the formula of <map>."""
+
+    def __init__(self, formulas, root):
+        self.formulas, self.root = formulas, Path(root)
+        self._index, self._maps, self._stamp = None, {}, None
+
+    def index(self):
+        """Every stored description by directory name, as (description, reason out of scope or None). The index
+        is read again when a description is added, so a long-running process sees new files."""
+        folder = self.root / structures.FOLDER
+        stamp = folder.stat().st_mtime_ns if folder.is_dir() else None
+        if self._index is None or stamp != self._stamp:
+            self._index, self._maps, self._stamp = {}, {}, stamp
+            for path in sorted(folder.glob("*.json")):
+                try:
+                    description = structures.read(path)
+                    slug = structures.directory_slug(description)
+                except (OSError, ValueError, KeyError, TypeError):
+                    continue
+                try:
+                    reason = structures.scope(description)
+                except (ValueError, KeyError, TypeError) as error:
+                    reason = f"the description is malformed: {error}"
+                self._index[slug] = (description, reason)
+        return self._index
+
+    def _structure(self, slug):
+        base, sphere = (slug[5:], True) if slug.startswith("unit-") and slug not in self.index() else (slug, False)
+        entry = self.index().get(base)
+        if entry is None or entry[1] is not None:
+            return None
+        if slug not in self._maps:
+            self._maps[slug] = structure_map(entry[0], sphere)
+        return self._maps[slug]
+
+    def __getitem__(self, slug):
+        if slug in self.formulas:
+            return self.formulas[slug]
+        spec = self._structure(slug)
+        if spec is None:
+            raise KeyError(slug)
+        return spec
+
+    def __contains__(self, slug):
+        return slug in self.formulas or self._structure(slug) is not None
+
+    def __iter__(self):
+        yield from self.formulas
+        yield from (s for s, (_, reason) in self.index().items() if reason is None and s not in self.formulas)
+
+    def __len__(self):
+        return sum(1 for _ in self)
+
+    def reason(self, slug):
+        """Why the map has no formula, or None when it has one."""
+        if slug in self:
+            return None
+        base = slug[5:] if slug.startswith("unit-") and slug not in self.index() else slug
+        entry = self.index().get(base)
+        if entry is not None:
+            return entry[1]
+        return f"tools/references.py has no coordinate formula and references/ no structure description for {slug}"
+
+    def refresh(self):
+        self._index, self._maps = None, {}
+
+
+MAPS = Catalogue(FORMULAS, structures.ROOT)
+
+
+def lookup(slug, map_id=None, instance=None, root=None, sphere=False):
+    """The formula of a map directory: the hand-written formula, or else the structure description of the map
+    instance, found by map ID and instance when given and by directory name otherwise. Raises
+    structures.OutOfScope for a map outside floating-point kernels and LookupError when nothing describes it."""
+    if slug in FORMULAS:
+        return FORMULAS[slug]
+    catalogue = MAPS if root is None or Path(root).resolve() == MAPS.root.resolve() else Catalogue(FORMULAS, root)
+    description = structures.find(map_id, instance, catalogue.root) if map_id else None
+    if description is None:
+        base = slug[5:] if slug.startswith("unit-") and slug not in catalogue.index() else slug
+        description = catalogue.index().get(base, (None, None))[0]
+        sphere = sphere or base != slug
+    if description is None:
+        name = structures.file_name(map_id, instance) if map_id else f"<map>.json for {slug}"
+        raise LookupError(f"tools/references.py has no coordinate formula for {slug}, and references/{name} "
+                          f"does not exist")
+    return structure_map(description, sphere)
 
 
 def _monomial(m, arrays):
@@ -472,21 +614,25 @@ def _expression(poly, arrays):
 
 
 def _number(c):
+    """A C literal of a positive rational: an integer, a float literal when the number is exact in single
+    precision, and OT_RATIO(p, q) otherwise."""
+    if c.numerator >= structures.LIMIT or c.denominator >= structures.LIMIT:
+        raise ValueError(f"the coefficient {c} needs integers of more than 63 bits")
     if c.denominator == 1:
         return str(c.numerator)
-    if c.denominator & (c.denominator - 1) == 0:
+    if c.denominator & (c.denominator - 1) == 0 and c.numerator < 2 ** 24 and c.denominator <= 2 ** 126:
         return f"{float(c)!r}f"
     return f"OT_RATIO({c.numerator}, {c.denominator})"
 
 
-def render(slug, arrays, output):
-    """The text of the reference definition of a map, with the given input arrays and output array."""
-    spec = MAPS[slug]
+def render(slug, arrays, output, spec=None):
+    """The text of the reference definition of a map, with the given input arrays and output array, from its
+    entry in MAPS or from the given Map."""
+    spec = spec or MAPS[slug]
     result = spec.evaluate()
     if len(result.numerators) != spec.output:
         raise ValueError(f"{slug}: the formula has {len(result.numerators)} coordinates, expected {spec.output}")
-    text = (f"Reference definition. {spec.description} Each output coordinate is the expanded polynomial of "
-            f"this formula in the input coordinates, independent of every circuit.")
+    text = f"Reference definition. {spec.description} {spec.note}"
     wrapped = textwrap.wrap(text, 74)
     lines = ["/* " + wrapped[0], *(" * " + w for w in wrapped[1:])]
     lines[-1] += " */"
