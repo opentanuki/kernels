@@ -630,49 +630,74 @@ its tag.
 
 ## Incremental measurements
 
-On a push to `main`, compare the tree before the push with the final commit.
-On a pull request, compare the base with GitHub’s test merge. A rename
-counts as a deletion and an addition. Only implementation IDs present at the
-head can run.
-A missing base or a manual dispatch selects the full registry. A rerun
-uses the original event range. The next push compares against its immediate
-base even if an earlier job failed. Rerun failed jobs to fill missing results.
+Continuous integration runs each suite only on content it has not already
+passed. The suites are the native tests, timing and stability. The
+[fingerprint](tools/fingerprint.py) of an implementation for a suite is a
+SHA-256 over the paths and contents of every file the suite reads for it:
 
-The [planner](tools/ci_benchmarks.py) treats files inside an implementation
-directory as private to that implementation. Put shared code at the map root or in its
-`common/` or `shared/` directory. Changes to `src/`, `include/`,
-`CMakeLists.txt`, `pyproject.toml` or the registry generator invalidate both
-studies globally. A change to a map reference selects only that map and
-study. Changes to the common timing harness affect timing only. Changes to
-the stability harness or Python wrapper affect stability only.
+- for every suite, the implementation directory, the files of its map
+  directory outside the other implementation directories, the files directly
+  in `kernels/`, `CMakeLists.txt`, `pyproject.toml`, `include/`, `src/`,
+  `tools/registry.py` and the map's reference definitions
+  `references/<map>*.json`;
+- for the native tests, also `tests/test_kernel.c` and `tests/layouts.h`;
+- for stability, also `stability/` (with only the map's own file of
+  `stability/maps/`), `python/`, `tools/body.py`, `tools/structures.py`,
+  `tools/references.py` and `tools/ci_benchmarks.py`, which sets the sample
+  counts;
+- for timing, also `benchmarks/` (with only the map's own file of
+  `benchmarks/maps/`), `tools/ci_benchmarks.py`, which sets the protocol, and
+  the pinned runner image of the platform.
 
-The planner validates all manifests. The measurement job builds a temporary
-library using `OT_IMPLEMENTATION_SELECTION`, a file with one selected
-implementation ID per line. When both studies have the same selection they
-share one build. No unselected implementation enters the timing rotation or
-the stability comparisons. The independent reference and scalar checks run
-for every selected implementation.
-Each report uses the standard format and covers only the measured subset.
-Pairwise comparisons across different runs do not share timing blocks.
+The arity fixtures of the native tests (`tests/fixtures/`, `tests/test_arity.*`)
+have their own fingerprint. Documentation and Python caches never count. Put
+code shared by the implementations of a map at the map root, or in a
+directory of the map that is not an implementation directory.
 
-After installing the build dependencies and NumPy, run a short check on
-the latest commit from the repository root.
+The [planner](tools/ci_plan.py) keeps one ledger per suite and platform in
+the GitHub Actions cache, listing the fingerprints that passed. A plan selects
+the implementations whose fingerprint has no entry and splits them into
+shards of about 40 minutes of estimated work, from the median recorded
+duration of the suite on that platform. A measurement plan takes at most a
+budget of estimated work per platform in each run, new implementations
+first, and the rest waits for the next run. Each shard records its results
+as it goes, and a record job adds them to the ledger even when another shard
+failed. A lost ledger costs a repeated run, never a skipped check.
+
+A test shard checks the fused-multiply-add tags of its implementations with
+`tools/validate.py --selection`, builds them with
+`OT_IMPLEMENTATION_SELECTION`, a file with one implementation ID per line,
+and runs `ctest`. A measurement shard builds a temporary library from the
+same kind of selection. When both studies select the same implementations
+they share one build. No unselected implementation enters the timing
+rotation or the stability comparisons. The independent reference and scalar
+checks run for every selected implementation. Each report uses the standard
+format and covers only the measured subset. Pairwise comparisons across
+different runs do not share timing blocks.
+
+After installing the build dependencies and NumPy, plan and run a short
+check from the repository root. An empty ledger folder selects everything.
 
 ```sh
-python tools/ci_benchmarks.py plan --base "$(git rev-parse HEAD^)"
-python tools/ci_benchmarks.py run plan.json --smoke
+python tools/ci_plan.py plan --kind measure --ledgers ledger --targets linux-x86_64 --smoke --output plan.json
+python tools/ci_benchmarks.py run plan.json --target linux-x86_64 --shard 0 --results results
 ```
 
-Use `plan --full` for all implementations. Omit `--smoke` for full sample counts.
-The short check uses batches of 1, 17 and 256 over two timing blocks
-and eight pairs per generated stability family. Reports go to `timings/`
-and `accuracy/`. A plan is valid only for its recorded head commit.
+Omit `--smoke` for full sample counts. The short check uses batches of 1, 17
+and 256 over two timing blocks and eight pairs per generated stability
+family, and records nothing. Reports go to `timings/` and `accuracy/`. A plan
+is valid only for its recorded head commit.
 
 ## Benchmark protocol
 
-The [full workflow](.github/workflows/benchmarks.yml) follows
-[fastCD's SIMD protocol](https://github.com/TANUKI-CD/fastCD/blob/af730aa9b843d77eab3dccd8732a4200eefa56ea/benchmarks/simd.py).
-It times both precisions at 1, 2, 4, 8, 16, 17, 256, 257, 4096 and 65536
+The full protocol follows
+[fastCD's SIMD protocol](https://github.com/TANUKI-CD/fastCD/blob/af730aa9b843d77eab3dccd8732a4200eefa56ea/benchmarks/simd.py)
+and runs on a dedicated machine, which decides the default kernels. The
+[benchmark workflow](.github/workflows/benchmarks.yml) runs a shorter CI
+protocol on shared runners, at 1, 17 and 4096 evaluations per call with 12
+timed blocks of at least 10 ms; it detects regressions and checks every
+platform, but hosted runners are too noisy to rank close kernels. The full
+protocol times both precisions at 1, 2, 4, 8, 16, 17, 256, 257, 4096 and 65536
 evaluations per call. The odd sizes exercise scalar tails. The driver uses
 the smallest whole number of batches containing at least 256 evaluations
 per pass. All variants receive the same operands, generated from seed 44 in

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001455
+name: Exterior algebra inverse with thirteen products for n = 3
+algorithm_slug: exterior-algebra-inverse-direct-method
+placeholder_references: false
+map: M003617
+algorithm: A000425
+circuit: C000953
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [8]
+output_dimension: 8
+nonvanishing:
+  polynomials: [x0]
+  description: The scalar coordinate is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_exterior_algebra_inverse_n3_13_products_f32
+  float64: ot_exterior_algebra_inverse_n3_13_products_f64
+variants:
+  scalar: {kernel: K007271, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007272, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007273, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K007274, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K007275, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,153 @@
+"""Plans select exactly the fingerprints without a recorded result, within budgets and shard limits."""
+
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+
+from tools import ci_plan
+from tools.ci_plan import append_results, load_ledger, make_plan, prune, record, save_ledger, selection_ids
+from tools.fingerprint import FIXTURES, Fingerprints
+
+RECORDS = [
+    dict(id=f"I00000{k}", family="first-map" if k < 3 else "second", slug=f"m{k}",
+         directory=f"kernels/{'first-map' if k < 3 else 'second'}/m{k}", map="M000001" if k < 3 else "M000002")
+    for k in range(1, 6)
+]
+
+
+class PlanTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.ledgers = self.root / "ledger"
+        self.results = self.root / "results"
+        for r in RECORDS:
+            (self.root / r["directory"]).mkdir(parents=True)
+            (self.root / r["directory"] / "scalar.c").write_text(r["id"])
+        for name in ("CMakeLists.txt", "src/dispatch.c", "tests/test_kernel.c", "benchmarks/run.py",
+                     "stability/__main__.py", "tests/fixtures/f.c"):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(name)
+        git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "base"], cwd=self.root, check=True)
+
+    def plan(self, kind="tests", **kwargs):
+        return make_plan(kind, self.ledgers, Fingerprints(self.root, RECORDS), self.root, **kwargs)
+
+    def run_all(self, plan):
+        """Pretend every shard succeeded, and record the results."""
+        for shard in plan["shards"]:
+            for suite, ids in shard["suites"].items():
+                append_results(self.results, shard, suite, ids, seconds=2.0, run="1")
+        return record(plan, self.results, self.ledgers)
+
+    def planned(self, plan, target=None):
+        return sorted({i for s in plan["shards"] if target in (None, s["target"]) for i in s["ids"]})
+
+    def test_empty_ledger_then_nothing_left(self):
+        plan = self.plan()
+        ids = [r["id"] for r in RECORDS]
+        for target in ci_plan.TARGETS["tests"]:
+            self.assertEqual(self.planned(plan, target), sorted(ids + [FIXTURES]))
+        first = [s for s in plan["shards"] if s["shard"] == 0][0]
+        self.assertEqual(first["ids"][0], FIXTURES)
+        self.run_all(plan)
+        again = self.plan()
+        self.assertEqual(again["shards"], [])
+        self.assertEqual(again["backlog"], {})
+
+    def test_change_reruns_only_what_changed(self):
+        self.run_all(self.plan())
+        (self.root / "kernels/second/m4/scalar.c").write_text("edited")
+        plan = self.plan()
+        self.assertEqual(self.planned(plan), ["I000004"])
+        (self.root / "tests/fixtures/f.c").write_text("edited")
+        plan = self.plan()
+        self.assertEqual(self.planned(plan), ["I000004", FIXTURES])
+        # a fixtures-only shard still builds one implementation
+        self.run_all(plan)
+        (self.root / "tests/fixtures/f.c").write_text("edited again")
+        plan = self.plan()
+        self.assertEqual(selection_ids(plan, plan["shards"][0]), ["I000001"])
+
+    def test_revert_finds_old_results(self):
+        self.run_all(self.plan())
+        path = self.root / "kernels/second/m4/scalar.c"
+        original = path.read_text()
+        path.write_text("edited")
+        self.run_all(self.plan())
+        path.write_text(original)
+        self.assertEqual(self.plan()["shards"], [])
+
+    def test_measurement_suites_are_independent(self):
+        self.run_all(self.plan("measure"))
+        (self.root / "benchmarks/run.py").write_text("new timing harness")
+        plan = self.plan("measure")
+        for shard in plan["shards"]:
+            self.assertEqual(shard["suites"]["stability"], [])
+            self.assertEqual(len(shard["suites"]["timing"]), len(shard["ids"]))
+        self.assertNotIn(FIXTURES, self.planned(plan))
+
+    def test_timing_belongs_to_its_runner_image(self):
+        self.run_all(self.plan("measure"))
+        targets = json.loads(json.dumps(ci_plan.TARGETS))
+        targets["measure"]["macos-arm64"]["runner"] = "macos-16"
+        with mock.patch.object(ci_plan, "TARGETS", targets):
+            plan = self.plan("measure")
+        self.assertEqual({s["target"] for s in plan["shards"]}, {"macos-arm64"})
+        self.assertTrue(all(s["suites"]["stability"] == [] for s in plan["shards"]))
+
+    def test_budget_new_first_and_backlog(self):
+        self.run_all(self.plan("measure", targets=["linux-x86_64"]))
+        (self.root / "kernels/first-map/m1/scalar.c").write_text("changed")
+        new = dict(id="I000009", family="second", slug="m9", directory="kernels/second/m9", map="M000002")
+        (self.root / new["directory"]).mkdir()
+        (self.root / new["directory"] / "scalar.c").write_text("new")
+        fps = Fingerprints(self.root, RECORDS + [new])
+        # recorded durations are 2 s per suite, so each implementation costs 4 s
+        plan = make_plan("measure", self.ledgers, fps, self.root, budget=5, targets=["linux-x86_64"])
+        self.assertEqual(self.planned(plan), ["I000009"])
+        self.assertEqual(plan["backlog"], {"linux-x86_64": 1})
+
+    def test_shards_respect_estimates_and_matrix_limit(self):
+        # no ledger yet, so each implementation costs the default timing and stability estimates: two per shard
+        per = ci_plan.DEFAULT_SECONDS["timing"] + ci_plan.DEFAULT_SECONDS["stability"]
+        plan = self.plan("measure", targets=["linux-x86_64"], shard_seconds=2 * per)
+        self.assertEqual([len(s["ids"]) for s in plan["shards"]], [2, 2, 1])
+        with mock.patch.object(ci_plan, "MAX_SHARDS", 2):
+            plan = self.plan("measure", targets=["linux-x86_64"], shard_seconds=2 * per)
+        self.assertLessEqual(len(plan["shards"]), 2)
+
+    def test_record_trusts_only_the_planned_fingerprints(self):
+        plan = self.plan(targets=["linux-x86_64"])
+        shard = plan["shards"][0]
+        self.results.mkdir()
+        with open(self.results / "forged.jsonl", "w") as stream:
+            stream.write(json.dumps({"suite": "tests", "target": "linux-x86_64", "id": "I000001",
+                                     "fingerprint": "0" * 64}) + "\n")
+            stream.write('{"suite": "tests", "target": "linux-x86_64", "id": "I0000')  # cut off
+        append_results(self.results, shard, "tests", ["I000002"], run="7")
+        added = record(plan, self.results, self.ledgers)
+        self.assertEqual(added["tests-linux-x86_64"], 1)
+        entries = load_ledger(self.ledgers, "tests", "linux-x86_64")
+        self.assertEqual([e["id"] for e in entries.values()], ["I000002"])
+
+    def test_ledger_format_and_pruning(self):
+        save_ledger(self.ledgers, "tests", "linux-x86_64", {"x": {"id": "I000001"}})
+        self.assertEqual(load_ledger(self.ledgers, "tests", "linux-arm64"), {})
+        (self.ledgers / "tests-linux-arm64.json").write_text("{not json")
+        self.assertEqual(load_ledger(self.ledgers, "tests", "linux-arm64"), {})
+        (self.ledgers / "tests-linux-arm64.json").write_text(json.dumps({"format": 99, "entries": {"a": {}}}))
+        self.assertEqual(load_ledger(self.ledgers, "tests", "linux-arm64"), {})
+        entries = {f"f{k}": {"id": "I000001", "recorded": f"2026-12-2{k}"} for k in range(5)}
+        entries["gone"] = {"id": "I999999", "recorded": "2026-12-29"}
+        self.assertEqual(sorted(prune(entries, {"I000001"})), ["f2", "f3", "f4"])
+
+
+if __name__ == "__main__":
+    unittest.main()

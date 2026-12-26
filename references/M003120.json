@@ -1,0 +1,43 @@
+{
+ "map": "M003120",
+ "slug": "octavian-norm",
+ "name": "Octavian norm",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [8], "output": 1},
+ "base_ring": {"parameter": "R", "type": "integral-domain", "lean": null, "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.CayleyIntegralOctonions", "declaration": "Catalogue.octavianNorm", "application": null},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a0", "a3"]],
+   ["1", ["a0", "a5"]],
+   ["1", ["a0", "a7"]],
+   ["1", ["a1", "a1"]],
+   ["1", ["a1", "a3"]],
+   ["1", ["a1", "a5"]],
+   ["1", ["a1", "a6"]],
+   ["1", ["a2", "a2"]],
+   ["1", ["a2", "a3"]],
+   ["1", ["a2", "a6"]],
+   ["1", ["a2", "a7"]],
+   ["1", ["a3", "a3"]],
+   ["1", ["a3", "a5"]],
+   ["1", ["a3", "a6"]],
+   ["1", ["a3", "a7"]],
+   ["1", ["a4", "a4"]],
+   ["1", ["a4", "a5"]],
+   ["1", ["a4", "a6"]],
+   ["1", ["a4", "a7"]],
+   ["1", ["a5", "a5"]],
+   ["1", ["a5", "a6"]],
+   ["1", ["a5", "a7"]],
+   ["1", ["a6", "a6"]],
+   ["1", ["a6", "a7"]],
+   ["1", ["a7", "a7"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001432
+name: Direct addition in su(2)
+algorithm_slug: addition-in-su2-direct-method
+placeholder_references: false
+map: M003574
+algorithm: A000134
+circuit: C000171
+abi_version: 3
+input_dimensions: [3, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_addition_in_su2_direct_f32
+  float64: ot_addition_in_su2_direct_f64
+variants:
+  scalar: {kernel: K007156, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007157, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007158, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007159, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007160, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

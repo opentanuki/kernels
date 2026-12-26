@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001517
+name: Full matrix Jordan algebra determinant of order two
+algorithm_slug: matrix-jordan-determinant-direct-method
+placeholder_references: false
+map: M003703
+algorithm: A001075
+circuit: C001250
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_jordan_determinant_n2_direct_f32
+  float64: ot_matrix_jordan_determinant_n2_direct_f64
+variants:
+  scalar: {kernel: K007581, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007582, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007583, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007584, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007585, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

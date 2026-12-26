@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001464
+name: Matrix multiplication with 36 products for m = 2, n = 3, p = 6
+algorithm_slug: matrix-multiplication-direct-method
+placeholder_references: false
+map: M000100
+algorithm: A000913
+circuit: C001151
+abi_version: 3
+parameters: {m: 2, n: 3, p: 6}
+input_dimensions: [6, 18]
+output_dimension: 12
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n3_p6_36_products_f32
+  float64: ot_matrix_multiplication_m2_n3_p6_36_products_f64
+variants:
+  scalar: {kernel: K007316, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007317, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007318, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007319, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007320, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

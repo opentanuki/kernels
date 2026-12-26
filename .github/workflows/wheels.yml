@@ -1,43 +1,24 @@
-name: Kernel builds and wheels
+name: Kernel wheels
 
+# Wheels compile every implementation on five platforms, so they are built only for a version tag or on request.
+# Day-to-day correctness is the job of the tests workflow, which checks only what changed.
 on:
   push:
-  pull_request:
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  native:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - run: python -m pip install jsonschema PyYAML numpy
-      - run: python tools/validate.py
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOT_BENCHMARKS=ON
-      - run: cmake --build build --parallel
-      - run: ctest --test-dir build --output-on-failure
-      - run: python -m unittest discover -s tests -p test_registry.py -v
-      - run: python -m unittest discover -s tests -p test_benchmarks.py -v
-      - run: python -m unittest discover -s tests -p test_ci_benchmarks.py -v
-      - run: cmake -S . -B build-scalar -DCMAKE_BUILD_TYPE=Release -DOT_SIMD=OFF
-      - run: cmake --build build-scalar --parallel
-      - run: ctest --test-dir build-scalar --output-on-failure
-
   wheels:
     name: Wheel on ${{ matrix.os }}
-    needs: native
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-latest]
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v6
         with:
@@ -52,7 +33,7 @@ jobs:
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: wheels
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001600
+name: Group algebra conjugation action for the alternating groups with nine products for n = 3
+algorithm_slug: alternating-group-algebra-conjugation-action-direct-method
+placeholder_references: false
+map: M002004
+algorithm: A002626
+circuit: C002905
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [3, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_alternating_group_algebra_conjugation_action_n3_9_products_f32
+  float64: ot_alternating_group_algebra_conjugation_action_n3_9_products_f64
+variants:
+  scalar: {kernel: K007996, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007997, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007998, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007999, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K008000, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

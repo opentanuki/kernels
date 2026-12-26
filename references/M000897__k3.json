@@ -1,0 +1,35 @@
+{
+ "map": "M000897",
+ "slug": "verlinde-a1-fusion-squaring",
+ "name": "A1 Verlinde fusion algebra squaring",
+ "instance": {"k": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.VerlindeFusionAlgebrasA1"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a1", "a1"]],
+   ["1", ["a2", "a2"]],
+   ["1", ["a3", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a1"]],
+   ["2", ["a1", "a2"]],
+   ["2", ["a2", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a2"]],
+   ["1", ["a1", "a1"]],
+   ["2", ["a1", "a3"]],
+   ["1", ["a2", "a2"]]
+  ],
+  [
+   ["2", ["a0", "a3"]],
+   ["2", ["a1", "a2"]]
+  ]
+ ]
+}

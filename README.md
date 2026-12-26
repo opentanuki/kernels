@@ -158,28 +158,38 @@ For a scalar-only C build, add `-DOT_SIMD=OFF` when configuring CMake.
 See [the specification](SPECIFICATION.md) for the C interface, numerical
 assumptions and timing protocol.
 
-## Incremental benchmarks
+## Incremental tests and benchmarks
 
-[Kernel benchmarks](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
-measures the implementations affected by a change. Pull requests get a short
-Linux check. A push to `main` runs the full protocol on the five platforms
-below for the selected implementations. Choose **Run workflow** to measure
-every implementation.
+Continuous integration runs a check only on content it has not already
+passed. Each implementation has a fingerprint per suite: a hash of every
+file that suite reads for it. A ledger in the GitHub Actions cache records
+the fingerprints that passed, so a commit, a rebase or a revert that leaves
+an implementation's files unchanged costs nothing for it.
 
-| Change | Measurements |
+| Change | Rerun |
 |---|---|
-| Add or edit an implementation’s manifest or C sources | That implementation only |
-| Edit a shared map template | All implementations of that map |
-| Edit a map’s timing or stability reference | Only the corresponding study for that map |
-| Edit shared runtime code or build configuration | All affected implementations |
-| Edit documentation or delete an implementation | None for those files |
+| Add or edit an implementation's manifest or C sources | That implementation, in every suite |
+| Edit a shared map template or a map's reference | All implementations of that map |
+| Edit shared runtime code or build configuration | All implementations |
+| Edit the timing harness, or one map's timing file | Timing only, for all or for that map |
+| Edit the stability harness, the Python wrapper, or one map's stability file | Stability only, for all or for that map |
+| Edit the native test harness | Native tests only |
+| Edit documentation or delete an implementation | Nothing |
 
-The `measurement-plan` artifact lists the selected implementation IDs and
-the commit. Results cover only that selection. Consult earlier runs for
-unchanged implementations.
-[Selection rules and local reproduction](SPECIFICATION.md#incremental-measurements)
-explain how to check a particular Git range. Normal wheel builds and
-correctness tests still cover the complete registry.
+[Kernel tests](https://github.com/opentanuki/kernels/actions/workflows/tests.yml)
+validates every manifest and runs the tool tests on each push and pull
+request. It then builds and tests the changed implementations on Linux
+x86-64 (with and without SIMD) and Linux ARM64.
+[Kernel benchmarks](https://github.com/opentanuki/kernels/actions/workflows/benchmarks.yml)
+times and checks the stability of the changed implementations on the five
+platforms below. Timing results also belong to the pinned runner image of
+each platform. A push to `main` measures at most about an hour of work per
+platform, new implementations first; a daily run continues with the rest,
+and **Run workflow** accepts a larger budget. Pull requests get a short
+Linux check of their changes, which is not recorded. The run summary lists
+what each run selected and what it left for later.
+[Fingerprints and local reproduction](SPECIFICATION.md#incremental-measurements)
+explain the rules in detail.
 
 | Platform | Kernels measured when available |
 |---|---|
@@ -188,7 +198,7 @@ correctness tests still cover the complete registry.
 | Windows, x86-64 | Scalar and automatic selection with MSVC |
 
 Read the Markdown tables in the run summary or download a
-`kernels-<platform>-<architecture>` artifact. Each contains a Markdown report
+`kernels-<platform>-<architecture>-<shard>` artifact. Each contains a Markdown report
 and JSON observations for each compiled map. Each row names the
 implementation and the kernel that ran. Each speedup compares a backend with
 the scalar kernel of the same implementation. To compare implementations,
@@ -225,12 +235,13 @@ python -m pip wheel . --no-deps --wheel-dir dist
 python -m pip install --no-index --find-links dist --no-deps opentanuki-kernels
 ```
 
-The second command assumes NumPy is already installed. Alternatively,
-download and unpack the matching artifact from a successful
-[workflow run](https://github.com/opentanuki/kernels/actions/workflows/wheels.yml)
-and install its wheel with `python -m pip install path/to/file.whl`.
-Pushing a matching version tag such as `v0.1.0` also attaches tested wheels
-and their checksums to a GitHub Release. The workflow does not publish to PyPI.
+The second command assumes NumPy is already installed. Wheels for all five
+platforms are built by the
+[wheel workflow](https://github.com/opentanuki/kernels/actions/workflows/wheels.yml)
+when a version tag such as `v0.1.0` is pushed, which attaches the wheels and
+their checksums to a GitHub Release, or when **Run workflow** is chosen; its
+artifacts install with `python -m pip install path/to/file.whl`. The workflow
+does not publish to PyPI.
 
 ## Check NEON kernels on x86-64
 

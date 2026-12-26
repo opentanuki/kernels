@@ -1,0 +1,22 @@
+{
+ "map": "M002002",
+ "slug": "alternating-group-algebra-commutator",
+ "name": "Group algebra commutator for the alternating groups",
+ "instance": {"n": 3},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 3], "output": 3},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.AlternatingGroupAlgebras", "declaration": "Catalogue.alternatingGroupAlgebraCommutator", "application": "alternatingGroupAlgebraCommutator 3 R"},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [3, 3, 3], "entries": [
+ ]}
+}

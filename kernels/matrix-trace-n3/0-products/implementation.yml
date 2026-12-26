@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001589
+name: Matrix trace with zero products for n = 3
+algorithm_slug: matrix-trace-direct-method
+placeholder_references: false
+map: M000637
+algorithm: A001282
+circuit: C001484
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [9]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_trace_n3_0_products_f32
+  float64: ot_matrix_trace_n3_0_products_f64
+variants:
+  scalar: {kernel: K007941, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007942, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007943, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007944, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007945, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+{
+ "map": "M001563",
+ "slug": "hermitian-rank-three-jordan-trace",
+ "name": "Rank-three Hermitian Jordan algebra trace",
+ "instance": {"m": 1},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [6], "output": 1},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.HermitianJordanAlgebrasRankThree", "declaration": "Catalogue.hermitianRankThreeJordanTrace", "application": "hermitianRankThreeJordanTrace 1 R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["a1"]],
+   ["1", ["a2"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [6, 1], "entries": [
+  [0, 0, "1"],
+  [1, 0, "1"],
+  [2, 0, "1"]
+ ]}
+}

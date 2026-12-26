@@ -1,0 +1,19 @@
+{
+ "map": "M000662",
+ "slug": "truncated-polynomial-inverse",
+ "name": "Truncated polynomial inverse",
+ "instance": {"n": 5},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [5], "output": 5},
+ "base_ring": {"parameter": "R", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.TruncatedPolynomialAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3", "a4"]],
+ "outputs": [
+  {"numerator": [["1", []]], "denominator": [["1", ["a0"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a0", "a2"]], ["1", ["a1", "a1"]]], "denominator": [["1", ["a0", "a0", "a0"]]]},
+  {"numerator": [["-1", ["a0", "a0", "a3"]], ["2", ["a0", "a1", "a2"]], ["-1", ["a1", "a1", "a1"]]], "denominator": [["1", ["a0", "a0", "a0", "a0"]]]},
+  {"numerator": [["-1", ["a0", "a0", "a0", "a4"]], ["2", ["a0", "a0", "a1", "a3"]], ["1", ["a0", "a0", "a2", "a2"]], ["-3", ["a0", "a1", "a1", "a2"]], ["1", ["a1", "a1", "a1", "a1"]]], "denominator": [["1", ["a0", "a0", "a0", "a0", "a0"]]]}
+ ]
+}

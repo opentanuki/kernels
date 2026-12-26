@@ -1,0 +1,24 @@
+{
+ "map": "M000637",
+ "slug": "matrix-trace",
+ "name": "Matrix trace",
+ "instance": {"n": 3},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [9], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": null, "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.MatrixTrace", "declaration": "Catalogue.matrixTrace", "application": null},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["a4"]],
+   ["1", ["a8"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [9, 1], "entries": [
+  [0, 0, "1"],
+  [4, 0, "1"],
+  [8, 0, "1"]
+ ]}
+}

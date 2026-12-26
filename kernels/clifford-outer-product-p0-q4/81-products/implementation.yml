@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001571
+name: Clifford outer product with 81 products for p = 0, q = 4
+algorithm_slug: clifford-outer-product-direct-method
+placeholder_references: false
+map: M001209
+algorithm: A001262
+circuit: C001459
+abi_version: 3
+parameters: {p: 0, q: 4}
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_outer_product_p0_q4_81_products_f32
+  float64: ot_clifford_outer_product_p0_q4_81_products_f64
+variants:
+  scalar: {kernel: K007851, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007852, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007853, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007854, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007855, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

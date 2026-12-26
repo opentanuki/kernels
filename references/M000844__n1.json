@@ -1,0 +1,28 @@
+{
+ "map": "M000844",
+ "slug": "exterior-bosonization-squaring",
+ "name": "Hopf algebra E(n) squaring",
+ "instance": {"n": 1},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": ["The characteristic of F is not 2."], "assumptions": []},
+ "lean": {"module": "Catalogue.ExteriorBosonizationHopfAlgebras", "declaration": "Catalogue.exteriorBosonizationSquaring", "application": "exteriorBosonizationSquaring 1 R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a2", "a2"]]
+  ],
+  [
+   ["2", ["a0", "a1"]]
+  ],
+  [
+   ["2", ["a0", "a2"]]
+  ],
+  [
+   ["2", ["a0", "a3"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

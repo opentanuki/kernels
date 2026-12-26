@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001532
+name: Multiplication of the null-filiform Zinbiel algebras with six products for d = 4
+algorithm_slug: null-filiform-zinbiel-multiplication-direct-method
+placeholder_references: false
+map: M000496
+algorithm: A001117
+circuit: C001293
+abi_version: 3
+parameters: {d: 4}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_null_filiform_zinbiel_multiplication_d4_6_products_f32
+  float64: ot_null_filiform_zinbiel_multiplication_d4_6_products_f64
+variants:
+  scalar: {kernel: K007656, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007657, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007658, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K007659, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K007660, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

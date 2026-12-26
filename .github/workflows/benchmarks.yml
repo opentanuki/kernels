@@ -1,64 +1,87 @@
 name: Kernel benchmarks
 
+# Timing and stability run only on implementations whose content (and, for timing, runner image) has no recorded
+# result (tools/ci_plan.py). Each run takes at most a budget of estimated work per target, new implementations
+# first; the rest waits for the next run, so no shard runs long enough to be cut off.
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Daily: works through what earlier runs left over, and keeps the ledger in the Actions cache.
+    - cron: "41 6 * * *"
   workflow_dispatch:
+    inputs:
+      budget_hours:
+        description: Estimated hours of measurement per target in this run
+        default: "6"
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push to a pull request replaces its running check. On main nothing is cancelled: a newer run waits,
+  # and a run skipped while it waits loses nothing, because every plan starts from the recorded results.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Estimated seconds of measurement per target and run.
+  PUSH_BUDGET: "3600"
+  SCHEDULE_BUDGET: "21600"
+  PULL_REQUEST_BUDGET: "1200"
+
 jobs:
-  select:
-    name: Select affected implementations
-    runs-on: ubuntu-latest
+  plan:
+    name: Select unmeasured implementations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     outputs:
-      timing: ${{ steps.plan.outputs.timing }}
-      stability: ${{ steps.plan.outputs.stability }}
+      any: ${{ steps.plan.outputs.any }}
+      matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@v6
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python -m pip install PyYAML jsonschema
+      - uses: actions/cache/restore@v6
+        with:
+          path: ledger
+          key: kernel-measure-ledger-v1-${{ github.run_id }}
+          restore-keys: kernel-measure-ledger-v1-
       - id: plan
+        shell: bash
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+          DISPATCH_HOURS: ${{ inputs.budget_hours }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            python tools/ci_benchmarks.py plan --full
-          else
-            python tools/ci_benchmarks.py plan --base "$BASE_SHA"
-          fi
+          set -euo pipefail
+          case "$EVENT" in
+            pull_request) args=(--smoke --targets linux-x86_64 --budget "$PULL_REQUEST_BUDGET") ;;
+            schedule) args=(--budget "$SCHEDULE_BUDGET") ;;
+            workflow_dispatch) args=(--budget "$(python -c 'import sys; print(float(sys.argv[1]) * 3600)' "${DISPATCH_HOURS:-6}")") ;;
+            *) args=(--budget "$PUSH_BUDGET") ;;
+          esac
+          python tools/ci_plan.py plan --kind measure --ledgers ledger --output plan.json "${args[@]}"
       - uses: actions/upload-artifact@v6
         with:
           name: measurement-plan
           path: plan.json
           if-no-files-found: error
 
-  benchmark:
-    needs: select
-    if: needs.select.outputs.timing == 'true' || needs.select.outputs.stability == 'true'
-    name: Measure on ${{ matrix.target }}
+  measure:
+    name: Measure ${{ matrix.target }} shard ${{ matrix.shard }}
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    # Shards hold about 40 minutes of estimated work; this limit only stops a job that is stuck.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
-      matrix:
-        include: >-
-          ${{ fromJSON(github.event_name == 'pull_request' &&
-          '[{"target":"linux-x86_64","runner":"ubuntu-latest"}]' ||
-          '[{"target":"linux-x86_64","runner":"ubuntu-latest"},
-            {"target":"linux-arm64","runner":"ubuntu-24.04-arm"},
-            {"target":"macos-x86_64","runner":"macos-15-intel"},
-            {"target":"macos-arm64","runner":"macos-15"},
-            {"target":"windows-x86_64","runner":"windows-latest"}]') }}
-    env:
-      OT_RUNNER: ${{ matrix.runner }}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -66,28 +89,74 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - run: python -m pip install PyYAML jsonschema numpy
       - uses: actions/download-artifact@v7
         with:
           name: measurement-plan
           path: build/plan
-      - run: python -m pip install PyYAML jsonschema numpy
-      - name: Measure selected implementations
+      - name: Measure the selected implementations
         shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          SHARD: ${{ matrix.shard }}
         run: |
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            python tools/ci_benchmarks.py run build/plan/plan.json --smoke
-          else
-            python tools/ci_benchmarks.py run build/plan/plan.json
-          fi
+          python tools/ci_benchmarks.py run build/plan/plan.json --target "$TARGET" --shard "$SHARD" \
+            --results results --run "$GITHUB_RUN_ID"
+      # Uploaded even after a failure, so that every map measured before it is kept.
       - uses: actions/upload-artifact@v6
-        if: needs.select.outputs.timing == 'true'
+        if: always()
         with:
-          name: kernels-${{ matrix.target }}
+          name: measure-results-${{ matrix.target }}-${{ matrix.shard }}
+          path: results/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: kernels-${{ matrix.target }}-${{ matrix.shard }}
           path: timings/
-          if-no-files-found: error
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v6
-        if: needs.select.outputs.stability == 'true'
+        if: always()
         with:
-          name: kernels-${{ matrix.target }}-stability
+          name: kernels-${{ matrix.target }}-${{ matrix.shard }}-stability
           path: accuracy/
-          if-no-files-found: error
+          if-no-files-found: ignore
+
+  record:
+    name: Record measured fingerprints
+    needs: [plan, measure]
+    # Pull requests run the short protocol, which is never recorded.
+    if: always() && needs.plan.outputs.any == 'true' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install PyYAML jsonschema
+      - uses: actions/cache/restore@v6
+        with:
+          path: ledger
+          key: kernel-measure-ledger-v1-${{ github.run_id }}
+          restore-keys: kernel-measure-ledger-v1-
+      - uses: actions/download-artifact@v7
+        with:
+          name: measurement-plan
+          path: build/plan
+      - uses: actions/download-artifact@v7
+        continue-on-error: true
+        with:
+          pattern: measure-results-*
+          path: results
+          merge-multiple: true
+      - run: |
+          mkdir -p results ledger
+          python tools/ci_plan.py record --plan build/plan/plan.json --results results --ledgers ledger \
+            --run "$GITHUB_RUN_ID"
+      - uses: actions/cache/save@v6
+        with:
+          path: ledger
+          key: kernel-measure-ledger-v1-${{ github.run_id }}-${{ github.run_attempt }}

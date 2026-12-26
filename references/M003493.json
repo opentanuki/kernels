@@ -1,0 +1,27 @@
+{
+ "map": "M003493",
+ "slug": "addition-in-the-kaplansky-superalgebra-k3",
+ "name": "Addition in the Kaplansky superalgebra K3",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 3], "output": 3},
+ "base_ring": {"parameter": "F", "type": "field", "lean": null, "constraints": ["The characteristic of F is not 2."], "assumptions": [{"parameter": "F", "predicate": "invertible", "value": 2}]},
+ "lean": {"module": "Catalogue.NaturalMaps.AdditionsJordanNonassociative", "declaration": "Catalogue.additionInTheKaplanskySuperalgebraK3", "application": null},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["1", ["b1"]]
+  ],
+  [
+   ["1", ["a2"]],
+   ["1", ["b2"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 1}
+}

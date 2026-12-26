@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001491
+name: Erdmann-Schroll algebra commutator with fourteen products
+algorithm_slug: erdmann-schroll-commutator-by-dual-number-triples-with-14-products
+placeholder_references: false
+map: M000827
+algorithm: A002561
+circuit: C002838
+abi_version: 3
+input_dimensions: [11, 11]
+output_dimension: 11
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_erdmann_schroll_commutator_dual_triples_14_f32
+  float64: ot_erdmann_schroll_commutator_dual_triples_14_f64
+variants:
+  scalar: {kernel: K007451, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007452, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007453, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007454, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007455, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

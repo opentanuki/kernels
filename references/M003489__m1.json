@@ -1,0 +1,39 @@
+{
+ "map": "M003489",
+ "slug": "hermitian-rank-three-jordan-addition",
+ "name": "Rank-three Hermitian Jordan algebra addition",
+ "instance": {"m": 1},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [6, 6], "output": 6},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.AdditionsJordanNonassociative", "declaration": "Catalogue.hermitianRankThreeJordanAddition", "application": "hermitianRankThreeJordanAddition 1 R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"], ["b0", "b1", "b2", "b3", "b4", "b5"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["1", ["b1"]]
+  ],
+  [
+   ["1", ["a2"]],
+   ["1", ["b2"]]
+  ],
+  [
+   ["1", ["a3"]],
+   ["1", ["b3"]]
+  ],
+  [
+   ["1", ["a4"]],
+   ["1", ["b4"]]
+  ],
+  [
+   ["1", ["a5"]],
+   ["1", ["b5"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 1}
+}

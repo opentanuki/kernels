@@ -20,8 +20,11 @@ class RegistryTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for directory in ("schemas", "kernels"):
-            shutil.copytree(ROOT / directory, self.root / directory)
+        # The tests use only the pentarnion multiplication kernels, which hold I000001-I000003; copying one map
+        # keeps the integration build small however many implementations the repository has.
+        shutil.copytree(ROOT / "schemas", self.root / "schemas")
+        shutil.copytree(ROOT / "kernels/pentarnion-multiplication", self.root / "kernels/pentarnion-multiplication",
+                        ignore=shutil.ignore_patterns("__pycache__"))
         self.base = self.root / "kernels/pentarnion-multiplication"
         self.source = self.base / "studio-44"
         self.extra = self.base / "scalar-copy"

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001551
+name: Direct addition in $\mathfrak{gl}(1|1)$
+algorithm_slug: general-linear-lie-superalgebra-addition-direct-method
+placeholder_references: false
+map: M003476
+algorithm: A001183
+circuit: C001368
+abi_version: 3
+parameters: {m: 1, n: 1}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_general_linear_lie_superalgebra_addition_m1_n1_0_products_f32
+  float64: ot_general_linear_lie_superalgebra_addition_m1_n1_0_products_f64
+variants:
+  scalar: {kernel: K007751, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007752, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007753, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007754, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007755, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

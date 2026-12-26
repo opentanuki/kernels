@@ -1,0 +1,21 @@
+{
+ "map": "M001068",
+ "slug": "hyperbolic-quaternion-norm",
+ "name": "Hyperbolic quaternion norm",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": null, "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.HyperbolicQuaternions", "declaration": "Catalogue.hyperbolicQuaternionNorm", "application": null},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["-1", ["a1", "a1"]],
+   ["-1", ["a2", "a2"]],
+   ["-1", ["a3", "a3"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

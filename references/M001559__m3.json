@@ -1,0 +1,19 @@
+{
+ "map": "M001559",
+ "slug": "jordan-spin-factor-inverse",
+ "name": "Jordan spin factor inverse",
+ "instance": {"m": 3},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "constraints": ["The characteristic of F is not 2."], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.JordanSpinFactorInverse", "declaration": "Catalogue.jordanSpinFactorInverse", "application": "jordanSpinFactorInverse 3 R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  {"numerator": [["1", ["a0"]]], "denominator": [["-1", ["a3", "a3"]], ["-1", ["a2", "a2"]], ["-1", ["a1", "a1"]], ["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["-1", ["a3", "a3"]], ["-1", ["a2", "a2"]], ["-1", ["a1", "a1"]], ["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["-1", ["a3", "a3"]], ["-1", ["a2", "a2"]], ["-1", ["a1", "a1"]], ["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a3"]]], "denominator": [["-1", ["a3", "a3"]], ["-1", ["a2", "a2"]], ["-1", ["a1", "a1"]], ["1", ["a0", "a0"]]]}
+ ],
+ "structure": {"type": "rational"}
+}

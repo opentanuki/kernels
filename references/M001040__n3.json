@@ -1,0 +1,43 @@
+{
+ "map": "M001040",
+ "slug": "multicomplex-norm",
+ "name": "Multicomplex norm",
+ "instance": {"n": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [8], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.MulticomplexNumbers", "declaration": "Catalogue.multicomplexNorm", "application": "multicomplexNorm 3 R (by norm_num)"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["-1", ["a1", "a1"]],
+   ["-1", ["a2", "a2"]],
+   ["1", ["a3", "a3"]],
+   ["1", ["a4", "a4"]],
+   ["-1", ["a5", "a5"]],
+   ["-1", ["a6", "a6"]],
+   ["1", ["a7", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a1"]],
+   ["-2", ["a2", "a3"]],
+   ["2", ["a4", "a5"]],
+   ["-2", ["a6", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a2"]],
+   ["-2", ["a1", "a3"]],
+   ["2", ["a4", "a6"]],
+   ["-2", ["a5", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a3"]],
+   ["2", ["a1", "a2"]],
+   ["2", ["a4", "a7"]],
+   ["2", ["a5", "a6"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

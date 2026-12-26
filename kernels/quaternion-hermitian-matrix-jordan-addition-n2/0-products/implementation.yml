@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001575
+name: Quaternion Hermitian matrix Jordan algebra addition with zero products for n = 2
+algorithm_slug: quaternion-hermitian-matrix-jordan-addition-direct-method
+placeholder_references: false
+map: M003606
+algorithm: A001249
+circuit: C001446
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_quaternion_hermitian_matrix_jordan_addition_n2_0_products_f32
+  float64: ot_quaternion_hermitian_matrix_jordan_addition_n2_0_products_f64
+variants:
+  scalar: {kernel: K007871, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007872, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007873, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007874, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007875, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

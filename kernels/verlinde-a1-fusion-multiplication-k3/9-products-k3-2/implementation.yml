@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001487
+name: Level-three fusion multiplication with asymmetric factors
+algorithm_slug: level-three-fusion-multiplication-with-asymmetric-factors
+placeholder_references: false
+map: M000549
+algorithm: A002560
+circuit: C002837
+abi_version: 3
+parameters: {k: 3}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_verlinde_a1_fusion_multiplication_k3_9_products_k3_2_f32
+  float64: ot_verlinde_a1_fusion_multiplication_k3_9_products_k3_2_f64
+variants:
+  scalar: {kernel: K007431, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007432, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007433, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K007434, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K007435, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001489
+name: Direct hyperbolic quaternion conjugation
+algorithm_slug: hyperbolic-quaternion-conjugation-direct-method
+placeholder_references: false
+map: M001067
+algorithm: A001019
+circuit: C001191
+abi_version: 3
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hyperbolic_quaternion_conjugation_0_products_f32
+  float64: ot_hyperbolic_quaternion_conjugation_0_products_f64
+variants:
+  scalar: {kernel: K007441, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007442, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007443, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007444, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007445, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

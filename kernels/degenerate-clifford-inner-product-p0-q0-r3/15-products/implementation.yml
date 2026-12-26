@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001467
+name: Direct Clifford inner product for three null generators
+algorithm_slug: degenerate-clifford-inner-product-direct-method
+placeholder_references: false
+map: M001204
+algorithm: A000902
+circuit: C001049
+abi_version: 3
+parameters: {p: 0, q: 0, r: 3}
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_degenerate_clifford_inner_product_p0_q0_r3_15_products_f32
+  float64: ot_degenerate_clifford_inner_product_p0_q0_r3_15_products_f64
+variants:
+  scalar: {kernel: K007331, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007332, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007333, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007334, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007335, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}
