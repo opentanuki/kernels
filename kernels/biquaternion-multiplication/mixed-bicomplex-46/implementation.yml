@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000361
+name: Biquaternion multiplication with two eleven-product and two twelve-product blocks
+algorithm_slug: biquaternion-multiplication-with-two-eleven-product-and-two-twelve-product-blocks
+placeholder_references: false
+map: M001050
+algorithm: A000340
+circuit: C000384
+abi_version: 3
+basis: ["1", i, j, k, h, hi, hj, hk]
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_biquaternion_multiplication_mixed_bicomplex_46_f32
+  float64: ot_biquaternion_multiplication_mixed_bicomplex_46_f64
+variants:
+  scalar: {kernel: K001801, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K001802, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K001803, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K001804, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K001805, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

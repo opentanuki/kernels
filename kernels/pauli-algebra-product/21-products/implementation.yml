@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000771
+name: Pauli algebra multiplication with seven complex matrix terms
+algorithm_slug: pauli-algebra-multiplication-with-seven-complex-matrix-terms
+placeholder_references: false
+map: M001216
+algorithm: A000762
+circuit: C000893
+abi_version: 3
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pauli_algebra_product_21_products_f32
+  float64: ot_pauli_algebra_product_21_products_f64
+variants:
+  scalar: {kernel: K003851, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K003852, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K003853, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K003854, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K003855, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

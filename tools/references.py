@@ -11,6 +11,9 @@ FORMULAS holds the formulas written here by hand. MAPS adds every map with a
 structure description in references/ that floating-point kernels can
 evaluate, read through tools/structures.py, under its map directory's name.
 A hand-written formula takes precedence over a description of the same map.
+The directory unit-<map> names the map on the unit sphere of its single
+input. Without a formula of its own, it takes the description of <map>, or
+else the formula of <map>, which holds for every input and so on the sphere.
 """
 
 from collections import defaultdict
@@ -28,12 +31,13 @@ except ImportError:
 
 class Poly:
     """A polynomial in the input coordinates, mapping each monomial, a sorted tuple of pairs (input, coordinate),
-    to a nonzero rational coefficient."""
+    to a nonzero coefficient: a rational number, or an irrational structures.Algebraic."""
 
     __slots__ = ("terms",)
 
     def __init__(self, terms=None):
-        self.terms = {m: Fraction(c) for m, c in (terms or {}).items() if c}
+        self.terms = {m: c if isinstance(c, structures.Algebraic) else Fraction(c)
+                      for m, c in (terms or {}).items() if c}
 
     @classmethod
     def variable(cls, k, j):
@@ -80,9 +84,11 @@ class Poly:
         return max((len(m) for m in self.terms), default=-1)
 
     def evaluate(self, point):
-        """The value at a point given as one sequence of coordinates per input."""
+        """The value at a point given as one sequence of coordinates per input, with every algebraic constant
+        within 2^-200 of its value."""
         total = Fraction(0)
         for m, c in self.terms.items():
+            c = c.value if isinstance(c, structures.Algebraic) else c
             for k, j in m:
                 c *= point[k][j]
             total += c
@@ -496,9 +502,26 @@ def structure_map(description, sphere=False):
                (lambda *_: result) if result else (lambda *_: list(numerators)), text, note=STRUCTURE_NOTE)
 
 
+def on_sphere(spec):
+    """The Map of a hand-written formula on the unit sphere of its input, evaluated by the formula that holds for
+    every input."""
+    text = spec.description[:-1] + (", evaluated on the unit sphere of its input by the formula that holds for "
+                                     "every input.")
+    return Map(spec.dimensions, spec.output, spec.formula, text, spec.basis, spec.note)
+
+
+def sphere_formula(slug, formulas=None):
+    """The formula of <map> on the unit sphere for the directory unit-<map>, or None when <map> has no
+    hand-written formula."""
+    formulas = FORMULAS if formulas is None else formulas
+    base = slug.removeprefix("unit-")
+    return on_sphere(formulas[base]) if base != slug and base in formulas else None
+
+
 class Catalogue(Mapping):
     """The hand-written formulas and the in-scope structure descriptions of a repository, by map directory. A
-    directory unit-<map> names the map on the unit sphere of its single input, with the formula of <map>."""
+    directory unit-<map> names the map on the unit sphere of its single input, with the description of <map> or
+    else its formula."""
 
     def __init__(self, formulas, root):
         self.formulas, self.root = formulas, Path(root)
@@ -536,13 +559,14 @@ class Catalogue(Mapping):
     def __getitem__(self, slug):
         if slug in self.formulas:
             return self.formulas[slug]
-        spec = self._structure(slug)
+        spec = self._structure(slug) or sphere_formula(slug, self.formulas)
         if spec is None:
             raise KeyError(slug)
         return spec
 
     def __contains__(self, slug):
-        return slug in self.formulas or self._structure(slug) is not None
+        return (slug in self.formulas or self._structure(slug) is not None
+                or sphere_formula(slug, self.formulas) is not None)
 
     def __iter__(self):
         yield from self.formulas
@@ -570,8 +594,9 @@ MAPS = Catalogue(FORMULAS, structures.ROOT)
 
 def lookup(slug, map_id=None, instance=None, root=None, sphere=False):
     """The formula of a map directory: the hand-written formula, or else the structure description of the map
-    instance, found by map ID and instance when given and by directory name otherwise. Raises
-    structures.OutOfScope for a map outside floating-point kernels and LookupError when nothing describes it."""
+    instance, found by map ID and instance when given and by directory name otherwise. The directory unit-<map>
+    with neither falls back to the formula of <map>. Raises structures.OutOfScope for a map outside floating-point
+    kernels and LookupError when nothing describes it."""
     if slug in FORMULAS:
         return FORMULAS[slug]
     catalogue = MAPS if root is None or Path(root).resolve() == MAPS.root.resolve() else Catalogue(FORMULAS, root)
@@ -580,6 +605,8 @@ def lookup(slug, map_id=None, instance=None, root=None, sphere=False):
         base = slug[5:] if slug.startswith("unit-") and slug not in catalogue.index() else slug
         description = catalogue.index().get(base, (None, None))[0]
         sphere = sphere or base != slug
+    if description is None and sphere_formula(slug) is not None:
+        return sphere_formula(slug)
     if description is None:
         name = structures.file_name(map_id, instance) if map_id else f"<map>.json for {slug}"
         raise LookupError(f"tools/references.py has no coordinate formula for {slug}, and references/{name} "
@@ -614,8 +641,10 @@ def _expression(poly, arrays):
 
 
 def _number(c):
-    """A C literal of a positive rational: an integer, a float literal when the number is exact in single
-    precision, and OT_RATIO(p, q) otherwise."""
+    """A C literal of a positive coefficient: an integer, a float literal when the number is exact in single
+    precision, OT_RATIO(p, q) for another rational and OT_CONSTANT(f, d) for an irrational number."""
+    if isinstance(c, structures.Algebraic):
+        return c.literal()
     if c.numerator >= structures.LIMIT or c.denominator >= structures.LIMIT:
         raise ValueError(f"the coefficient {c} needs integers of more than 63 bits")
     if c.denominator == 1:

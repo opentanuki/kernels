@@ -1,0 +1,73 @@
+/* Generated from circuit C000349,
+ * dual-quaternion-multiplication-shared-sums-32.txt by
+ * tools/circuit_body.py: 32 products and 51 linear gates, of which 4 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V u0_0 = x[2] - x[3];
+    const V u0_1 = x[1] - x[3];
+    const V u0_2 = x[2] + x[0];
+    const V u0_3 = x[1] + x[0];
+    const V u1_0 = x[7] + x[6];
+    const V u1_1 = x[7] + x[5];
+    const V u1_2 = x[4] - x[6];
+    const V u1_3 = x[4] - x[5];
+    const V v0_0 = y[3] + y[2];
+    const V v0_1 = y[2] - y[3];
+    const V v0_2 = y[1] - y[2];
+    const V v0_3 = y[3] + y[0];
+    const V v0_4 = y[1] + y[0];
+    const V v0_5 = y[0] - y[1];
+    const V v1_0 = y[7] + y[6];
+    const V v1_1 = y[6] + y[5];
+    const V v1_2 = y[4] - y[7];
+    const V v1_3 = y[4] - y[5];
+
+    const V m0 = u1_3 * v0_1;
+    const V m1 = u1_0 * v0_1;
+    const V m2 = x[6] * y[1];
+    const V m3 = u1_2 * v0_2;
+    const V m4 = u1_0 * v0_4;
+    const V m5 = u1_3 * v0_4;
+    const V m6 = u1_1 * v0_3;
+    const V m7 = x[5] * y[0];
+    const V m8 = x[7] * y[3];
+    const V m9 = x[4] * y[2];
+    const V m10 = u0_3 * v1_0;
+    const V m11 = u0_0 * v1_0;
+    const V m12 = x[3] * y[4];
+    const V m13 = u0_1 * v1_2;
+    const V m14 = u0_0 * v1_3;
+    const V m15 = u0_3 * v1_3;
+    const V m16 = u0_2 * v1_1;
+    const V m17 = x[0] * y[5];
+    const V m18 = x[2] * y[6];
+    const V m19 = x[1] * y[7];
+    const V m20 = x[3] * v0_5;
+    const V m21 = x[0] * v0_1;
+    const V m22 = x[2] * v0_4;
+    const V m23 = x[1] * v0_0;
+    const V m24 = u0_0 * y[1];
+    const V m25 = u0_3 * y[2];
+    const V m26 = x[3] * v0_1;
+    const V m27 = x[0] * v0_5;
+    const V m28 = x[2] * v0_0;
+    const V m29 = x[1] * v0_4;
+    const V m30 = u0_0 * y[3];
+    const V m31 = u0_3 * y[0];
+
+    const V h0 = m30 + m31;
+    const V h1 = m25 - m24;
+    out[3] = m20 + h1 - m21;
+    out[2] = m22 + h1 - m23;
+    out[1] = h0 - m26 - m27;
+    out[0] = h0 - m28 - m29;
+    const V h6 = m18 - m7;
+    const V h7 = m17 - m8 - h6;
+    const V h8 = m2 + m19;
+    const V h9 = m9 + m12;
+    const V h10 = h7 - h8 - h9;
+    const V h11 = m3 + m13 - h10;
+    const V h12 = OT_FMA(m16 - m6 - h10, h6, -2);
+    out[7] = OT_FMA(m10, h9, 2) - m0 - h12;
+    out[6] = OT_FMA(m4 + m14 + h12, h8, -2);
+    out[5] = OT_FMA(m11, h7, 2) + h11 - m1;
+    out[4] = m5 + m15 - h11;

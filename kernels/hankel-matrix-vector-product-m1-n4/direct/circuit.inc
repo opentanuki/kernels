@@ -1,0 +1,10 @@
+/* Generated from circuit C000240,
+ * hankel-matrix-vector-product-direct-m1-n4.txt by tools/circuit_body.py: 4
+ * products and 3 linear gates, of which 0 are weighted gates OT_FMA(v, u,
+ * w). Inputs x, y and output out. */
+    const V m_a0_b0 = x[0] * y[0];
+    const V m_a1_b1 = x[1] * y[1];
+    const V m_a2_b2 = x[2] * y[2];
+    const V m_a3_b3 = x[3] * y[3];
+
+    out[0] = m_a0_b0 + m_a1_b1 + m_a2_b2 + m_a3_b3;

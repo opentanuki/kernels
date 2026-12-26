@@ -9,7 +9,8 @@ powers of two from the largest to the smallest finite magnitudes. When it
 also vanishes at nonzero inputs, as for the bicomplex and biquaternion norms
 and the real part of a dual quaternion, a second sweep adds a perturbation of
 size 2^-k to random unit inputs with zero norm. The study reports the observed
-errors. It sets no threshold.
+errors. It sets no threshold: the manifests record the inputs that each
+implementation accepts, and the sweeps run across and beyond those ranges.
 
 Run python -m stability.singular --map quaternion-inverse after installing the
 kernels.
@@ -26,28 +27,7 @@ import opentanuki_kernels as ot
 
 from .definition import read_map
 from .metrics import rational
-
-
-def zero_norm(map_slug, rng, n):
-    """Random unit inputs with zero norm, or None when the norm vanishes only at zero."""
-    if map_slug == "bicomplex-inverse":
-        # z1 = ±i1 z2 gives z1^2 + z2^2 = 0.
-        c, d = rng.standard_normal((2, n))
-        sign = rng.choice([-1, 1], n)
-        rows = np.stack([-sign * d, sign * c, c, d], axis=1)
-    elif map_slug == "biquaternion-inverse":
-        # q = a + h b with |a| = |b| and a orthogonal to b.
-        a, b = rng.standard_normal((2, n, 4))
-        a /= np.linalg.norm(a, axis=1, keepdims=True)
-        b -= np.sum(a * b, axis=1, keepdims=True) * a
-        b /= np.linalg.norm(b, axis=1, keepdims=True)
-        rows = np.concatenate([a, b], axis=1)
-    elif map_slug == "dual-quaternion-inverse":
-        # A zero real part p gives the norm p conj(p) = 0.
-        rows = np.concatenate([np.zeros((n, 4)), rng.standard_normal((n, 4))], axis=1)
-    else:
-        return None
-    return rows / np.linalg.norm(rows, axis=1, keepdims=True)
+from .thresholds import zero_norm
 
 
 def sweeps(map_slug, dimension, dtype, samples, rng):

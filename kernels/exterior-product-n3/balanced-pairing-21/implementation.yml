@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000874
+name: Exterior multiplication on three generators with 21 products and 49 additions
+algorithm_slug: balanced-21-product-decomposition-of-the-three-generator-exterior-pairing
+placeholder_references: false
+map: M000326
+algorithm: A000896
+circuit: C001042
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_exterior_product_n3_balanced_pairing_21_f32
+  float64: ot_exterior_product_n3_balanced_pairing_21_f64
+variants:
+  scalar: {kernel: K004366, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K004367, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K004368, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K004369, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K004370, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

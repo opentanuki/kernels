@@ -1,0 +1,27 @@
+{
+ "map": "M001468",
+ "slug": "matrix-power",
+ "name": "Matrix power",
+ "instance": {"d": 1, "n": 2},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.MatrixPower", "declaration": "Catalogue.matrixPower", "application": "matrixPower 2 1 R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]]
+  ],
+  [
+   ["1", ["a1"]]
+  ],
+  [
+   ["1", ["a2"]]
+  ],
+  [
+   ["1", ["a3"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 1}
+}

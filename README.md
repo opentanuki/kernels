@@ -212,7 +212,9 @@ of its implementation. Every other map works the same way with generic
 input families, and each implementation without divisions must stay within
 an a priori rounding bound. For the inverses,
 `python -m stability.singular --map quaternion-inverse` measures the error
-as the inputs approach a zero norm.
+as the inputs approach a zero norm. The manifest of an inverse states the
+[inputs it accepts](stability/README.md#accepted-inputs), such as the range
+of norms in each precision, outside which its outputs may be inaccurate.
 The workflow adds a separate stability artifact with JSON and
 Markdown summaries and a compressed file containing every input and output.
 

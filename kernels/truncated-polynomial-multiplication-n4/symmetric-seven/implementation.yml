@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000873
+name: Seven products for polynomial multiplication modulo the fourth power
+algorithm_slug: seven-products-for-polynomial-multiplication-modulo-the-fourth-power
+placeholder_references: false
+map: M000310
+algorithm: A000895
+circuit: C001040
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n4_symmetric_seven_f32
+  float64: ot_truncated_polynomial_multiplication_n4_symmetric_seven_f64
+variants:
+  scalar: {kernel: K004361, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K004362, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K004363, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K004364, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K004365, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000546
+name: Three-tap filtering by nested sample differences
+algorithm_slug: nested-constant-blocks-of-a-three-by-three-hankel-matrix
+placeholder_references: false
+map: M001276
+algorithm: A000512
+circuit: C000582
+abi_version: 3
+parameters: {m: 3, r: 3}
+input_dimensions: [3, 5]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_finite_impulse_response_filtering_m3_r3_6_products_m3_r3_2_f32
+  float64: ot_finite_impulse_response_filtering_m3_r3_6_products_m3_r3_2_f64
+variants:
+  scalar: {kernel: K002726, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002727, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002728, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K002729, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K002730, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

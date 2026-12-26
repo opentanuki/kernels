@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000854
+name: Toeplitz-plus-Hankel product of order two with four products
+algorithm_slug: toeplitz-plus-hankel-product-of-order-two-with-four-products
+placeholder_references: false
+map: M000108
+algorithm: A000873
+circuit: C001013
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4, 2]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_toeplitz_plus_hankel_matrix_vector_product_n2_combined_entry_four_f32
+  float64: ot_toeplitz_plus_hankel_matrix_vector_product_n2_combined_entry_four_f64
+variants:
+  scalar: {kernel: K004266, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K004267, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K004268, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K004269, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K004270, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

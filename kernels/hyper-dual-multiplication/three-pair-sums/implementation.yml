@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000542
+name: Hyper-dual multiplication with eight integral products
+algorithm_slug: hyper-dual-multiplication-with-eight-integral-products
+placeholder_references: false
+map: M001042
+algorithm: A000508
+circuit: C000578
+abi_version: 3
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hyper_dual_multiplication_three_pair_sums_f32
+  float64: ot_hyper_dual_multiplication_three_pair_sums_f64
+variants:
+  scalar: {kernel: K002706, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002707, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002708, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K002709, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K002710, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

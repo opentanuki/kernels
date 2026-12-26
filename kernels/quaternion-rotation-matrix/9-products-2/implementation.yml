@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000633
+name: Quaternion rotation matrix with shared doubled products
+algorithm_slug: quaternion-rotation-matrix-nine-products
+placeholder_references: false
+map: M000012
+algorithm: A000025
+circuit: C000677
+abi_version: 3
+input_dimensions: [4]
+output_dimension: 9
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_quaternion_rotation_matrix_9_products_2_f32
+  float64: ot_quaternion_rotation_matrix_9_products_2_f64
+variants:
+  scalar: {kernel: K003161, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K003162, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K003163, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K003164, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K003165, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

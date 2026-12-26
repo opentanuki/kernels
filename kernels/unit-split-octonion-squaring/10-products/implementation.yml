@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000570
+name: Split octonion squaring on the unit sphere with ten products
+algorithm_slug: split-octonion-squaring-on-the-unit-sphere-with-ten-products
+placeholder_references: false
+map: M001600
+algorithm: A000535
+circuit: C000607
+abi_version: 3
+input_dimensions: [8]
+output_dimension: 8
+input_domain:
+  equations: [x0^2 + x1^2 + x2^2 + x3^2 + x4^2 + x5^2 + x6^2 + x7^2 = 1]
+  description: The sum of squares of the eight input coordinates is one.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unit_split_octonion_squaring_10_products_f32
+  float64: ot_unit_split_octonion_squaring_10_products_f64
+variants:
+  scalar: {kernel: K002846, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002847, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002848, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K002849, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K002850, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001332
+name: Pentarnion squaring on the unit sphere with five products
+algorithm_slug: pentarnion-squaring-by-doubling-and-tripling-on-the-unit-sphere
+placeholder_references: false
+map: M000022
+algorithm: A000305
+circuit: C000348
+abi_version: 3
+basis: ["1", I, J, K, L]
+input_dimensions: [5]
+output_dimension: 5
+input_domain:
+  equations: [x0^2 + x1^2 + x2^2 + x3^2 + x4^2 = 1]
+  description: The five input coordinates have squared sum one.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unit_pentarnion_squaring_unit_scalar_square_f32
+  float64: ot_unit_pentarnion_squaring_unit_scalar_square_f64
+variants:
+  scalar: {kernel: K006656, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K006657, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K006658, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K006659, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K006660, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

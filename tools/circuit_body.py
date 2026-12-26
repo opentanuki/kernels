@@ -24,6 +24,10 @@ rounded once in the coefficient type. A constant term c w enters as one
 literal. A copy y = x costs nothing, and a line whose value reaches no output
 is omitted.
 
+A circuit over a finite field, with a field line, is out of scope: render
+raises OutOfScope, and the command prints the reason and exits with status 3,
+the status of a skip.
+
 An algebraic constant, a real root of a polynomial with rational
 coefficients, becomes OT_CONSTANT(f, d), its value rounded once to float32 as
 f and once to float64 as d, which the template picks by precision. A scaling
@@ -52,6 +56,14 @@ RATIO_LIMIT = 1 << 24
 
 class CircuitError(ValueError):
     """The circuit breaks the format at a numbered line."""
+
+
+class OutOfScope(ValueError):
+    """The circuit computes over a finite field, which floating-point kernels do not model."""
+
+
+# The exit status of the command line for a circuit out of scope, as tools/structures.py uses it.
+OUT_OF_SCOPE_EXIT = 3
 
 
 def database_path(path=None):
@@ -168,7 +180,10 @@ class _Wire:
 
 
 def render(program, inputs=None, output=None, separate=False, source="the circuit"):
-    """Return the evaluation body of a parsed program."""
+    """Return the evaluation body of a parsed program. A program over a finite field raises OutOfScope."""
+    if getattr(program, "field", None) is not None:
+        raise OutOfScope(f"{source} computes over {program.field}, and floating-point kernels compute over the "
+                         f"real numbers")
     arity = len(program.inputs)
     inputs = list(inputs or [_prefix(g) or f"x{i}" for i, g in enumerate(program.inputs)])
     output = output or _prefix(program.outputs) or "out"
@@ -579,7 +594,11 @@ def main():
         program = parse(args.circuit.read_text(encoding="utf-8"), args.database)
     except (CircuitError, FileNotFoundError) as error:
         sys.exit(f"{args.circuit}: {error}")
-    text = render(program, args.inputs, args.output, args.separate, args.circuit.name)
+    try:
+        text = render(program, args.inputs, args.output, args.separate, args.circuit.name)
+    except OutOfScope as error:
+        print(f"skipped: {error}")
+        sys.exit(OUT_OF_SCOPE_EXIT)
     if args.compare:
         output = args.output or _prefix(program.outputs) or "out"
         try:

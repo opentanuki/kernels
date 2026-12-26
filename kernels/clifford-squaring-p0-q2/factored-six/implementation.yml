@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000929
+name: Clifford squaring in signature (0,2) with six products
+algorithm_slug: clifford-squaring-in-signature-0-2-with-six-products
+placeholder_references: false
+map: M000691
+algorithm: A000959
+circuit: C001116
+abi_version: 3
+parameters: {p: 0, q: 2}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_squaring_p0_q2_factored_six_f32
+  float64: ot_clifford_squaring_p0_q2_factored_six_f64
+variants:
+  scalar: {kernel: K004641, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K004642, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K004643, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K004644, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K004645, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

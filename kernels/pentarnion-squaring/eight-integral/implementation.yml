@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000323
+name: Pentarnion squaring with eight products over the integers
+algorithm_slug: pentarnion-squaring-by-a-sum-and-a-difference
+placeholder_references: false
+map: M000022
+algorithm: A000300
+circuit: C000343
+abi_version: 3
+basis: ["1", I, J, K, L]
+input_dimensions: [5]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pentarnion_squaring_eight_integral_f32
+  float64: ot_pentarnion_squaring_eight_integral_f64
+variants:
+  scalar: {kernel: K001611, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K001612, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K001613, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K001614, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K001615, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

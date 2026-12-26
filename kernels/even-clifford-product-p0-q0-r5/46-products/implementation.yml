@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001349
+name: Even Clifford product with 46 products for p = 0, q = 0, r = 5
+algorithm_slug: multiplication-with-46-products-in-the-even-exterior-algebra-on-five-generators
+placeholder_references: false
+map: M001206
+algorithm: A001956
+circuit: C002212
+abi_version: 3
+parameters: {p: 0, q: 0, r: 5}
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_even_clifford_product_p0_q0_r5_46_products_f32
+  float64: ot_even_clifford_product_p0_q0_r5_46_products_f64
+variants:
+  scalar: {kernel: K006741, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K006742, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K006743, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K006744, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K006745, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

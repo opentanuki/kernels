@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000505
+name: Bicomplex inverse by division in two stages
+algorithm_slug: bicomplex-inversion-by-successive-norm-divisions
+placeholder_references: false
+map: M001036
+algorithm: A000469
+circuit: C000536
+abi_version: 3
+basis: ["1", i1, i2, j]
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [(x0 + x3)^2 + (x1 - x2)^2, (x0 - x3)^2 + (x1 + x2)^2]
+  description: Both squared moduli are invertible, which is equivalent to invertibility of their product.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_bicomplex_inverse_successive_norm_divisions_f32
+  float64: ot_bicomplex_inverse_successive_norm_divisions_f64
+variants:
+  scalar: {kernel: K002521, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002522, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002523, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K002524, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K002525, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

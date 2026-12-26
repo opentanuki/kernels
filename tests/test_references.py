@@ -15,7 +15,9 @@ import unittest
 
 import yaml
 
-from tools.body import Body, header_names
+from tools import structures
+from tools.body import EXACT_CONSTANTS, Body, header_names
+from tools.new_implementation import TOLERANCE
 from tools.references import (BICOMPLEX, BIQUATERNIONS, DUAL_QUATERNIONS, MAPS, OCTONIONS, PENTARNIONS, QUATERNIONS,
                               Poly, render)
 
@@ -114,6 +116,9 @@ class BodyTests(unittest.TestCase):
             for path in sorted(directory.glob("*/circuit.inc")):
                 record = yaml.safe_load((path.parent / "implementation.yml").read_text(encoding="utf-8"))
                 dims, out = record["input_dimensions"], record["output_dimension"]
+                constants = "OT_CONSTANT" in (directory / "definition.inc").read_text(encoding="utf-8")
+                if constants:
+                    structures.register(record["map"], EXACT_CONSTANTS, ROOT)
                 definition = Body.read(directory / "definition.inc", inputs, output, out)
                 body = Body.read(path, inputs, output, out)
                 rng = random.Random(path.parent.name)
@@ -125,7 +130,13 @@ class BodyTests(unittest.TestCase):
                     except ZeroDivisionError:
                         continue
                     with self.subTest(implementation=str(path.parent.relative_to(ROOT))):
-                        self.assertEqual(body.exact(*args), expected)
+                        if constants:
+                            # Constants rounded in different combinations agree only approximately.
+                            bound = [TOLERANCE * m for m in definition.magnitude(*args)]
+                            got = body.exact(*args)
+                            self.assertTrue(all(abs(a - b) <= t for a, b, t in zip(got, expected, bound)))
+                        else:
+                            self.assertEqual(body.exact(*args), expected)
                     checked += 1
 
 

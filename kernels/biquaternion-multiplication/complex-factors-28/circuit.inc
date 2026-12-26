@@ -1,0 +1,135 @@
+/* Generated from circuit C000442,
+ * biquaternion-multiplication-complex-factors-28.txt by
+ * tools/circuit_body.py: 28 products and 78 linear gates, of which 12 are
+ * weighted gates OT_FMA(v, u, w), with 0 separate scalings and 2 negations.
+ * Inputs x, y and output out. */
+    const V xag1 = x[2] - x[0];
+    const V xag2 = x[2] + x[1];
+    const V xag3 = x[3] + x[0];
+    const V xag4 = x[3] - x[1];
+    const V xag5 = xag1 + xag4;
+    const V xag6 = OT_FMA(xag5, x[0], 2);
+    const V xag7 = OT_FMA(xag5, x[1], 2);
+    const V yag1 = x[6] - x[4];
+    const V yag2 = x[6] + x[5];
+    const V yag3 = x[7] + x[4];
+    const V yag4 = x[7] - x[5];
+    const V yag5 = yag1 + yag4;
+    const V yag6 = OT_FMA(yag5, x[4], 2);
+    const V yag7 = OT_FMA(yag5, x[5], 2);
+    const V xbg1 = y[1] - y[0];
+    const V xbg2 = y[2] + y[0];
+    const V xbg3 = y[3] + y[1];
+    const V xbg4 = y[3] - y[2];
+    const V xbg5 = xbg1 + xbg4;
+    const V xbg6 = OT_FMA(xbg5, y[0], 2);
+    const V xbg7 = OT_FMA(-xbg5, y[3], 2);
+    const V ybg1 = y[5] - y[4];
+    const V ybg2 = y[6] + y[4];
+    const V ybg3 = y[7] + y[5];
+    const V ybg4 = y[7] - y[6];
+    const V ybg5 = ybg1 + ybg4;
+    const V ybg6 = OT_FMA(ybg5, y[4], 2);
+    const V ybg7 = OT_FMA(-ybg5, y[7], 2);
+
+    const V w0 = x[3] * xbg3;
+    const V q0 = x[7] * ybg3;
+    const V p0 = x[3] * ybg3;
+    const V h0 = x[7] * xbg3;
+
+    const V rm0 = w0 - q0;
+    const V im0 = p0 + h0;
+
+    const V w1 = x[2] * xbg2;
+    const V q1 = x[6] * ybg2;
+    const V p1 = x[2] * ybg2;
+    const V h1 = x[6] * xbg2;
+
+    const V rm1 = w1 - q1;
+    const V im1 = p1 + h1;
+
+    const V w2 = xag4 * xbg1;
+    const V q2 = yag4 * ybg1;
+    const V p2 = xag4 * ybg1;
+    const V h2 = yag4 * xbg1;
+
+    const V rm2 = w2 - q2;
+    const V im2 = p2 + h2;
+
+    const V w3 = xag2 * xbg7;
+    const V q3 = yag2 * ybg7;
+    const V p3 = xag2 * ybg7;
+    const V h3 = yag2 * xbg7;
+
+    const V rm3 = w3 - q3;
+    const V im3 = p3 + h3;
+    const V s4 = xag3 + yag3;
+    const V d4 = xag3 - yag3;
+    const V l4 = xbg6 + ybg6;
+
+    const V w4 = xag3 * l4;
+    const V q4 = s4 * ybg6;
+    const V p4 = d4 * xbg6;
+
+    const V rm4 = w4 - q4;
+    const V im4 = w4 - p4;
+    const V s5 = xag1 + yag1;
+    const V d5 = xag1 - yag1;
+    const V l5 = xbg4 + ybg4;
+
+    const V w5 = xag1 * l5;
+    const V q5 = s5 * ybg4;
+    const V p5 = d5 * xbg4;
+
+    const V rm5 = w5 - q5;
+    const V im5 = w5 - p5;
+    const V s6 = xag6 + yag6;
+    const V d6 = xag6 - yag6;
+    const V l6 = y[0] + y[4];
+
+    const V w6 = xag6 * l6;
+    const V q6 = s6 * y[4];
+    const V p6 = d6 * y[0];
+
+    const V rm6 = w6 - q6;
+    const V im6 = w6 - p6;
+    const V s7 = xag7 + yag7;
+    const V d7 = xag7 - yag7;
+    const V l7 = y[3] + y[7];
+
+    const V w7 = xag7 * l7;
+    const V q7 = s7 * y[7];
+    const V p7 = d7 * y[3];
+
+    const V rm7 = w7 - q7;
+    const V im7 = w7 - p7;
+    const V rog0 = rm1 + rm0;
+    const V rog1 = rog0 - rm7;
+    const V rog2 = rog0 - rm6;
+    const V rog3 = rm3 + rog1;
+    const V rog4 = rog3 - rm2;
+    const V rog5 = OT_FMA(rog4, rm1, -2);
+    const V rog6 = rog1 + rm5;
+    const V rog7 = rm4 + rm5;
+    const V rog8 = rog7 + rog2;
+    const V rog9 = OT_FMA(rog8, rm0, -2);
+    const V rog10 = rm2 - rog2;
+    out[0] = rog10;
+    out[1] = rog9;
+    out[2] = rog6;
+    out[3] = rog5;
+    const V iog0 = im1 + im0;
+    const V iog1 = iog0 - im7;
+    const V iog2 = iog0 - im6;
+    const V iog3 = im3 + iog1;
+    const V iog4 = iog3 - im2;
+    const V iog5 = OT_FMA(iog4, im1, -2);
+    const V iog6 = iog1 + im5;
+    const V iog7 = im4 + im5;
+    const V iog8 = iog7 + iog2;
+    const V iog9 = OT_FMA(iog8, im0, -2);
+    const V iog10 = im2 - iog2;
+    out[4] = iog10;
+    out[5] = iog9;
+    out[6] = iog6;
+    out[7] = iog5;

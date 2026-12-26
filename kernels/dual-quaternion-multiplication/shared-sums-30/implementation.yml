@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000302
+name: Dual quaternion multiplication with 30 products and 52 gates
+algorithm_slug: shared-linear-forms-in-a-30-product-dual-quaternion-multiplication
+placeholder_references: false
+map: M001057
+algorithm: A000280
+circuit: C000322
+abi_version: 3
+basis: ["1", i, j, k, ε, εi, εj, εk]
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_dual_quaternion_multiplication_shared_sums_30_f32
+  float64: ot_dual_quaternion_multiplication_shared_sums_30_f64
+variants:
+  scalar: {kernel: K001506, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K001507, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K001508, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K001509, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K001510, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

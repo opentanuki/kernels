@@ -1,0 +1,83 @@
+/* Generated from circuit C001021,
+ * cayley-dickson-commutator-alternating-twenty-two-n3.txt by
+ * tools/circuit_body.py: 22 products and 66 linear gates, of which 19 are
+ * weighted gates OT_FMA(v, u, w), with 7 separate scalings and 2 negations.
+ * Inputs x, y and output out. */
+    const V fx0 = x[4] + x[7];
+    const V fx1 = x[5] + x[6];
+    const V fx2 = x[7] - x[5];
+    const V fx3 = x[1] + x[3];
+    const V fx4 = x[6] - x[4];
+    const V fx5 = x[2] + fx2;
+    const V fx6 = x[3] - x[2];
+    const V fx7 = fx3 - x[2];
+    const V fx8 = fx0 - x[3];
+    const V fx9 = x[6] - x[1];
+    const V fx10 = OT_FMA(-fx7, x[3], 2);
+    const V fx11 = fx0 + fx1;
+    const V fx12 = OT_FMA(fx11, x[5], -2);
+    const V fx13 = OT_FMA(fx11, x[4], -2);
+    const V fx14 = fx13 - fx7;
+    const V fy0 = y[6] - y[4];
+    const V fy1 = y[5] + y[6];
+    const V fy2 = y[3] + y[6];
+    const V fy3 = y[1] + y[3];
+    const V fy4 = y[5] - y[2];
+    const V fy5 = y[3] - y[2];
+    const V fy6 = fy3 - y[2];
+    const V fy7 = OT_FMA(-fy6, y[3], 2);
+    const V fy8 = y[2] - y[1];
+    const V fy9 = y[4] + y[7];
+    const V fy10 = y[1] + fy9;
+    const V fy11 = fy9 - fy1;
+    const V fy12 = OT_FMA(fy11, fy0, 2);
+    const V fy13 = fy6 + fy11;
+    const V fy14 = y[7] - fy3;
+    const V fy15 = fy14 - fy4;
+    const V fy16 = fy2 + fy14;
+    const V fy17 = OT_FMA(fy3, y[7], 2);
+    const V fy18 = fy17 - fy10;
+    const V fy19 = fy17 - fy13;
+
+    const V fm0 = fx0 * fy4;
+    const V fm1 = fx1 * y[7];
+    const V fm2 = fx3 * y[7];
+    const V fm3 = fx3 * fy8;
+    const V fm4 = x[7] * fy7;
+    const V fm5 = fx12 * fy5;
+    const V fm6 = fx6 * fy0;
+    const V fm7 = fx10 * fy1;
+    const V fm8 = fx7 * fy10;
+    const V fm9 = x[6] * fy13;
+    const V fm10 = fx2 * fy18;
+    const V fm11 = x[3] * fy19;
+    const V fm12 = x[2] * fy2;
+    const V fm13 = fx5 * y[3];
+    const V fm14 = fx14 * y[1];
+    const V fm15 = fx1 * fy3;
+    const V fm16 = fx4 * fy1;
+    const V fm17 = fx13 * fy16;
+    const V fm18 = x[1] * fy15;
+    const V fm19 = fx9 * fy6;
+    const V fm20 = x[7] * fy12;
+    const V fm21 = fx8 * y[2];
+
+    const V fw0 = fm13 - fm12;
+    const V fw1 = fm2 - fw0;
+    const V fw2 = fm0 + fm21 - fm1;
+    const V fw3 = fm3 + fm16;
+    const V fw4 = fm20 + fw2;
+    const V fw5 = fw1 + fm19 - fm18;
+    const V fw6 = fm11 + fm21;
+    const V fw7 = fm4 + fm6 + fw1;
+    const V fw8 = OT_FMA(fw3, fm1, 2) + fw4 - fm17;
+    const V fw9 = OT_FMA(fm8 + fm14, fm2, -2) - fm15;
+    const V fw10 = OT_FMA(fm7, fw0, 2) + fw5 - fm5;
+    out[1] = OT_FMA(OT_FMA(2*fm13, fw4, 2), fm10, -2);
+    out[2] = OT_FMA(OT_FMA(OT_FMA(2*fm19, fm9, -2), fw2, -2), fw3, -2);
+    out[3] = OT_FMA(2*fw8, fm14, -2);
+    out[4] = OT_FMA(2*fm15, fw5, -2);
+    out[5] = OT_FMA(2*fw9, fw7, 2);
+    out[6] = OT_FMA(2*fw7, fw6, -2);
+    out[7] = OT_FMA(2*fw10, fw6, -2);
+    out[0] = fm0 - fm0;

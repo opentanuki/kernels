@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000509
+name: Three-tap filtering with six products and fourteen additions
+algorithm_slug: three-overlapping-row-sums-and-three-tap-differences
+placeholder_references: false
+map: M001276
+algorithm: A000473
+circuit: C000540
+abi_version: 3
+parameters: {m: 3, r: 3}
+input_dimensions: [3, 5]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_finite_impulse_response_filtering_m3_r3_6_products_f32
+  float64: ot_finite_impulse_response_filtering_m3_r3_6_products_f64
+variants:
+  scalar: {kernel: K002541, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002542, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002543, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K002544, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K002545, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

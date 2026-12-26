@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001398
+name: Clifford product on three null generators with a shared shifted coordinate
+algorithm_slug: clifford-product-on-three-null-generators-with-a-shared-shifted-coordinate
+placeholder_references: false
+map: M001200
+algorithm: A002291
+circuit: C002559
+abi_version: 3
+parameters: {p: 0, q: 0, r: 3}
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_degenerate_clifford_product_p0_q0_r3_21_products_p0_q0_r3_2_f32
+  float64: ot_degenerate_clifford_product_p0_q0_r3_21_products_p0_q0_r3_2_f64
+variants:
+  scalar: {kernel: K006986, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K006987, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K006988, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K006989, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K006990, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

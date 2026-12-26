@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000528
+name: Direct dual number inverse
+algorithm_slug: dual-number-inverse-direct-method
+placeholder_references: false
+map: M001024
+algorithm: A000493
+circuit: C000562
+abi_version: 3
+input_dimensions: [2]
+output_dimension: 2
+nonvanishing:
+  polynomials: [x0]
+  description: The common denominator of the outputs is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_dual_number_inverse_direct_f32
+  float64: ot_dual_number_inverse_direct_f64
+variants:
+  scalar: {kernel: K002636, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002637, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002638, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K002639, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K002640, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

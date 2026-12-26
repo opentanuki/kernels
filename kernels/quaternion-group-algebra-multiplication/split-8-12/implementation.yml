@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000815
+name: Quaternion group convolution with 8 quotient products and 12 quaternion products
+algorithm_slug: quaternion-group-algebra-multiplication-split-8-12
+placeholder_references: false
+map: M001281
+algorithm: A000821
+circuit: C000956
+abi_version: 3
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_quaternion_group_algebra_multiplication_split_8_12_f32
+  float64: ot_quaternion_group_algebra_multiplication_split_8_12_f64
+variants:
+  scalar: {kernel: K004071, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K004072, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K004073, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K004074, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K004075, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

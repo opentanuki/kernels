@@ -1,0 +1,28 @@
+{
+ "map": "M001043",
+ "slug": "hyper-dual-squaring",
+ "name": "Hyper-dual squaring",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.HyperDualNumbers", "declaration": "Catalogue.hyperDualSquaring", "application": "hyperDualSquaring R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]]
+  ],
+  [
+   ["2", ["a0", "a1"]]
+  ],
+  [
+   ["2", ["a0", "a2"]]
+  ],
+  [
+   ["2", ["a0", "a3"]],
+   ["2", ["a1", "a2"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

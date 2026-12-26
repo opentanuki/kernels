@@ -1,0 +1,27 @@
+{
+ "map": "M003573",
+ "slug": "addition-in-so3",
+ "name": "Addition in so(3)",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 3], "output": 3},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.AdditionsCatalogue", "declaration": "Catalogue.additionInSo3", "application": "additionInSo3 R"},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["1", ["b1"]]
+  ],
+  [
+   ["1", ["a2"]],
+   ["1", ["b2"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 1}
+}

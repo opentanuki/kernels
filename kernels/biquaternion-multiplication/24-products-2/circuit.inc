@@ -1,0 +1,76 @@
+/* Generated from circuit C001983,
+ * biquaternion-multiplication-24-products-2.txt by tools/circuit_body.py: 24
+ * products and 54 linear gates, of which 26 are weighted gates OT_FMA(v, u,
+ * w), with 6 separate scalings and 3 negations. Inputs x, y and output out. */
+    const V at8 = x[4] + x[2];
+    const V at11 = x[3] - x[5];
+    const V at14 = x[1] - x[7];
+    const V at17 = x[0] + x[6];
+    const V at20 = at17 - at8;
+    const V at21 = at11 + at14;
+    const V at9 = OT_FMA(at20, x[6], -2);
+    const V at10 = OT_FMA(-at20, x[0], 2);
+    const V at12 = OT_FMA(at21, x[7], 2);
+    const V at13 = OT_FMA(-at21, x[1], 2);
+    const V at15 = OT_FMA(at21, x[3], -2);
+    const V at16 = OT_FMA(at21, x[5], 2);
+    const V at18 = OT_FMA(at20, x[2], 2);
+    const V at19 = OT_FMA(at20, x[4], 2);
+    const V bt9 = y[4] + y[2];
+    const V bt10 = y[0] - y[6];
+    const V bt12 = y[3] - y[5];
+    const V bt13 = y[1] + y[7];
+    const V bt15 = y[5] + y[3];
+    const V bt16 = y[1] - y[7];
+    const V bt18 = y[2] - y[4];
+    const V bt19 = y[0] + y[6];
+    const V bt8 = bt10 + bt9;
+    const V bt11 = bt13 - bt12;
+    const V bt14 = bt16 + bt15;
+    const V bt17 = bt19 - bt18;
+
+    const V m0 = at8 * bt8;
+    const V m1 = at9 * bt9;
+    const V m2 = at10 * bt10;
+    const V m3 = at8 * bt11;
+    const V m4 = at9 * bt12;
+    const V m5 = at10 * bt13;
+    const V m6 = at11 * bt14;
+    const V m7 = at12 * bt15;
+    const V m8 = at13 * bt16;
+    const V m9 = at11 * bt17;
+    const V m10 = at12 * bt18;
+    const V m11 = at13 * bt19;
+    const V m12 = at14 * bt8;
+    const V m13 = at15 * bt10;
+    const V m14 = at16 * bt9;
+    const V m15 = at14 * bt11;
+    const V m16 = at15 * bt13;
+    const V m17 = at16 * bt12;
+    const V m18 = at17 * bt14;
+    const V m19 = at18 * bt16;
+    const V m20 = at19 * bt15;
+    const V m21 = at17 * bt17;
+    const V m22 = at18 * bt19;
+    const V m23 = at19 * bt18;
+
+    const V s17 = OT_FMA(0.5f*m21, m15, -0.5f);
+    const V s14 = OT_FMA(0.5f*m12, m18, 0.5f);
+    const V s11 = OT_FMA(0.5f*m9, m3, -0.5f);
+    const V s8 = OT_FMA(0.5f*m0, m6, 0.5f);
+    const V s19 = OT_FMA(OT_FMA(s17, m23, 0.5f), m17, -0.5f);
+    const V s18 = OT_FMA(OT_FMA(s17, m16, 0.5f), m22, -0.5f);
+    const V s16 = OT_FMA(OT_FMA(s14, m14, -0.5f), m20, -0.5f);
+    const V s15 = OT_FMA(OT_FMA(s14, m13, -0.5f), m19, -0.5f);
+    const V s13 = OT_FMA(0.5f*m5, m11, 0.5f) + s11;
+    const V s12 = OT_FMA(0.5f*m4, m10, 0.5f) + s11;
+    const V s10 = OT_FMA(OT_FMA(-s8, m2, 0.5f), m8, -0.5f);
+    const V s9 = OT_FMA(OT_FMA(s8, m1, 0.5f), m7, -0.5f);
+    out[0] = s19 + s10;
+    out[1] = s16 + s13;
+    out[6] = s19 - s10;
+    out[7] = s13 - s16;
+    out[4] = s18 + s9;
+    out[5] = s15 - s12;
+    out[2] = s9 - s18;
+    out[3] = s15 + s12;

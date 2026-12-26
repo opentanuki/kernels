@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000801
+name: Cayley-Dickson squaring after three doublings with fourteen products
+algorithm_slug: cayley-dickson-squaring-after-three-doublings-with-fourteen-products
+placeholder_references: false
+map: M000606
+algorithm: A000803
+circuit: C000936
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cayley_dickson_squaring_n3_factored_fourteen_f32
+  float64: ot_cayley_dickson_squaring_n3_factored_fourteen_f64
+variants:
+  scalar: {kernel: K004001, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K004002, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K004003, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K004004, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K004005, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

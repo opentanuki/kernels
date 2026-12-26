@@ -160,7 +160,28 @@ nonzero inputs, as for the bicomplex numbers, the biquaternions and the
 dual quaternions, it also perturbs random inputs of zero norm by 2^-k. Its
 tables give the median and largest relative errors, in units of u, and the
 number of rows with an output that is not finite, at each step. The study
-sets no threshold.
+sets no threshold, and its sweeps run across and beyond the accepted inputs
+below.
+
+## Accepted inputs
+
+The manifest of a dividing implementation may state the inputs that it
+accepts in each coefficient type, as described in the
+[specification](../SPECIFICATION.md#accepted-inputs). Outside them, its
+outputs may be inaccurate or not finite. In the following table, N(x) is
+the norm that the kernels divide by, p and q are the quaternion part and
+the dual part of a dual quaternion, and κ = |x|² / |N(x)| is the condition
+number of a bicomplex number or a biquaternion, whose norm N(x) is complex.
+
+| Implementations | float32 | float64 |
+|---|---|---|
+| Quaternion, pentarnion and octonion inverses | 2⁻¹²⁰ ≤ N(x) ≤ 2¹²⁰ | 2⁻¹⁰¹⁶ ≤ N(x) ≤ 2¹⁰¹⁶ |
+| Dual quaternion inverses | 2⁻¹²⁰ ≤ \|p\|² ≤ 2¹²⁰ and \|q\| ≤ 2⁶⁰ \|p\| | 2⁻¹⁰¹⁶ ≤ \|p\|² ≤ 2¹⁰¹⁶ and \|q\| ≤ 2⁴⁸⁰ \|p\| |
+| Bicomplex `direct`, `4-products`, `6-products` and `8-products`, biquaternion `direct` and `two-divisions` | 2⁻²⁸ ≤ \|x\| ≤ 2³⁰ and κ ≤ 2¹² | 2⁻²⁵² ≤ \|x\| ≤ 2²⁵² and κ ≤ 2²⁵ |
+| Bicomplex `11-products` and biquaternion `reciprocal` | 2⁻²⁵ ≤ \|x\| ≤ 2³⁰ and κ ≤ 2¹² | 2⁻²⁴⁰ ≤ \|x\| ≤ 2²⁵² and κ ≤ 2²⁵ |
+
+The other dividing implementations state no thresholds, so the tests
+compare them with the exact inverse only at well-conditioned inputs.
 
 ## Inspect a worst case
 

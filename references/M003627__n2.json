@@ -1,0 +1,19 @@
+{
+ "map": "M003627",
+ "slug": "boolean-semilattice-inverse",
+ "name": "Boolean union semilattice algebra inverse",
+ "instance": {"n": 2},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.InversesCombinatorial", "declaration": "Catalogue.booleanSemilatticeInverse", "application": "booleanSemilatticeInverse 2 R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  {"numerator": [["1", []]], "denominator": [["1", ["a0"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["1", ["a0", "a1"]], ["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["1", ["a0", "a2"]], ["1", ["a0", "a0"]]]},
+  {"numerator": [["1", ["a1", "a2", "a3"]], ["1", ["a1", "a2", "a2"]], ["1", ["a1", "a1", "a2"]], ["2", ["a0", "a1", "a2"]], ["-1", ["a0", "a0", "a3"]]], "denominator": [["1", ["a0", "a1", "a2", "a3"]], ["1", ["a0", "a1", "a2", "a2"]], ["1", ["a0", "a1", "a1", "a2"]], ["1", ["a0", "a0", "a2", "a3"]], ["1", ["a0", "a0", "a2", "a2"]], ["1", ["a0", "a0", "a1", "a3"]], ["3", ["a0", "a0", "a1", "a2"]], ["1", ["a0", "a0", "a1", "a1"]], ["1", ["a0", "a0", "a0", "a3"]], ["2", ["a0", "a0", "a0", "a2"]], ["2", ["a0", "a0", "a0", "a1"]], ["1", ["a0", "a0", "a0", "a0"]]]}
+ ],
+ "structure": {"type": "rational"}
+}

@@ -33,6 +33,7 @@ form `K` followed by six digits.
 | `output_dimension` | The number of coefficients of the output. |
 | `input_domain` | Equations that the inputs must satisfy, such as unit length, when the kernels compute the map only there. |
 | `nonvanishing` | Polynomials in the inputs that the kernels divide by, so that the outputs are finite where they are not near zero. |
+| `thresholds` | The inputs that a dividing implementation accepts in each coefficient type, as described under [accepted inputs](#accepted-inputs). |
 | `planar` | Also export planar entry points. |
 | `symbols` | The C entry point for each supported coefficient type. |
 | `variants` | The kernel ID, source file, processor requirements and `fused_multiply_add` tag of each backend. |
@@ -158,7 +159,10 @@ gate `OT_FMA(v, u, w)` evaluates v + w·u for a constant weight w, and a
 multiply-add `OT_MULADD(x, y, w)` evaluates x·y + w for three values of
 type V. The operators `/` and `1 / x` divide lane by lane. `OT_SPLAT(c)` is
 the constant c as a value of type V, and `OT_RATIO(p, q)` is the quotient
-p/q of two integers below 2²⁴, rounded once to the coefficient type. In
+p/q of two integers below 2²⁴, rounded once to the coefficient type.
+`OT_CONSTANT(f, d)` is an algebraic constant such as cos(π/8), whose value
+rounded once to float32 is the literal f and rounded once to float64 is the
+literal d; the template picks the literal of the current precision. In
 vector code, `OT_RELOAD()` loads the current block of inputs again into the
 input arrays in scope, which lets a body recompute screened lanes from the
 stored inputs. `OT_LOCAL(name)` names a helper of the current precision, and
@@ -174,9 +178,11 @@ vector, so that every row rounds as in a complete vector.
 
 A circuit file in the catalogue's circuit-text format is a straight-line
 program. Its input lines list the coordinates of each input in basis order,
-in argument order. Its constant lines name positive rational constants, and
-its output line lists the names holding the output coordinates, which may
-include inputs and constants. Every other line assigns a product `x * y`
+in argument order. Its constant lines name positive rational constants or
+real algebraic constants `constant c = root(p, a)`, the root of the
+polynomial p near the decimal a, and its output line lists the names
+holding the output coordinates, which may include inputs and constants.
+Every other line assigns a product `x * y`
 with an optional coefficient, a linear combination such as `v - 2*u` or
 `v - u/2` evaluated from left to right, a quotient `x / y`, a reciprocal
 `1 / x` or a fused multiply-add `fma(x, y, w)`, which is x·y + w rounded
@@ -201,9 +207,10 @@ w = ±1, the weighted gate `OT_FMA(v, u, w)` when w is another power of two,
 and a separate scaling and addition for any other weight. With
 `--separate`, powers of two also become separate scalings, which keeps a
 body unfused under every tag. A weight or constant with an exact float32
-value is written as a literal, and any other rational one as
-`OT_RATIO(p, q)`. A constant term c of a combination with weight w enters
-as the single literal c·w. A fused multiply-add becomes
+value is written as a literal, any other rational one as `OT_RATIO(p, q)`
+and an algebraic constant as `OT_CONSTANT(f, d)`, with the sign of a
+scaling folded into it. A constant term c of a combination with weight w
+enters as the single literal c·w. A fused multiply-add becomes
 `OT_MULADD(x, y, w)`. A copy line costs nothing, and an output read
 nowhere else is assigned where it is computed.
 
@@ -294,10 +301,15 @@ declaration under `lean`. A description gives the following fields.
 | `kind`, `arity`, `dimensions` | `multilinear`, `polynomial` or `rational`, the number of inputs, and the dimension of each input and of the output. |
 | `base_ring` | The base ring's type, its Lean name and its constraints and assumptions. |
 | `variables` | The names of the coordinates of each input. |
+| `constants` | Optional real algebraic constants, each with a `name`, a `polynomial` with rational coefficients, a decimal approximation `root`, and its `value` and `lean` expression. |
 | `outputs` | For each output coordinate, a list of terms `[coefficient, [factors]]`. A rational map gives an object with a `numerator` and a `denominator`, each such a list. |
 | `structure` | `{"type": "tensor", "shape": [...], "entries": [[i_1, ..., i_k, j, c], ...]}` for a multilinear map, `{"type": "polynomials", "degree": d}` or `{"type": "rational"}`. |
 
-A coefficient is an integer or a fraction p/q written as a string. A factor
+A coefficient is an integer or a fraction p/q written as a string, or, for
+a description with constants, a polynomial in their names such as `-c3` or
+`2*c1^2 - 1`. A constant is the real root of its polynomial within one unit
+of the last digit of `root`, or, when its polynomial involves earlier
+constants and is linear in it, the value that the polynomial gives it. A factor
 names one input coordinate, repeated or written `a0^2` for a power. A tensor
 entry adds c times the product of coordinate i_1 of the first input, up to
 coordinate i_k of the last input, to output coordinate j. The tensor and the
@@ -309,7 +321,10 @@ terms of a multilinear map must agree. A rational map may also give
 polynomials, from the tensor for a multilinear map and from the terms
 otherwise, and [`tools/references.py`](tools/references.py) writes the
 definition from them with one named denominator for each distinct
-denominator. No circuit enters this computation. A hand-written formula
+denominator. An irrational coefficient stays exact, as a polynomial in the
+constants, and the definition writes it as one literal `OT_CONSTANT(f, d)`
+of its value, which [`stability/constants.py`](stability/constants.py)
+computes to within 2⁻²⁰⁰. No circuit enters this computation. A hand-written formula
 takes precedence, and the tests require every description of a map with
 such a formula to give the same polynomials.
 
@@ -325,8 +340,9 @@ lists the exports outside floating-point arithmetic.
 The kernels compute in floating-point arithmetic, which models the real
 numbers. A map over a finite field, over a ring of positive characteristic
 or over the complex numbers lies outside it, and so does a map with a
-coefficient that is not rational. The generator refuses such a map and
-names the reason, because its kernels would compute another function.
+coefficient that is neither rational nor a polynomial in real algebraic
+constants, such as a complex root of unity. The generator refuses such a map
+and names the reason, because its kernels would compute another function.
 
 ### Fused multiply-add
 
@@ -525,6 +541,21 @@ in the order of the stability study's direct baseline but doubles each
 squared term after its product rather than before, which avoids an overflow
 when the other factor is small. The two agree byte for byte on the study's inputs.
 
+A map with algebraic constants, such as a discrete cosine transform, has
+irrational coefficients. Its definition and its bodies write each such
+coefficient as `OT_CONSTANT(f, d)`, the exact value rounded once to float32
+as f and once to float64 as d. The template expands it to f in float32
+kernels and to d in float64 kernels, so every kernel of one precision uses
+the same rounded constant and the byte-for-byte comparisons still hold. The
+timing reference in `long double` takes d. The exact evaluation of a body in
+the tests and the stability study reads each literal d as the constant
+itself, to within 2⁻²⁰⁰, from the constants and coefficients of the map's
+structure description. The generator compares the definition, the body and
+the database's exact evaluation of a circuit with constants within 2⁻⁴⁰ of
+the definition's magnitude at each point, because a circuit may combine
+rounded constants differently from the definition. The NEON check evaluates
+the reference definition in double precision with d.
+
 All kernels of an implementation evaluate the same formula with
 contraction and reassociation disabled. A fused instruction appears only
 in a weighted gate whose weight is a power of two or in a multiply-add of
@@ -537,7 +568,16 @@ byte for byte, and a batch of n rows must give the first n rows of a
 longer batch. Tests cover empty batches, partial vectors, strides larger
 than the count and unavailable backends. The scalar kernel of every
 division-free body must stay within the rounding bound described under
-[stability study](#stability-study). The Python wrapper copies
+[stability study](#stability-study), measured against the map's reference
+definition. On a map whose input domain is the unit sphere, the stored
+inputs lie within a few units of roundoff of the sphere, so the tests allow
+16 u times the size of each coordinate beyond the bound, where the size is
+the definition evaluated at the absolute values of the inputs. Every
+dividing map is an inverse x ↦ y. Its scalar kernel must satisfy
+|ŷ − y| ≤ 64 u κ |y|, where y is the exact inverse of the stored input,
+ŷ the computed one, and κ = max(1, |x| |y|) the condition number of the
+input under Euclidean norms. The tests check this bound at well-conditioned
+inputs and at inputs spread over the accepted ranges of the manifest. The Python wrapper copies
 strided or unaligned inputs as needed and returns a new array. When every
 input is Fortran-ordered it calls the planar kernel without copying and
 returns a Fortran-ordered array. Inputs must have matching native floating
@@ -701,6 +741,50 @@ applies to the circuit's own exact value, and the study records how far
 that value lies from the map's. A dividing implementation has no bound.
 For those, `python -m stability.singular` measures the error as the inputs
 approach a zero norm, without setting a threshold.
+
+### Accepted inputs
+
+A dividing kernel loses accuracy as its divisor approaches zero, and its
+intermediate values overflow or underflow at extreme scales. The
+`thresholds` of its manifest therefore state the inputs that it accepts in
+each coefficient type, outside which its outputs may be inaccurate or not
+finite. Each threshold gives the base-2 logarithms of the least and the
+greatest accepted value of one of four quantities of the input x.
+
+| Quantity | Value |
+|---|---|
+| `divisor` | The single polynomial of `nonvanishing`, such as the squared norm of a quaternion. |
+| `norm` | The Euclidean norm \|x\| of the coordinates. |
+| `condition` | The condition number \|x\|² / √P, where P is the product of the polynomials of `nonvanishing`. |
+| `dual` | The ratio \|q\| / \|p\| of the Euclidean norms of the dual part q and the real part p of a dual number, whose coordinates are the second and the first half of x. |
+
+An input is accepted when it satisfies every threshold of its coefficient
+type. For the bicomplex numbers and the biquaternions, P is the squared
+modulus of the complex norm N(x), so the condition number is |x|² / |N(x)|.
+For example, the direct biquaternion inverse accepts, in float32, the
+inputs with 2⁻²⁸ ≤ |x| ≤ 2³⁰ and |x|² / |N(x)| ≤ 2¹², written as
+
+```yaml
+thresholds:
+  float32: {norm: [-28, 30], condition: [0, 12]}
+  float64: {norm: [-252, 252], condition: [0, 25]}
+```
+
+The dual part of an invertible dual number may vanish, so the lower end of
+the dual ratio may be null, which accepts every ratio down to zero. The
+direct dual quaternion inverse, for example, accepts in float32 the inputs
+with 2⁻¹²⁰ ≤ |p|² ≤ 2¹²⁰ and |q| ≤ 2⁶⁰ |p|, written as
+`{divisor: [-120, 120], dual: [null, 60]}`.
+
+[`stability/thresholds.py`](stability/thresholds.py) decides in exact
+arithmetic whether a stored input is accepted, and the tests compare each
+inverse with its exact value at accepted inputs. The registry requires
+thresholds to belong to an implementation with `nonvanishing`
+polynomials, to cover only its coefficient types, to give `divisor` only
+with a single polynomial, to give `dual` only for a single input with an
+even number of coordinates, and to give each range a lower end no greater
+than its upper end. The [stability study](stability/README.md#accepted-inputs)
+lists the thresholds of the current implementations.
 
 ## Distribution
 

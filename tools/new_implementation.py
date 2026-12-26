@@ -9,6 +9,8 @@ benchmarks/maps/<map>.c and the stability module stability/maps/<map>.py.
 The definition comes from the hand-written coordinate formula in
 tools/references.py when the map has one, and otherwise from the map's
 structure description in references/, which tools/structures.py reads. A
+circuit restricted to the unit sphere gets the map directory unit-<map>,
+whose definition is that of <map> when nothing describes it on the sphere. A
 circuit for one instance of a parameterized map, such as n = 2, gets the map
 directory <map>-n2.
 
@@ -31,6 +33,7 @@ import textwrap
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import body as bodies  # noqa: E402
 import circuit_body  # noqa: E402
 from body import Body, header_names  # noqa: E402
 import references  # noqa: E402
@@ -45,6 +48,9 @@ BACKENDS = {  # backend: (architecture, requirements, vector width in bytes, fus
     "neon": ("aarch64", ["neon"], 16, True),
 }
 POINTS = 6
+# With algebraic constants, the definition, the body and the database's evaluation agree within this fraction of
+# the definition's magnitude, which covers constants rounded to float64 where no exact value is registered.
+TOLERANCE = Fraction(1, 2 ** 40)
 
 
 def load(path):
@@ -275,14 +281,41 @@ def sphere_point(rng, dimension):
     return [2 * c / (s + 1) for c in t] + [(s - 1) / (s + 1)]
 
 
+def constant_values(program, table=None):
+    """The value of each algebraic constant of a parsed circuit within 2^-200, by its variable in the database's
+    exact evaluation. With a table, also record each value and its negative under the float64 literal of
+    OT_CONSTANT(f, d), as tools/body.py reads them."""
+    out = {}
+    for constant in getattr(program, "algebraic", {}).values():
+        bounds = constant.bounds(Fraction(1, 2 ** 200))
+        value = (bounds[0] + bounds[1]) / 2 if isinstance(bounds, tuple) else Fraction(bounds)
+        out[constant.index] = value
+        if table is not None:
+            for v in (value, -value):
+                table[Fraction(repr(float(circuit_body.round_binary(v, 53, -1022))))] = v
+    return out
+
+
+def _agree(ours, theirs, magnitude, approximate):
+    if not approximate:
+        return tuple(ours) == tuple(theirs)
+    return all(abs(a - b) <= TOLERANCE * m for a, b, m in zip(ours, theirs, magnitude))
+
+
 def check(db, program, record, directory, slug, names, output, sphere, seed=44):
     """Compare the database's exact evaluation of the circuit with the definition and the generated body at random
-    rational points. Return the number of points compared."""
+    rational points. Return the number of points compared. With algebraic constants the values agree within
+    TOLERANCE of the definition's magnitude, since every side evaluates the constants approximately."""
     module = db.module
     dims = [len(g) for g in program.inputs]
     output_dimension = len(program.outputs)
+    constants = constant_values(program, bodies.EXACT_CONSTANTS)
+    manifest_path = directory / slug / "implementation.yml"
+    if manifest_path.is_file():
+        structures.register(load(manifest_path).get("map"), bodies.EXACT_CONSTANTS, directory.parents[1])
     definition = Body.read(directory / "definition.inc", names, output, output_dimension)
     generated = Body.read(directory / slug / "circuit.inc", names, output, output_dimension)
+    approximate = bool(constants) or "OT_CONSTANT" in (directory / "definition.inc").read_text(encoding="utf-8")
     try:
         values = module.evaluate_rational(program)
     except module.TooLarge:
@@ -298,20 +331,21 @@ def check(db, program, record, directory, slug, names, output, sphere, seed=44):
         try:
             ours = definition.exact(*point)
             theirs = generated.exact(*point)
+            magnitude = definition.magnitude(*point) if approximate else None
         except ZeroDivisionError:
             continue
         if values is not None:
             exact = []
             for num, den in values:
-                n, d = (sum(c * _monomial(m, flat) for m, c in poly.items()) for poly in (num, den))
+                n, d = (sum(c * _monomial(m, flat, constants) for m, c in poly.items()) for poly in (num, den))
                 if d == 0:
                     break
                 exact.append(n / d)
             else:
-                if tuple(exact) != ours:
+                if not _agree(exact, ours, magnitude, approximate):
                     raise ArithmeticError(f"{record['id']}: definition.inc differs from the database's evaluation of "
                                           f"the circuit at {point}")
-        if theirs != ours:
+        if not _agree(theirs, ours, magnitude, approximate):
             raise ArithmeticError(f"{record['id']}: {slug}/circuit.inc differs from definition.inc at {point}")
         compared += 1
     if compared < POINTS:
@@ -319,10 +353,12 @@ def check(db, program, record, directory, slug, names, output, sphere, seed=44):
     return compared, values is not None
 
 
-def _monomial(m, flat):
+def _monomial(m, flat, constants=None):
+    """A monomial of the database's evaluation at the input coordinates flat, with the values of the algebraic
+    constants by variable."""
     out = Fraction(1)
     for i in m:
-        out *= flat[i]
+        out *= flat[i] if i < len(flat) else constants[i]
     return out
 
 
@@ -375,7 +411,10 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
         "variants": {b: {"kernel": ids[b], "fused_multiply_add": spec[3] and fused} for b, spec in BACKENDS.items()},
     }
     siblings = [r for p, r in manifests(root) if p.parent.parent == directory and r["circuit"] != record["id"]]
-    spec = references.FORMULAS.get(map_slug)
+    try:
+        spec = references.lookup(map_slug, map_record["id"], instance, root, sphere)
+    except (LookupError, ValueError):
+        spec = None
     if siblings:
         # Implementations of one map share its basis and parameters.
         fields["basis"] = siblings[0].get("basis")

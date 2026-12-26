@@ -47,6 +47,20 @@
         "description": {"type": "string", "description": "The hypothesis in words."}
       }
     },
+    "thresholds": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": {"enum": ["float32", "float64"]},
+      "description": "Inputs accepted by a dividing implementation in each coefficient type, outside which its kernels may lose accuracy or return values that are not finite. Each entry bounds some of the quantities below, and an input is accepted when it satisfies every bound of its coefficient type.",
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false, "minProperties": 1,
+        "properties": {
+          "divisor": {"$ref": "#/$defs/range", "description": "Value of the single polynomial of nonvanishing, such as the squared norm of a quaternion."},
+          "norm": {"$ref": "#/$defs/range", "description": "Euclidean norm of the input coordinates."},
+          "condition": {"$ref": "#/$defs/range", "description": "Condition number, the squared Euclidean norm of the input divided by the square root of the product of the polynomials of nonvanishing, such as |x|^2 / |N(x)| for a complex norm N whose squared modulus is that product."},
+          "dual": {"$ref": "#/$defs/ratio", "description": "Ratio |q| / |p| of the Euclidean norms of the dual part q and the real part p of a dual number, whose coordinates are the second and the first half of the input."}
+        }
+      }
+    },
     "layout": {"const": "row-major", "description": "The coefficients of one element occupy consecutive positions."},
     "planar": {"type": "boolean", "description": "Also export planar entry points, named with the suffix _planar, in which coefficient j of element i lies at position j * stride + i."},
     "batched": {"const": true, "description": "Every entry point accepts a batch of independent evaluations, one for each row of every input."},
@@ -72,5 +86,9 @@
         }
       }
     }
+  },
+  "$defs": {
+    "range": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "integer"}, "description": "Base-2 logarithms of the least and the greatest accepted value, in that order."},
+    "ratio": {"type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{"type": ["integer", "null"]}, {"type": "integer"}], "description": "Base-2 logarithms of the least and the greatest accepted value, in that order, where a null least value accepts every value down to zero."}
   }
 }

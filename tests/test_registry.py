@@ -67,6 +67,21 @@ class RegistryTests(unittest.TestCase):
             ({"abi_version": 2}, "abi_version"),
             ({"algorithm_slug": "Studio 44"}, "algorithm_slug"),
             ({"fallback": {"circuit": "C000001"}}, "'when'"),
+            ({"thresholds": {"float64": {"norm": [0, 1]}}}, "thresholds need nonvanishing"),
+            ({"nonvanishing": {"polynomials": ["a0^2"]}, "thresholds": {"float32": {"norm": [0, 1]}}},
+             "float32, which has no symbol"),
+            ({"nonvanishing": {"polynomials": ["a0^2", "a1^2"]}, "thresholds": {"float64": {"divisor": [0, 1]}}},
+             "exactly one nonvanishing polynomial"),
+            ({"nonvanishing": {"polynomials": ["a0^2"]}, "thresholds": {"float64": {"norm": [2, 1]}}},
+             "empty norm range"),
+            ({"nonvanishing": {"polynomials": ["a0^2"]}, "thresholds": {"float64": {"norm": [1]}}},
+             r"\$\.thresholds\.float64\.norm"),
+            ({"nonvanishing": {"polynomials": ["a0^2"]}, "thresholds": {"float64": {"scale": [0, 1]}}},
+             r"\$\.thresholds\.float64"),
+            ({"nonvanishing": {"polynomials": ["a0^2"]}, "thresholds": {"float64": {"norm": [None, 1]}}},
+             r"\$\.thresholds\.float64\.norm"),
+            ({"nonvanishing": {"polynomials": ["a0^2"]}, "thresholds": {"float64": {"dual": [None, 1]}}},
+             "a dual threshold needs a single input"),
         ):
             with self.subTest(reason=reason):
                 path.write_text(yaml.safe_dump({**doc, **change}))
@@ -150,9 +165,11 @@ class RegistryTests(unittest.TestCase):
         cc = compiler()
         for directory in ("src", "include"):
             shutil.copytree(ROOT / directory, self.root / directory)
-        records = {r["slug"]: r for r in discover(self.root)}
-        for record in records.values():
+        found = discover(self.root)
+        for record in found:
             check_fused(record, cc, self.root)
+        # Other maps also have implementations named direct, so pick those of the pentarnion product.
+        records = {r["slug"]: r for r in found if Path(r["directory"]).parent.name == "pentarnion-multiplication"}
         for slug, backend, value in (("studio-44", "avx2", False), ("direct", "avx512", True),
                                      ("guarded-44", "neon", False)):
             record = records[slug]

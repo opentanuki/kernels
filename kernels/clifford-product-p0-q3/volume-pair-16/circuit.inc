@@ -1,0 +1,90 @@
+/* Generated from circuit C000894, clifford-product-volume-pair-16-p0-q3.txt
+ * by tools/circuit_body.py: 16 products and 74 linear gates, of which 20 are
+ * weighted gates OT_FMA(v, u, w), with 8 separate scalings and 0 negations.
+ * Inputs x, y and output out. */
+    const V pa0 = x[0] + x[7];
+    const V ma0 = x[0] - x[7];
+    const V pa1 = x[1] - x[6];
+    const V ma1 = x[1] + x[6];
+    const V pa2 = x[2] + x[5];
+    const V ma2 = x[2] - x[5];
+    const V pa3 = x[3] - x[4];
+    const V ma3 = x[3] + x[4];
+    const V pb0 = y[0] + y[7];
+    const V mb0 = y[0] - y[7];
+    const V pb1 = y[1] - y[6];
+    const V mb1 = y[1] + y[6];
+    const V pb2 = y[2] + y[5];
+    const V mb2 = y[2] - y[5];
+    const V pb3 = y[3] - y[4];
+    const V mb3 = y[3] + y[4];
+    const V pu0 = pa3 + pa1;
+    const V pu1 = pa2 + pa1;
+    const V pu2 = pa3 + pa0;
+    const V pu3 = pa2 + pa0;
+    const V pu4 = pu0 + pu3;
+    const V pu5 = OT_FMA(pu4, pa3, -2);
+    const V pu6 = OT_FMA(pu4, pa2, -2);
+    const V pv0 = pb3 + pb2;
+    const V pv1 = pb3 + pb1;
+    const V pv2 = pb2 + pb0;
+    const V pv3 = pb1 + pb0;
+    const V pv4 = pv0 + pv3;
+    const V pv5 = OT_FMA(pv4, pb2, -2);
+    const V pv6 = OT_FMA(pv4, pb1, -2);
+
+    const V pp0 = pa3 * pv6;
+    const V pp1 = pa2 * pv5;
+    const V pp2 = pu0 * pb1;
+    const V pp3 = pu1 * pv1;
+    const V pp4 = pu2 * pv2;
+    const V pp5 = pu3 * pb2;
+    const V pp6 = pu6 * pv3;
+    const V pp7 = pu5 * pv0;
+
+    const V ph0 = pp2 + pp5;
+    const V ph1 = pp4 - ph0;
+    const V ph2 = pp3 - ph0;
+    const V pc3 = OT_FMA(pp7 + pp0 - ph2, pp5, -2);
+    const V pc2 = pp1 - ph2;
+    const V pc1 = OT_FMA(pp6 + pp1 - ph1, pp2, -2);
+    const V pc0 = ph1 - pp0;
+    const V mu0 = ma3 + ma1;
+    const V mu1 = ma2 + ma1;
+    const V mu2 = ma3 + ma0;
+    const V mu3 = ma2 + ma0;
+    const V mu4 = mu0 + mu3;
+    const V mu5 = OT_FMA(mu4, ma3, -2);
+    const V mu6 = OT_FMA(mu4, ma2, -2);
+    const V mv0 = mb3 + mb2;
+    const V mv1 = mb3 + mb1;
+    const V mv2 = mb2 + mb0;
+    const V mv3 = mb1 + mb0;
+    const V mv4 = mv0 + mv3;
+    const V mv5 = OT_FMA(mv4, mb2, -2);
+    const V mv6 = OT_FMA(mv4, mb1, -2);
+
+    const V mp0 = ma3 * mv6;
+    const V mp1 = ma2 * mv5;
+    const V mp2 = mu0 * mb1;
+    const V mp3 = mu1 * mv1;
+    const V mp4 = mu2 * mv2;
+    const V mp5 = mu3 * mb2;
+    const V mp6 = mu6 * mv3;
+    const V mp7 = mu5 * mv0;
+
+    const V mh0 = mp2 + mp5;
+    const V mh1 = mp4 - mh0;
+    const V mh2 = mp3 - mh0;
+    const V mc3 = OT_FMA(mp7 + mp0 - mh2, mp5, -2);
+    const V mc2 = mp1 - mh2;
+    const V mc1 = OT_FMA(mp6 + mp1 - mh1, mp2, -2);
+    const V mc0 = mh1 - mp0;
+    out[0] = OT_FMA(0.5f*pc0, mc0, 0.5f);
+    out[7] = OT_FMA(0.5f*pc0, mc0, -0.5f);
+    out[1] = OT_FMA(0.5f*pc1, mc1, 0.5f);
+    out[6] = OT_FMA(0.5f*mc1, pc1, -0.5f);
+    out[2] = OT_FMA(0.5f*pc2, mc2, 0.5f);
+    out[5] = OT_FMA(0.5f*pc2, mc2, -0.5f);
+    out[3] = OT_FMA(0.5f*pc3, mc3, 0.5f);
+    out[4] = OT_FMA(0.5f*mc3, pc3, -0.5f);

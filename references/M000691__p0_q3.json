@@ -1,0 +1,55 @@
+{
+ "map": "M000691",
+ "slug": "clifford-squaring",
+ "name": "Clifford squaring",
+ "instance": {"p": 0, "q": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [8], "output": 8},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.CliffordAlgebras", "declaration": "Catalogue.cliffordSquaring", "application": "cliffordSquaring 0 3 R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["-1", ["a1", "a1"]],
+   ["-1", ["a2", "a2"]],
+   ["-1", ["a3", "a3"]],
+   ["-1", ["a4", "a4"]],
+   ["-1", ["a5", "a5"]],
+   ["-1", ["a6", "a6"]],
+   ["1", ["a7", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a1"]],
+   ["-2", ["a6", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a2"]],
+   ["2", ["a5", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a3"]],
+   ["-2", ["a4", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a4"]],
+   ["-2", ["a3", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a5"]],
+   ["2", ["a2", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a6"]],
+   ["-2", ["a1", "a7"]]
+  ],
+  [
+   ["2", ["a0", "a7"]],
+   ["2", ["a1", "a6"]],
+   ["-2", ["a2", "a5"]],
+   ["2", ["a3", "a4"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

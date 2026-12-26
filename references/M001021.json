@@ -1,0 +1,21 @@
+{
+ "map": "M001021",
+ "slug": "dual-number-squaring",
+ "name": "Dual number squaring",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [2], "output": 2},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.DualNumbers", "declaration": "Catalogue.dualNumberSquaring", "application": "dualNumberSquaring R"},
+ "variables": [["a0", "a1"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]]
+  ],
+  [
+   ["2", ["a0", "a1"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

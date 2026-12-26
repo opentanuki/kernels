@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001043
+name: Spacetime multiplication with eight scalar multiplications by a half
+algorithm_slug: quaternion-matrix-multiplication-for-the-spacetime-algebra-with-64-products
+placeholder_references: false
+map: M001222
+algorithm: A001051
+circuit: C001356
+abi_version: 3
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_spacetime_algebra_product_unit_weights_64_f32
+  float64: ot_spacetime_algebra_product_unit_weights_64_f64
+variants:
+  scalar: {kernel: K005211, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K005212, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K005213, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K005214, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K005215, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

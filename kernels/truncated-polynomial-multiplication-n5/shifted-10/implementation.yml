@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001036
+name: Truncated multiplication through degree four with ten products and shared input sums
+algorithm_slug: truncated-multiplication-through-degree-four-with-ten-products-and-shared-input-sums
+placeholder_references: false
+map: M000310
+algorithm: A001163
+circuit: C001345
+abi_version: 3
+parameters: {n: 5}
+input_dimensions: [5, 5]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n5_shifted_10_f32
+  float64: ot_truncated_polynomial_multiplication_n5_shifted_10_f64
+variants:
+  scalar: {kernel: K005176, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K005177, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K005178, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K005179, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K005180, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

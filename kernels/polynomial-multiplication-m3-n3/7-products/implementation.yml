@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000483
+name: Quadratic polynomial multiplication with seven products and nine additions
+algorithm_slug: two-pairs-of-differences-for-the-linear-and-quadratic-coefficients
+placeholder_references: false
+map: M000020
+algorithm: A000450
+circuit: C000514
+abi_version: 3
+parameters: {m: 3, n: 3}
+input_dimensions: [3, 3]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m3_n3_7_products_f32
+  float64: ot_polynomial_multiplication_m3_n3_7_products_f64
+variants:
+  scalar: {kernel: K002411, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002412, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002413, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K002414, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K002415, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

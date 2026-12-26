@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001050
+name: Truncated multiplication through degree five with twelve products
+algorithm_slug: truncated-polynomial-multiplication-paired-12-n6
+placeholder_references: false
+map: M000310
+algorithm: A001187
+circuit: C001372
+abi_version: 3
+parameters: {n: 6}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n6_paired_12_f32
+  float64: ot_truncated_polynomial_multiplication_n6_paired_12_f64
+variants:
+  scalar: {kernel: K005246, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K005247, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K005248, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K005249, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K005250, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

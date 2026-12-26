@@ -1,0 +1,69 @@
+/* Generated from circuit C000500,
+ * split-octonion-multiplication-25-products.txt by tools/circuit_body.py: 25
+ * products and 53 linear gates, of which 0 are weighted gates OT_FMA(v, u,
+ * w). Inputs x, y and output out. */
+    const V s0 = x[2] + x[7];
+    const V s1 = x[4] - x[3];
+    const V s2 = x[0] + x[5];
+    const V s3 = s2 - x[3];
+    const V s4 = x[6] + s0;
+    const V s5 = x[4] + s0;
+    const V s6 = x[1] + x[6];
+    const V s7 = x[7] + s1;
+    const V s8 = x[2] + s6;
+    const V s9 = s6 - x[5];
+    const V s10 = s7 - s9;
+    const V s11 = x[5] - x[1];
+    const V s12 = s11 - x[3];
+    const V t0 = y[2] + y[6];
+    const V t1 = y[5] - y[4];
+    const V t2 = y[2] - y[0];
+    const V t3 = t2 - y[1];
+    const V t4 = y[3] + t2;
+    const V t5 = y[7] - t1;
+    const V t6 = t0 - t3;
+    const V t7 = y[7] - y[3];
+    const V t8 = t7 - y[1];
+    const V t9 = y[4] + t7;
+    const V t10 = t9 - t6;
+
+    const V m0 = s12 * t2;
+    const V m1 = s0 * t8;
+    const V m2 = x[1] * t5;
+    const V m3 = x[2] * y[7];
+    const V m4 = s1 * y[6];
+    const V m5 = s4 * y[3];
+    const V m6 = x[4] * y[5];
+    const V m7 = x[5] * y[2];
+    const V m8 = s3 * y[6];
+    const V m9 = x[0] * t6;
+    const V m10 = s10 * y[0];
+    const V m11 = s2 * t0;
+    const V m12 = x[5] * y[4];
+    const V m13 = s8 * y[5];
+    const V m14 = s5 * y[1];
+    const V m15 = x[3] * y[7];
+    const V m16 = x[3] * t3;
+    const V m17 = s6 * t1;
+    const V m18 = x[7] * y[5];
+    const V m19 = s7 * t6;
+    const V m20 = x[0] * t2;
+    const V m21 = x[0] * y[3];
+    const V m22 = x[1] * t4;
+    const V m23 = x[6] * y[4];
+    const V m24 = x[7] * t10;
+
+    const V h0 = m17 + m20;
+    const V h1 = m19 - m4;
+    const V h2 = m11 - m23 - m7;
+    const V h3 = h2 - m8;
+    const V h4 = m1 + m14 - m3;
+    const V h5 = m7 - m0 - m16;
+    out[0] = m13 + h3 - h0;
+    out[1] = m2 + m9 + h0 - h2;
+    out[2] = m4 + h3 + m3;
+    out[3] = m12 + m15 + m21 - m6;
+    out[4] = m24 + h1 - m16 - h4;
+    out[5] = m18 + h5 - m22;
+    out[6] = h1 + h5 - m10 - m14;
+    out[7] = m5 + m7 + h4;

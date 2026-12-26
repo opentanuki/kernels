@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000531
+name: Multiplication of cubics with two three-product blocks
+algorithm_slug: multiplication-of-cubics-with-two-three-product-blocks
+placeholder_references: false
+map: M000020
+algorithm: A000496
+circuit: C000565
+abi_version: 3
+parameters: {m: 4, n: 4}
+input_dimensions: [4, 4]
+output_dimension: 7
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m4_n4_linear_blocks_10_f32
+  float64: ot_polynomial_multiplication_m4_n4_linear_blocks_10_f64
+variants:
+  scalar: {kernel: K002651, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002652, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002653, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K002654, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K002655, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

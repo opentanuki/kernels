@@ -1,0 +1,75 @@
+/* Generated from circuit C001806,
+ * matrix-multiplication-block-47-m3-n4-p4.txt by tools/circuit_body.py: 47
+ * products and 47 linear gates, of which 0 are weighted gates OT_FMA(v, u,
+ * w). Inputs x, y and output out. */
+    const V w0 = x[4] - x[0];
+    const V w1 = x[5] + x[4];
+    const V w2 = w0 + x[5];
+    const V w3 = w2 - x[1];
+    const V w4 = y[1] - y[0];
+    const V w5 = y[5] - y[1];
+    const V w6 = y[5] - w4;
+    const V w7 = w6 - y[4];
+
+    const V p8 = x[8] * y[0];
+    const V p9 = x[8] * y[1];
+    const V p10 = x[8] * y[2];
+    const V p11 = x[8] * y[3];
+    const V p12 = x[9] * y[4];
+    const V p13 = x[9] * y[5];
+    const V p14 = x[9] * y[6];
+    const V p15 = x[9] * y[7];
+    const V p16 = x[10] * y[8];
+    const V p17 = x[10] * y[9];
+    const V p18 = x[10] * y[10];
+    const V p19 = x[10] * y[11];
+    const V p20 = x[11] * y[12];
+    const V p21 = x[11] * y[13];
+    const V p22 = x[11] * y[14];
+    const V p23 = x[11] * y[15];
+    const V p24 = x[0] * y[0];
+    const V p25 = x[1] * y[4];
+    const V p26 = w2 * w6;
+    const V p27 = w1 * w4;
+    const V p28 = w3 * y[5];
+    const V p29 = w0 * w5;
+    const V p30 = x[5] * w7;
+    const V p31 = x[0] * y[2];
+    const V p32 = x[0] * y[3];
+    const V p33 = x[1] * y[6];
+    const V p34 = x[1] * y[7];
+    const V p35 = x[4] * y[2];
+    const V p36 = x[4] * y[3];
+    const V p37 = x[5] * y[6];
+    const V p38 = x[5] * y[7];
+    const V p39 = x[2] * y[8];
+    const V p40 = x[2] * y[9];
+    const V p41 = x[3] * y[12];
+    const V p42 = x[3] * y[13];
+    const V p43 = x[6] * y[8];
+    const V p44 = x[6] * y[9];
+    const V p45 = x[7] * y[12];
+    const V p46 = x[7] * y[13];
+    const V p47 = x[2] * y[10];
+    const V p48 = x[2] * y[11];
+    const V p49 = x[3] * y[14];
+    const V p50 = x[3] * y[15];
+    const V p51 = x[6] * y[10];
+    const V p52 = x[6] * y[11];
+    const V p53 = x[7] * y[14];
+    const V p54 = x[7] * y[15];
+
+    const V w55 = p24 + p26;
+    const V w56 = p27 + w55;
+    out[0] = p24 + p25 + p39 + p41;
+    out[1] = p40 + p42 + w56 - p28;
+    out[2] = p31 + p33 + p47 + p49;
+    out[3] = p32 + p34 + p48 + p50;
+    out[4] = p43 + p45 + w55 - p29 - p30;
+    out[5] = p44 + p46 + w56 - p29;
+    out[6] = p35 + p37 + p51 + p53;
+    out[7] = p36 + p38 + p52 + p54;
+    out[8] = p8 + p12 + p16 + p20;
+    out[9] = p9 + p13 + p17 + p21;
+    out[10] = p10 + p14 + p18 + p22;
+    out[11] = p11 + p15 + p19 + p23;

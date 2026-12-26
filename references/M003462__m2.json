@@ -1,0 +1,35 @@
+{
+ "map": "M003462",
+ "slug": "heisenberg-lie-algebra-addition",
+ "name": "Heisenberg Lie algebra addition",
+ "instance": {"m": 2},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [5, 5], "output": 5},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.AdditionsLeibnizNilpotent", "declaration": "Catalogue.heisenbergLieAlgebraAddition", "application": "heisenbergLieAlgebraAddition 2 R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4"], ["b0", "b1", "b2", "b3", "b4"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["1", ["b1"]]
+  ],
+  [
+   ["1", ["a2"]],
+   ["1", ["b2"]]
+  ],
+  [
+   ["1", ["a3"]],
+   ["1", ["b3"]]
+  ],
+  [
+   ["1", ["a4"]],
+   ["1", ["b4"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 1}
+}

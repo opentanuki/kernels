@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000636
+name: Degenerate Clifford multiplication with eight products for two null generators
+algorithm_slug: degenerate-clifford-product-through-a-shared-vector-term-for-two-null-generators
+placeholder_references: false
+map: M001200
+algorithm: A000599
+circuit: C000681
+abi_version: 3
+parameters: {p: 0, q: 0, r: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_degenerate_clifford_product_p0_q0_r2_mixed_coordinate_f32
+  float64: ot_degenerate_clifford_product_p0_q0_r2_mixed_coordinate_f64
+variants:
+  scalar: {kernel: K003176, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K003177, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K003178, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K003179, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K003180, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,34 @@
+{
+ "map": "M001011",
+ "slug": "sl2-lie-bracket",
+ "name": "Lie bracket of sl₂",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 3], "output": 3},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Sl2LieAlgebra", "declaration": "Catalogue.sl2LieBracket", "application": "sl2LieBracket R"},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+   ["-2", ["a0", "b2"]],
+   ["2", ["a2", "b0"]]
+  ],
+  [
+   ["2", ["a1", "b2"]],
+   ["-2", ["a2", "b1"]]
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["-1", ["a1", "b0"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [3, 3, 3], "entries": [
+  [0, 2, 0, "-2"],
+  [2, 0, 0, "2"],
+  [1, 2, 1, "2"],
+  [2, 1, 1, "-2"],
+  [0, 1, 2, "1"],
+  [1, 0, 2, "-1"]
+ ]}
+}

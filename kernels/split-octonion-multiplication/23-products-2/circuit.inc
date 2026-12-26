@@ -1,0 +1,75 @@
+/* Generated from circuit C002627,
+ * split-octonion-multiplication-23-products-2.txt by tools/circuit_body.py:
+ * 23 products and 57 linear gates, of which 0 are weighted gates OT_FMA(v,
+ * u, w). Inputs x, y and output out. */
+    const V x0 = x[6] - x[5];
+    const V x1 = x[7] - x[4];
+    const V x2 = x[3] + x1;
+    const V x3 = x[7] + x0;
+    const V x4 = x[2] - x[0];
+    const V x5 = x[1] - x[0];
+    const V x6 = x[3] - x5;
+    const V x7 = x1 - x[5];
+    const V x8 = x[5] + x5;
+    const V x9 = x6 + x4;
+    const V x10 = x3 - x9;
+    const V x11 = x3 - x4;
+    const V x12 = x11 + x8;
+    const V x13 = x11 - x2;
+    const V x14 = x11 - x7;
+    const V y0 = y[2] + y[3];
+    const V y1 = y[6] - y[5];
+    const V y2 = y[4] + y1;
+    const V y3 = y[4] + y[6];
+    const V y4 = y0 - y[1];
+    const V y5 = y[7] - y4;
+    const V y6 = y[2] + y5;
+    const V y7 = y1 + y5;
+    const V y8 = y[0] + y[5];
+    const V y9 = y8 - y[1];
+    const V y10 = y[4] + y8;
+    const V y11 = y6 - y10;
+    const V y12 = y9 + y11;
+    const V y13 = y7 - y11;
+
+    const V p0 = x10 * y[2];
+    const V p1 = x4 * y7;
+    const V p2 = x[1] * y[3];
+    const V p3 = x[3] * y4;
+    const V p4 = x1 * y9;
+    const V p5 = x12 * y0;
+    const V p6 = x6 * y[7];
+    const V p7 = x3 * y13;
+    const V p8 = x13 * y[6];
+    const V p9 = x5 * y12;
+    const V p10 = x7 * y[0];
+    const V p11 = x0 * y3;
+    const V p12 = x[4] * y[5];
+    const V p13 = x14 * y1;
+    const V p14 = x2 * y[1];
+    const V p15 = x8 * y[4];
+    const V p16 = x9 * y[3];
+    const V p17 = x[6] * y2;
+    const V p18 = x[7] * y10;
+    const V p19 = x[7] * y11;
+    const V p20 = x[0] * y6;
+    const V p21 = x[0] * y11;
+    const V p22 = x[2] * y4;
+
+    const V z0 = p12 - p2;
+    const V z1 = p4 + z0;
+    const V z2 = p20 + p12 + p11 - p17;
+    const V z3 = p16 + p18 - p3 - p14;
+    const V z4 = z3 - p0;
+    const V z5 = z1 - p10;
+    const V z6 = p13 + z2;
+    const V z7 = p22 - p11;
+    const V z8 = p9 + p15 - z0;
+    out[0] = p15 + z6 - p8 - p21;
+    out[1] = z2 + z8;
+    out[2] = p1 + z6 + z7;
+    out[3] = p6 + z8;
+    out[4] = z3 - z1;
+    out[5] = p14 + z5;
+    out[6] = p7 + z5 + z7 - z4;
+    out[7] = p5 + p19 + z4;

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000959
+name: Direct Clifford squaring for p = 0, q = 4
+algorithm_slug: clifford-squaring-direct-method
+placeholder_references: false
+map: M000691
+algorithm: A000200
+circuit: C001184
+abi_version: 3
+parameters: {p: 0, q: 4}
+input_dimensions: [16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_squaring_p0_q4_direct_f32
+  float64: ot_clifford_squaring_p0_q4_direct_f64
+variants:
+  scalar: {kernel: K004791, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K004792, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K004793, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K004794, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K004795, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

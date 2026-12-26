@@ -1,0 +1,24 @@
+{
+ "map": "M001022",
+ "slug": "dual-number-conjugation",
+ "name": "Dual number conjugation",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [2], "output": 2},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.DualNumbers", "declaration": "Catalogue.dualNumberConjugation", "application": "dualNumberConjugation R"},
+ "variables": [["a0", "a1"]],
+ "outputs": [
+  [
+   ["1", ["a0"]]
+  ],
+  [
+   ["-1", ["a1"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [2, 2], "entries": [
+  [0, 0, "1"],
+  [1, 1, "-1"]
+ ]}
+}

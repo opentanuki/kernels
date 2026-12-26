@@ -1,0 +1,59 @@
+/* Generated from circuit C001241, cyclic-convolution-doubled-pair-14-n6.txt
+ * by tools/circuit_body.py: 14 products and 46 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V t0 = x[4] + x[1];
+    const V t1 = x[2] + x[5];
+    const V t2 = x[2] - x[5];
+    const V t3 = x[3] - x[1];
+    const V t4 = x[1] - x[5];
+    const V t5 = t0 - t1;
+    const V t6 = x[0] - x[2];
+    const V t7 = x[3] - x[5];
+    const V t8 = t6 + t7;
+    const V t9 = t5 - t8;
+    const V t10 = x[3] + t4;
+    const V t11 = t0 + t8;
+    const V t12 = y[0] - y[3];
+    const V t13 = y[2] + y[5];
+    const V t14 = y[2] - y[5];
+    const V t15 = y[3] - y[1];
+    const V t16 = y[4] - y[2];
+    const V t17 = y[1] - y[5];
+    const V t18 = t16 - t17;
+    const V t19 = y[0] - y[2];
+    const V t20 = t12 - t14;
+    const V t21 = t18 - t20;
+    const V t22 = y[3] + t17;
+    const V t23 = t12 + t18;
+
+    const V p1 = t3 * t21;
+    const V p2 = t9 * t15;
+    const V p3 = t9 * t21;
+    const V p4 = t4 * t18;
+    const V p5 = t5 * t16;
+    const V p6 = t5 * t17;
+    const V p7 = t6 * t20;
+    const V p8 = t7 * t20;
+    const V p9 = t8 * t19;
+    const V p10 = t10 * t23;
+    const V p11 = t11 * t22;
+    const V p12 = t11 * t23;
+    const V p13 = t1 * t13;
+    const V p14 = t2 * t14;
+
+    const V t38 = p10 - p14;
+    const V t39 = p11 + p13;
+    const V t40 = p7 - p9;
+    const V t41 = p6 + p4;
+    const V t42 = t38 + t39 + t40 - t41;
+    const V t43 = p8 - p9;
+    const V t44 = p5 - p4;
+    const V t45 = p12 - t38 + t39 + t43 - t44;
+    const V t46 = t42 - p1 - p2;
+    const V t47 = p3 + t45 + p1 - p2;
+    out[0] = t47 - t44;
+    out[1] = t42;
+    out[2] = t43 + t47;
+    out[3] = t46 - t41;
+    out[4] = t45;
+    out[5] = t40 + t46;

@@ -1,0 +1,21 @@
+{
+ "map": "M001618",
+ "slug": "motor-algebra-squared-bulk-norm",
+ "name": "Motor algebra squared bulk norm",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [8], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.MotorAlgebra", "declaration": "Catalogue.motorAlgebraSquaredBulkNorm", "application": "motorAlgebraSquaredBulkNorm R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a3", "a3"]],
+   ["1", ["a5", "a5"]],
+   ["1", ["a6", "a6"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

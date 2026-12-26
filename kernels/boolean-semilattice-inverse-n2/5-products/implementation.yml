@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001413
+name: Boolean union semilattice algebra inverse with five products for n = 2
+algorithm_slug: boolean-semilattice-inverse-direct-method
+placeholder_references: false
+map: M003627
+algorithm: A002342
+circuit: C002611
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0, x0 + x1, x0 + x2, x0 + x1 + x2 + x3]
+  description: All four subset sums of the input are nonzero.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_boolean_semilattice_inverse_n2_5_products_f32
+  float64: ot_boolean_semilattice_inverse_n2_5_products_f64
+variants:
+  scalar: {kernel: K007061, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007062, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007063, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K007064, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K007065, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

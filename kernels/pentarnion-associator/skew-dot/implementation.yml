@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000343
+name: Pentarnion associator with thirty-eight products over the integers
+algorithm_slug: pentarnion-associator-by-a-skew-transform-and-two-corrections
+placeholder_references: false
+map: M000024
+algorithm: A000323
+circuit: C000366
+abi_version: 3
+basis: ["1", I, J, K, L]
+input_dimensions: [5, 5, 5]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pentarnion_associator_skew_dot_f32
+  float64: ot_pentarnion_associator_skew_dot_f64
+variants:
+  scalar: {kernel: K001711, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K001712, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K001713, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K001714, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K001715, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

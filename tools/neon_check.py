@@ -484,11 +484,16 @@ def _execute(command):
 def check(directory, keep=None):
     """Check the NEON kernel of the implementation in directory and return a Result."""
     directory = Path(directory).resolve()
-    record = manifest(directory)
     try:
         name = str(directory.relative_to(ROOT))
     except ValueError:
         name = str(directory)
+    try:
+        record = manifest(directory)
+    except FileNotFoundError:
+        if not directory.exists():
+            return Result("-", name, True, "skipped, the implementation was removed during the check")
+        return Result("-", name, False, "the directory has no implementation.yml")
     if "neon" not in record["variants"]:
         return Result(record["id"], name, True, "no NEON kernel")
     clang, qemu = tools()

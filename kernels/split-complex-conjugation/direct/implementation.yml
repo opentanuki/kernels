@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000201
+name: Direct split-complex conjugation
+algorithm_slug: split-complex-conjugation-direct-method
+placeholder_references: false
+map: M001027
+algorithm: A000182
+circuit: C000219
+abi_version: 3
+input_dimensions: [2]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_split_complex_conjugation_direct_f32
+  float64: ot_split_complex_conjugation_direct_f64
+variants:
+  scalar: {kernel: K001001, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K001002, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K001003, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K001004, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K001005, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

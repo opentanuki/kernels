@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000604
+name: Multiplication of linear polynomials at zero and opposite points
+algorithm_slug: polynomial-multiplication-m2-n2-opposite-points
+placeholder_references: false
+map: M000020
+algorithm: A000567
+circuit: C000644
+abi_version: 3
+parameters: {m: 2, n: 2}
+input_dimensions: [2, 2]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m2_n2_opposite_points_f32
+  float64: ot_polynomial_multiplication_m2_n2_opposite_points_f64
+variants:
+  scalar: {kernel: K003016, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K003017, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K003018, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K003019, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K003020, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

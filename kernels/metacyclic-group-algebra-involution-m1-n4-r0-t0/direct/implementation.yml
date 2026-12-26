@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001374
+name: Direct group algebra involution for the metacyclic groups for m = 1, n = 4, r = 0, t = 0
+algorithm_slug: metacyclic-group-algebra-involution-direct-method
+placeholder_references: false
+map: M002409
+algorithm: A002156
+circuit: C002418
+abi_version: 3
+parameters: {m: 1, n: 4, r: 0, t: 0}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_metacyclic_group_algebra_involution_m1_n4_r0_t0_direct_f32
+  float64: ot_metacyclic_group_algebra_involution_m1_n4_r0_t0_direct_f64
+variants:
+  scalar: {kernel: K006866, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K006867, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K006868, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K006869, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K006870, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000402
+name: Complex norm on the unit circle
+algorithm_slug: complex-norm-on-the-unit-circle
+placeholder_references: false
+map: M001018
+algorithm: A000381
+circuit: C000429
+abi_version: 3
+input_dimensions: [2]
+output_dimension: 1
+input_domain:
+  equations: [x0^2 + x1^2 = 1]
+  description: The input coordinates have squared sum one.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unit_complex_norm_0_products_f32
+  float64: ot_unit_complex_norm_0_products_f64
+variants:
+  scalar: {kernel: K002006, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002007, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002008, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K002009, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K002010, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

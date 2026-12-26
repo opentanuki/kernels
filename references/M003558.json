@@ -1,0 +1,27 @@
+{
+ "map": "M003558",
+ "slug": "addition-in-sl2",
+ "name": "Addition in sl₂",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 3], "output": 3},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.AdditionsCliffordLie", "declaration": "Catalogue.additionInSl2", "application": "additionInSl2 R"},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["1", ["b1"]]
+  ],
+  [
+   ["1", ["a2"]],
+   ["1", ["b2"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 1}
+}

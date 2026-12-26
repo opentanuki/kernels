@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001192
+name: Spacetime multiplication with paired transforms of quaternion matrices
+algorithm_slug: spacetime-multiplication-with-paired-transforms-of-quaternion-matrices
+placeholder_references: false
+map: M001222
+algorithm: A001593
+circuit: C001826
+abi_version: 3
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_spacetime_algebra_product_paired_matrix_transforms_64_f32
+  float64: ot_spacetime_algebra_product_paired_matrix_transforms_64_f64
+variants:
+  scalar: {kernel: K005956, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K005957, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K005958, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K005959, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K005960, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

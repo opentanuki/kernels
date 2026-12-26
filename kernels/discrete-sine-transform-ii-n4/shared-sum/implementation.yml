@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000628
+name: Four-point type-II sine transform with four scalar multiplications
+algorithm_slug: discrete-sine-transform-ii-shared-sum-n4
+placeholder_references: false
+map: M001268
+algorithm: A000590
+circuit: C000671
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_discrete_sine_transform_ii_n4_shared_sum_f32
+  float64: ot_discrete_sine_transform_ii_n4_shared_sum_f64
+variants:
+  scalar: {kernel: K003136, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K003137, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K003138, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K003139, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K003140, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

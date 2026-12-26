@@ -1,0 +1,25 @@
+{
+ "map": "M000610",
+ "slug": "cayley-dickson-norm",
+ "name": "Cayley-Dickson norm",
+ "instance": {"n": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [8], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.CayleyDicksonAlgebras", "declaration": "Catalogue.cayleyDicksonNorm", "application": "cayleyDicksonNorm 3 R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a1", "a1"]],
+   ["1", ["a2", "a2"]],
+   ["1", ["a3", "a3"]],
+   ["1", ["a4", "a4"]],
+   ["1", ["a5", "a5"]],
+   ["1", ["a6", "a6"]],
+   ["1", ["a7", "a7"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

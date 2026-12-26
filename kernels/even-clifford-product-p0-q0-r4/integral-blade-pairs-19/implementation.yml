@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000920
+name: Even Clifford product on four null generators in 19 products
+algorithm_slug: even-clifford-product-on-four-null-generators-in-19-products
+placeholder_references: false
+map: M001206
+algorithm: A000946
+circuit: C001102
+abi_version: 3
+parameters: {p: 0, q: 0, r: 4}
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_even_clifford_product_p0_q0_r4_integral_blade_pairs_19_f32
+  float64: ot_even_clifford_product_p0_q0_r4_integral_blade_pairs_19_f64
+variants:
+  scalar: {kernel: K004596, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K004597, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K004598, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K004599, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K004600, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

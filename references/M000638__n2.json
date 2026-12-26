@@ -1,0 +1,19 @@
+{
+ "map": "M000638",
+ "slug": "matrix-determinant",
+ "name": "Matrix determinant",
+ "instance": {"n": 2},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.MatrixAlgebras", "declaration": "Catalogue.matrixDeterminant", "application": "matrixDeterminant 2 R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a3"]],
+   ["-1", ["a1", "a2"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

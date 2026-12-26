@@ -13,6 +13,9 @@ output_dimension: 4
 nonvanishing:
   polynomials: [(x0 + x3)^2 + (x1 - x2)^2, (x0 - x3)^2 + (x1 + x2)^2]
   description: The squared moduli $(a_0 + a_3)^2 + (a_1 - a_2)^2$ and $(a_0 - a_3)^2 + (a_1 + a_2)^2$ of the two complex components are invertible.
+thresholds:
+  float32: {norm: [-28, 30], condition: [0, 12]}
+  float64: {norm: [-252, 252], condition: [0, 25]}
 layout: row-major
 planar: true
 batched: true

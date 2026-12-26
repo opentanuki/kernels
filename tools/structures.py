@@ -4,16 +4,20 @@ A description is a JSON file references/<map>.json, or
 references/<map>__<instance>.json for one instance of a parameterized map,
 such as M000610__n2.json for n = 2. It gives the map's arity, the dimension
 of each input and of the output, its base ring and the Lean declaration that
-defines it, and the map itself in exact rational arithmetic: a structure
-tensor for a multilinear map, the coefficients of each output polynomial for
-a polynomial map, and a numerator and a denominator for each output of a
-rational map. The functions here turn a description into polynomials with
+defines it, and the map itself exactly: a structure tensor for a multilinear
+map, the coefficients of each output polynomial for a polynomial map, and a
+numerator and a denominator for each output of a rational map. A coefficient
+is rational, or a polynomial in the real algebraic constants that the
+description lists under `constants`, such as cos(π/8) for a discrete cosine
+transform, which stability/constants.py computes to within 2^-200. The
+functions here turn a description into polynomials with
 the monomial convention of tools/references.py, which writes the reference
 definition from them. No circuit enters this computation.
 
 The kernels evaluate in floating-point arithmetic, which models a field of
-characteristic 0. A description whose base ring is finite or has positive
-characteristic, or whose coefficients are not rational, is out of scope:
+characteristic 0. A description whose base ring is finite, has positive
+characteristic or is the complex numbers, or whose coefficients are neither
+rational nor polynomials in real algebraic constants, is out of scope:
 `scope` names the reason, and the generator refuses such a map.
 
 Run `python tools/structures.py add <export>` to store the description of one
@@ -26,6 +30,7 @@ description is never overwritten unless `import --replace` asks for it.
 
 import argparse
 from fractions import Fraction
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -37,7 +42,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FOLDER = "references"
 # The fields copied from an export, in this order. Every other field is dropped.
 FIELDS = ("map", "slug", "name", "instance", "kind", "arity", "dimensions", "base_ring", "lean", "variables",
-          "outputs", "structure")
+          "constants", "outputs", "structure")
 KINDS = ("multilinear", "linear", "polynomial", "rational")
 # The definitions are compiled in long double, whose integer literals must fit in 64 bits.
 LIMIT = 2 ** 63
@@ -92,8 +97,137 @@ def directory_slug(description):
     return description["slug"] + instance_slug(description.get("instance"))
 
 
-def coefficient(text):
-    """An exact rational coefficient from an integer, a string p, p/q or a decimal."""
+_ALGEBRAIC = []
+
+
+def algebraic():
+    """The module stability/constants.py, loaded from its path so that no search path changes."""
+    if not _ALGEBRAIC:
+        spec = importlib.util.spec_from_file_location("opentanuki_kernels_constants",
+                                                      ROOT / "stability" / "constants.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _ALGEBRAIC.append(module)
+    return _ALGEBRAIC[0]
+
+
+class Algebraic:
+    """An irrational coefficient: a polynomial with rational coefficients in the algebraic constants of a
+    description, {monomial of constant indices: Fraction}, together with the values of the constants to within
+    2^-200. Arithmetic with rationals and with coefficients of the same description stays exact, equality
+    compares the polynomials, and an order or a literal uses the value."""
+
+    __slots__ = ("poly", "values")
+
+    def __init__(self, poly, values):
+        self.poly = {m: Fraction(c) for m, c in poly.items() if c}
+        self.values = values
+
+    @classmethod
+    def make(cls, poly, values):
+        """A Fraction for a polynomial without constants, and an Algebraic otherwise."""
+        poly = {m: c for m, c in poly.items() if c}
+        if all(not m for m in poly):
+            return Fraction(poly.get((), 0))
+        return cls(poly, values)
+
+    @property
+    def value(self):
+        total = Fraction(0)
+        for m, c in self.poly.items():
+            for i in m:
+                c *= self.values[i]
+            total += c
+        return total
+
+    def literal(self):
+        """OT_CONSTANT(f, d), the value rounded once to float32 and once to float64."""
+        return algebraic().literal(self.value)
+
+    @staticmethod
+    def _poly(other):
+        if isinstance(other, Algebraic):
+            return other.poly
+        if isinstance(other, (int, Fraction)) and not isinstance(other, bool):
+            return {(): Fraction(other)} if other else {}
+        return None
+
+    def __add__(self, other):
+        poly = self._poly(other)
+        if poly is None:
+            return NotImplemented
+        out = dict(self.poly)
+        for m, c in poly.items():
+            out[m] = out.get(m, 0) + c
+        return Algebraic.make(out, self.values)
+
+    __radd__ = __add__
+
+    def __neg__(self):
+        return Algebraic({m: -c for m, c in self.poly.items()}, self.values)
+
+    def __sub__(self, other):
+        return self + -other
+
+    def __rsub__(self, other):
+        return -self + other
+
+    def __mul__(self, other):
+        poly = self._poly(other)
+        if poly is None:
+            return NotImplemented
+        out = {}
+        for m1, a in self.poly.items():
+            for m2, b in poly.items():
+                m = tuple(sorted(m1 + m2))
+                out[m] = out.get(m, 0) + a * b
+        return Algebraic.make(out, self.values)
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, other):
+        if isinstance(other, (int, Fraction)) and other:
+            return Algebraic.make({m: c / other for m, c in self.poly.items()}, self.values)
+        return NotImplemented
+
+    def __eq__(self, other):
+        poly = self._poly(other)
+        return poly is not None and self.poly == poly
+
+    def __hash__(self):
+        return hash(tuple(sorted(self.poly.items())))
+
+    def __bool__(self):
+        return bool(self.poly)
+
+    def __lt__(self, other):
+        return self.value < (other.value if isinstance(other, Algebraic) else other)
+
+    def __gt__(self, other):
+        return self.value > (other.value if isinstance(other, Algebraic) else other)
+
+    def __abs__(self):
+        return -self if self.value < 0 else self
+
+    def __repr__(self):
+        return f"Algebraic({self.poly}, value={float(self.value)!r})"
+
+
+class Constants:
+    """The algebraic constants of a description: their names in order and their values to within 2^-200."""
+
+    def __init__(self, constants):
+        try:
+            values = algebraic().values(constants)
+        except (ValueError, KeyError, TypeError, ZeroDivisionError) as error:
+            raise OutOfScope(f"the constants are no real algebraic numbers: {error}") from None
+        self.names = [c["name"] for c in constants]
+        self.values = tuple(values[n] for n in self.names)
+
+
+def coefficient(text, constants=None):
+    """An exact coefficient from an integer, a string p, p/q or a decimal, or, given the Constants of a
+    description, a polynomial in their names such as -c3 or 2*c1^2 - 1."""
     if isinstance(text, bool):
         raise OutOfScope(f"the coefficient {text!r} is not a rational number")
     if isinstance(text, int):
@@ -101,7 +235,16 @@ def coefficient(text):
     try:
         value = Fraction(str(text).replace(" ", ""))
     except (ValueError, ZeroDivisionError):
-        raise OutOfScope(f"the coefficient {text!r} is not a rational number") from None
+        value = None
+    if value is None:
+        if constants is None:
+            raise OutOfScope(f"the coefficient {text!r} is not a rational number")
+        try:
+            poly = algebraic().polynomial(str(text), constants.names)
+        except (ValueError, IndexError, ZeroDivisionError):
+            raise OutOfScope(f"the coefficient {text!r} is no polynomial in the constants "
+                             f"{', '.join(constants.names)}") from None
+        return Algebraic.make(poly, constants.values)
     if abs(value.numerator) >= LIMIT or value.denominator >= LIMIT:
         raise OutOfScope(f"the coefficient {text!r} needs integers of more than 63 bits")
     return value
@@ -162,7 +305,7 @@ def _factors(factor, names):
     return [names[name]] * power
 
 
-def _polynomial(terms, names):
+def _polynomial(terms, names, constants=None):
     """A polynomial {monomial: coefficient} from a list of terms [coefficient, [factors]]."""
     out = {}
     for term in terms:
@@ -170,11 +313,11 @@ def _polynomial(terms, names):
             raise ValueError(f"the term {term!r} is not a pair of a coefficient and a monomial")
         c, monomial = term
         key = tuple(sorted(p for factor in monomial for p in _factors(factor, names)))
-        out[key] = out.get(key, Fraction(0)) + coefficient(c)
+        out[key] = out.get(key, Fraction(0)) + coefficient(c, constants)
     return {m: c for m, c in out.items() if c}
 
 
-def _tensor(structure, description):
+def _tensor(structure, description, constants=None):
     dims = description["dimensions"]["inputs"]
     output = description["dimensions"]["output"]
     arity = len(dims)
@@ -188,14 +331,15 @@ def _tensor(structure, description):
         if not all(0 <= int(i) < d for i, d in zip(index, dims)) or not 0 <= int(o) < output:
             raise ValueError(f"the tensor entry {entry} lies outside the shape")
         key = tuple((k, int(i)) for k, i in enumerate(index))
-        out[int(o)][key] = out[int(o)].get(key, Fraction(0)) + coefficient(c)
+        out[int(o)][key] = out[int(o)].get(key, Fraction(0)) + coefficient(c, constants)
     return [{m: c for m, c in p.items() if c} for p in out]
 
 
 def polynomials(description):
     """The numerator and the denominator of each output coordinate, as polynomials {monomial: coefficient} in
-    which a monomial is a sorted tuple of pairs (input, coordinate). A polynomial map has the denominator 1.
-    Raises ValueError on a malformed description and OutOfScope on a coefficient that is not rational."""
+    which a monomial is a sorted tuple of pairs (input, coordinate). A polynomial map has the denominator 1. A
+    coefficient is a Fraction, or an Algebraic for a description with constants. Raises ValueError on a malformed
+    description and OutOfScope on a coefficient that is neither rational nor a polynomial in real constants."""
     dims = description["dimensions"]["inputs"]
     output = description["dimensions"]["output"]
     if description.get("arity", len(dims)) != len(dims) or len(description["variables"]) != len(dims):
@@ -203,6 +347,7 @@ def polynomials(description):
     if [len(g) for g in description["variables"]] != list(dims):
         raise ValueError("the variables do not match the input dimensions")
     names = _variables(description)
+    constants = Constants(description["constants"]) if description.get("constants") else None
     structure = description.get("structure") or {}
     outputs = description.get("outputs")
     one = {(): Fraction(1)}
@@ -213,24 +358,24 @@ def polynomials(description):
         numerators = []
         for j, entry in enumerate(outputs):
             if isinstance(entry, dict):
-                numerators.append(_polynomial(entry["numerator"], names))
-                denominators[j] = _polynomial(entry.get("denominator", [["1", []]]), names)
+                numerators.append(_polynomial(entry["numerator"], names, constants))
+                denominators[j] = _polynomial(entry.get("denominator", [["1", []]]), names, constants)
             else:
-                numerators.append(_polynomial(entry, names))
+                numerators.append(_polynomial(entry, names, constants))
     kind = structure.get("type")
     if kind == "tensor":
-        tensor = _tensor(structure, description)
+        tensor = _tensor(structure, description, constants)
         if numerators is not None and numerators != tensor:
             j = next(j for j in range(output) if numerators[j] != tensor[j])
             raise ValueError(f"the structure tensor and the coordinate polynomials differ at output {j}")
         numerators = tensor
     elif kind == "rational":
         if "numerators" in structure:
-            numerators = [_polynomial(t, names) for t in structure["numerators"]]
+            numerators = [_polynomial(t, names, constants) for t in structure["numerators"]]
         if "denominators" in structure:
-            denominators = [_polynomial(t, names) for t in structure["denominators"]]
+            denominators = [_polynomial(t, names, constants) for t in structure["denominators"]]
         elif "denominator" in structure:
-            denominators = [_polynomial(structure["denominator"], names)] * output
+            denominators = [_polynomial(structure["denominator"], names, constants)] * output
     elif kind not in (None, "polynomials", "polynomial"):
         raise OutOfScope(f"the structure has the unknown type {kind!r}")
     if numerators is None or len(numerators) != output or len(denominators) != output:
@@ -238,11 +383,44 @@ def polynomials(description):
     for j, d in enumerate(denominators):
         if not d:
             raise ValueError(f"the denominator of output {j} is zero")
-        if list(d) == [()]:
-            # A constant denominator divides the coefficients.
+        if list(d) == [()] and not isinstance(d[()], Algebraic):
+            # A rational constant denominator divides the coefficients.
             numerators[j] = {m: c / d[()] for m, c in numerators[j].items()}
             denominators[j] = one
     return numerators, denominators
+
+
+def exact_values(description):
+    """The exact value of every irrational coefficient of a description and of its negative, keyed by the float64
+    literal of OT_CONSTANT(f, d) that the definition writes for it, as tools/body.py reads them."""
+    table = {}
+    if not description.get("constants") or scope(description):
+        return table
+    rounding = algebraic().roundings
+    for polys in polynomials(description):
+        for poly in polys:
+            for c in poly.values():
+                if isinstance(c, Algebraic):
+                    for v in (c.value, -c.value):
+                        table[Fraction(repr(float(rounding(v)[1])))] = v
+    return table
+
+
+def register(map_id, table, root=ROOT):
+    """Record in table the exact values of the constants and the irrational coefficients of every stored
+    description of a map, keyed by their float64 literals, as tools/body.py reads them."""
+    for path in sorted((Path(root) / FOLDER).glob(f"{map_id}*.json")):
+        description = read(path)
+        if description.get("map") != map_id or not description.get("constants"):
+            continue
+        if ring_scope(description.get("base_ring")):
+            continue
+        try:
+            algebraic().register(description["constants"], table)
+            table.update(exact_values(description))
+        except (ValueError, KeyError, TypeError):
+            continue
+    return table
 
 
 def describe(description):

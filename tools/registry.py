@@ -83,6 +83,7 @@ def discover(root=ROOT, directory=None):
         signature = (record["map"], dims, record.get("basis"), record.get("parameters", {}), domain)
         if signatures.setdefault(family, signature) != signature:
             raise ValueError(f"{path}: incompatible map, dimensions, basis, parameters or input domain in {family}")
+        check_thresholds(path, record)
         if record.get("default"):
             if family in defaults:
                 raise ValueError(f"{path}: multiple defaults for {family}")
@@ -114,6 +115,29 @@ def discover(root=ROOT, directory=None):
     if not records:
         raise ValueError("No implementation manifests found")
     return [records[k] for k in sorted(records)]
+
+
+def check_thresholds(path, record):
+    """Accepted inputs belong to a dividing implementation, cover only its coefficient types, bound the
+    dual ratio only of a single input with an even number of coordinates and give each quantity a lower
+    bound no greater than its upper bound."""
+    thresholds = record.get("thresholds")
+    if not thresholds:
+        return
+    polynomials = record.get("nonvanishing", {}).get("polynomials")
+    if not polynomials:
+        raise ValueError(f"{path}: thresholds need nonvanishing polynomials")
+    dims = record["input_dimensions"]
+    for dtype, bounds in thresholds.items():
+        if dtype not in record["symbols"]:
+            raise ValueError(f"{path}: thresholds for {dtype}, which has no symbol")
+        if "divisor" in bounds and len(polynomials) != 1:
+            raise ValueError(f"{path}: a divisor threshold needs exactly one nonvanishing polynomial")
+        if "dual" in bounds and (len(dims) != 1 or dims[0] % 2):
+            raise ValueError(f"{path}: a dual threshold needs a single input with an even number of coordinates")
+        for quantity, (low, high) in bounds.items():
+            if low is not None and low > high:
+                raise ValueError(f"{path}: empty {quantity} range for {dtype}")
 
 
 def compiler():

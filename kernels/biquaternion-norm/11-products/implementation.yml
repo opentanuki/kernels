@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000474
+name: Biquaternion norm with one factored difference of squares
+algorithm_slug: biquaternion-norm-with-one-factored-difference-of-squares
+placeholder_references: false
+map: M001055
+algorithm: A000440
+circuit: C000504
+abi_version: 3
+input_dimensions: [8]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_biquaternion_norm_11_products_f32
+  float64: ot_biquaternion_norm_11_products_f64
+variants:
+  scalar: {kernel: K002366, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002367, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002368, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K002369, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K002370, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

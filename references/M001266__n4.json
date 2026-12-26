@@ -1,0 +1,57 @@
+{
+ "map": "M001266",
+ "slug": "discrete-cosine-transform-iv",
+ "name": "Discrete cosine transform of type IV",
+ "instance": {"n": 4},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "ℝ", "domain": "D000001", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.DiscreteCosineTransformIV", "declaration": "Catalogue.discreteCosineTransformIV", "application": "discreteCosineTransformIV 4"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "constants": [{"name": "c1", "polynomial": "128*c1^8 - 256*c1^6 + 160*c1^4 - 32*c1^2 + 1", "root": "0.98078528040323044913", "value": "cos(π/16)", "lean": "Real.cos (Real.pi / 16)"}, {"name": "c3", "polynomial": "c3 - 4*c1^3 + 3*c1", "root": "0.83146961230254523708", "value": "cos(3π/16)", "lean": "Real.cos (3 * Real.pi / 16)"}, {"name": "c5", "polynomial": "c5 - 16*c1^5 + 20*c1^3 - 5*c1", "root": "0.55557023301960222474", "value": "cos(5π/16)", "lean": "Real.cos (5 * Real.pi / 16)"}, {"name": "c7", "polynomial": "c7 - 64*c1^7 + 112*c1^5 - 56*c1^3 + 7*c1", "root": "0.19509032201612826785", "value": "cos(7π/16)", "lean": "Real.cos (7 * Real.pi / 16)"}],
+ "outputs": [
+  [
+   ["c1", ["a0"]],
+   ["c3", ["a1"]],
+   ["c5", ["a2"]],
+   ["c7", ["a3"]]
+  ],
+  [
+   ["c3", ["a0"]],
+   ["-c7", ["a1"]],
+   ["-c1", ["a2"]],
+   ["-c5", ["a3"]]
+  ],
+  [
+   ["c5", ["a0"]],
+   ["-c1", ["a1"]],
+   ["c7", ["a2"]],
+   ["c3", ["a3"]]
+  ],
+  [
+   ["c7", ["a0"]],
+   ["-c5", ["a1"]],
+   ["c3", ["a2"]],
+   ["-c1", ["a3"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [4, 4], "entries": [
+  [0, 0, "c1"],
+  [1, 0, "c3"],
+  [2, 0, "c5"],
+  [3, 0, "c7"],
+  [0, 1, "c3"],
+  [1, 1, "-c7"],
+  [2, 1, "-c1"],
+  [3, 1, "-c5"],
+  [0, 2, "c5"],
+  [1, 2, "-c1"],
+  [2, 2, "c7"],
+  [3, 2, "c3"],
+  [0, 3, "c7"],
+  [1, 3, "-c5"],
+  [2, 3, "c3"],
+  [3, 3, "-c1"]
+ ]}
+}

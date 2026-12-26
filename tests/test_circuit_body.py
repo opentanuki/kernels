@@ -208,6 +208,22 @@ y2 = x1 + 2*r
         finally:
             bodies.EXACT_CONSTANTS.clear()
 
+    def test_finite_fields_are_out_of_scope(self):
+        """A circuit over a finite field has no floating-point body, and the command line reports a skip."""
+        from tools.circuit_body import OUT_OF_SCOPE_EXIT, OutOfScope
+        circuit = "input x0 x1\nfield GF(2)[x]/(x^2 + x + 1)\nconstant a = gf(x)\noutput y0\nu = a * x1\ny0 = x0 + u\n"
+        with self.assertRaisesRegex(OutOfScope, "computes over GF\\(2\\)\\[x\\]/\\(x\\^2 \\+ x \\+ 1\\)"):
+            render(parse(circuit))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "field.txt"
+            path.write_text(circuit, encoding="utf-8")
+            import subprocess
+            import sys
+            done = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / "tools" / "circuit_body.py"),
+                                   str(path)], capture_output=True, text=True)
+            self.assertEqual(done.returncode, OUT_OF_SCOPE_EXIT)
+            self.assertIn("skipped:", done.stdout)
+
     def test_bodies_evaluate_as_circuits(self):
         """Each generated body evaluates exactly to the circuit's outputs, which the database's evaluator
         computes, at random rational points."""

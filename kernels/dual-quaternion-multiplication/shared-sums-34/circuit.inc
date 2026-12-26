@@ -1,0 +1,70 @@
+/* Generated from circuit C000354,
+ * dual-quaternion-multiplication-shared-sums-34.txt by
+ * tools/circuit_body.py: 34 products and 48 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V u0_0 = x[3] - x[2];
+    const V u0_1 = x[1] + x[0];
+    const V u0_2 = u0_0 - u0_1;
+    const V u1_0 = x[7] + x[6];
+    const V u1_1 = x[4] - x[5];
+    const V u1_2 = u1_0 + u1_1;
+    const V v0_0 = y[3] + y[2];
+    const V v0_1 = y[3] - y[2];
+    const V v0_2 = y[3] - y[0];
+    const V v0_3 = y[1] + y[0];
+    const V v0_4 = y[0] - y[1];
+    const V v1_0 = y[7] + y[6];
+    const V v1_1 = y[6] - y[7];
+    const V v1_2 = y[6] - y[5];
+    const V v1_3 = y[5] + y[4];
+    const V v1_4 = y[4] - y[5];
+
+    const V m0 = x[7] * v0_0;
+    const V m1 = x[7] * v0_4;
+    const V m2 = x[6] * v0_1;
+    const V m3 = x[6] * v0_3;
+    const V m4 = u1_0 * y[0];
+    const V m5 = x[5] * v0_0;
+    const V m6 = x[5] * v0_4;
+    const V m7 = x[4] * v0_1;
+    const V m8 = x[4] * v0_3;
+    const V m9 = u1_1 * y[3];
+    const V m10 = u1_2 * v0_2;
+    const V m11 = x[0] * v1_1;
+    const V m12 = x[0] * v1_3;
+    const V m13 = x[1] * v1_0;
+    const V m14 = x[1] * v1_4;
+    const V m15 = u0_1 * y[5];
+    const V m16 = x[2] * v1_1;
+    const V m17 = x[2] * v1_3;
+    const V m18 = x[3] * v1_0;
+    const V m19 = x[3] * v1_4;
+    const V m20 = u0_0 * y[6];
+    const V m21 = u0_2 * v1_2;
+    const V m22 = x[3] * v0_4;
+    const V m23 = x[0] * v0_1;
+    const V m24 = x[2] * v0_3;
+    const V m25 = x[1] * v0_0;
+    const V m26 = u0_0 * y[1];
+    const V m27 = u0_1 * y[2];
+    const V m28 = x[3] * v0_1;
+    const V m29 = x[0] * v0_4;
+    const V m30 = x[2] * v0_0;
+    const V m31 = x[1] * v0_3;
+    const V m32 = u0_0 * y[3];
+    const V m33 = u0_1 * y[0];
+
+    const V h0 = m33 - m32;
+    const V h1 = m26 + m27;
+    out[3] = m22 + m23 + h1;
+    out[2] = m24 + h1 - m25;
+    out[1] = m28 + h0 - m29;
+    out[0] = h0 - m30 - m31;
+    const V h6 = m9 + m20;
+    const V h7 = m4 + m15;
+    const V h8 = m10 + h7 - h6;
+    const V h9 = m21 - h6 - h7;
+    out[7] = m5 + m19 - m3 - m11 - h9;
+    out[6] = m17 - m1 - m7 - m13 - h9;
+    out[5] = m8 + m14 + h8 - m0 - m16;
+    out[4] = m2 + m6 + m12 - m18 - h8;

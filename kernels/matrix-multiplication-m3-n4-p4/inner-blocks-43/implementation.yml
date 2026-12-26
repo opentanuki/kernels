@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001211
+name: Three-by-four by four-by-four matrix multiplication with 43 separated products and paired inner indices
+algorithm_slug: three-by-four-by-four-by-four-matrix-multiplication-with-43-separated-products-and-paired-inner-indices
+placeholder_references: false
+map: M000100
+algorithm: A001641
+circuit: C001874
+abi_version: 3
+parameters: {m: 3, n: 4, p: 4}
+input_dimensions: [12, 16]
+output_dimension: 12
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n4_p4_inner_blocks_43_f32
+  float64: ot_matrix_multiplication_m3_n4_p4_inner_blocks_43_f64
+variants:
+  scalar: {kernel: K006051, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K006052, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K006053, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K006054, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K006055, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

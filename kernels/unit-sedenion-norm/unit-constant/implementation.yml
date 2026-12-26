@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000752
+name: Sedenion norm on the unit sphere
+algorithm_slug: sedenion-norm-on-the-unit-sphere
+placeholder_references: false
+map: M000626
+algorithm: A000743
+circuit: C000863
+abi_version: 3
+input_dimensions: [16]
+output_dimension: 1
+input_domain:
+  equations: [x0^2 + x1^2 + x2^2 + x3^2 + x4^2 + x5^2 + x6^2 + x7^2 + x8^2 + x9^2 + x10^2 + x11^2 + x12^2 + x13^2 + x14^2 + x15^2 = 1]
+  description: The sum of the sixteen squared coordinates is one.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unit_sedenion_norm_unit_constant_f32
+  float64: ot_unit_sedenion_norm_unit_constant_f64
+variants:
+  scalar: {kernel: K003756, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K003757, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K003758, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K003759, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K003760, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

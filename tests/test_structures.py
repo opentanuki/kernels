@@ -186,6 +186,77 @@ class GenericFormulaTests(unittest.TestCase):
         self.assertIn("63 bits", structures.scope(huge))
 
 
+HALF_ROOT = [{"name": "r", "polynomial": "2*r^2 - 1", "root": "0.70710678118654752440", "value": "1/√2"}]
+HAAR = [[["r", ["a0"]], ["r", ["a1"]]], [["r", ["a0"]], ["-r", ["a1"]]]]
+
+
+def haar_description(outputs=HAAR, constants=HALF_ROOT, **kwargs):
+    d = description([2], 2, outputs, {"type": "tensor", "shape": [2, 2],
+                                      "entries": [[0, 0, "r"], [1, 0, "r"], [0, 1, "r"], [1, 1, "-r"]]},
+                    kind="multilinear", **kwargs)
+    d["constants"] = constants
+    return d
+
+
+class AlgebraicTests(unittest.TestCase):
+    def test_constants_give_exact_coefficients(self):
+        """Coefficients in real algebraic constants stay exact, and the definition writes OT_CONSTANT(f, d)."""
+        d = haar_description()
+        self.assertIsNone(structures.scope(d))
+        numerators, _ = structures.polynomials(d)
+        r = numerators[0][((0, 0),)]
+        self.assertIsInstance(r, structures.Algebraic)
+        self.assertEqual(numerators[1][((0, 1),)], -r)
+        self.assertEqual(r * r * 2, structures.Algebraic.make({(0, 0): 2}, r.values))
+        self.assertLess(abs(r.value ** 2 * 2 - 1), Fraction(1, 2 ** 190))
+        self.assertEqual(r - r, 0)
+        spec = structure_map(d)
+        text = render("haar-test", ["x"], "out", spec)
+        self.assertIn("out[0] = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476)*x[0] + "
+                      "OT_CONSTANT(0.7071067690849304f, 0.7071067811865476)*x[1];", text)
+        self.assertIn("- OT_CONSTANT(0.7071067690849304f, 0.7071067811865476)*x[1];", text)
+        from tools import body as bodies
+        bodies.EXACT_CONSTANTS.update(structures.exact_values(d))
+        x = [[Fraction(3), Fraction(-5)]]
+        got = Body.parse(text, ["x"], "out", 2).exact(*x)
+        for a, b in zip(got, values(spec, x)):
+            self.assertLess(abs(a - b), Fraction(1, 2 ** 190))
+
+    def test_composite_coefficients(self):
+        """A coefficient that combines constants is one literal of its value."""
+        outputs = [[["1/2 + r", ["a0"]], ["2*r^2", ["a1"]]], [["r", ["a0", "a1"]]]]
+        d = description([2], 2, outputs)
+        d["constants"] = HALF_ROOT
+        spec = structure_map(d)
+        text = render("test-map", ["x"], "out", spec)
+        self.assertIn("OT_CONSTANT(1.2071068286895752f, 1.2071067811865475)*x[0]", text)
+        table = structures.exact_values(d)
+        self.assertIn(Fraction(repr(1.2071067811865475)), table)
+        self.assertIn(Fraction(repr(-1.2071067811865475)), table)
+
+    def test_constants_out_of_scope(self):
+        complex_root = [{"name": "w", "polynomial": "w^2 + 1", "root": "0.5"}]
+        reason = structures.scope(haar_description(constants=complex_root, outputs=[[["w", ["a0"]]], [["1", ["a1"]]]]))
+        self.assertIn("no real algebraic numbers", reason)
+        unknown = haar_description(outputs=[[["s", ["a0"]]], [["1", ["a1"]]]])
+        del unknown["structure"]["entries"]
+        unknown["structure"] = {"type": "polynomials"}
+        self.assertIn("no polynomial in the constants r", structures.scope(unknown))
+        self.assertIn("not a rational number", structures.scope(description([2], 1, [[["r", ["a0"]]]])))
+
+    def test_import_keeps_constants(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source, root = Path(folder) / "exports", Path(folder) / "repo"
+            source.mkdir()
+            export = haar_description(map_id="M999995", slug="haar-test")
+            (source / "M999995.json").write_text(json.dumps(export), encoding="utf-8")
+            self.assertEqual(structures.add(source / "M999995.json", root=root)[0], "written")
+            stored = structures.read(root / "references" / "M999995.json")
+            self.assertEqual(stored["constants"], HALF_ROOT)
+            table = structures.register("M999995", {}, root)
+            self.assertEqual(len(table), 2)
+
+
 class ScopeTests(unittest.TestCase):
     def test_rings_outside_floating_point(self):
         outputs = [[["1", ["a0"]], ["1", ["b0"]]]]
@@ -227,6 +298,21 @@ class ScopeTests(unittest.TestCase):
             directory, reason = generator.kernel_support({"id": "M999999", "slug": "field-addition"}, root=root)
             self.assertEqual(directory, "field-addition")
             self.assertIn("finite", reason)
+
+    def test_unit_sphere_takes_the_formula_of_its_map(self):
+        """A map on the unit sphere that nothing describes takes the hand-written formula of its map."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            spec = lookup("unit-pentarnion-norm", "M999999", {}, root, True)
+            self.assertIs(spec.formula, FORMULAS["pentarnion-norm"].formula)
+            self.assertIn("evaluated on the unit sphere", spec.description)
+            self.assertIn("unit-pentarnion-norm", Catalogue(FORMULAS, root))
+            self.assertNotIn("unit-other-map", Catalogue(FORMULAS, root))
+            directory, reason = generator.kernel_support({"id": "M999999", "slug": "pentarnion-norm"}, sphere=True,
+                                                        root=root)
+            self.assertEqual((directory, reason), ("unit-pentarnion-norm", None))
+            with self.assertRaises(LookupError):
+                lookup("unit-other-map", "M999998", {}, root, True)
 
 
 class ImportTests(unittest.TestCase):
@@ -351,6 +437,39 @@ class GeneratorTests(unittest.TestCase):
             shutil.rmtree(directory / "direct")
             with self.assertRaises(ArithmeticError):
                 generator.generate(db, "C999999", root=root, numbering=(999999, 999990))
+
+    def test_generate_with_constants(self):
+        """A circuit with an algebraic constant agrees with a definition written from constants, and a wrong sign
+        fails the check."""
+        try:
+            db = object.__new__(generator.Database)
+            db.path = generator.circuit_body.database_path(None)
+            db.module = generator.circuit_body.database_module(db.path)
+        except FileNotFoundError as error:
+            self.skipTest(f"the circuit parser of the database is unavailable: {error}")
+        circuit = ("input a0 a1\nconstant r = root(2*r^2 - 1, 0.70710678118654752440)\noutput o0 o1\n"
+                   "s = a0 + a1\nt = a0 - a1\no0 = r * s\no1 = r * t\n")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "references").mkdir()
+            d = haar_description(map_id="M999995", slug="haar-test")
+            (root / "references" / "M999995.json").write_text(structures.dumps(d), encoding="utf-8")
+            (root / "circuit").mkdir()
+            (root / "circuit" / "haar.txt").write_text(circuit, encoding="utf-8")
+            map_record = {"id": "M999995", "slug": "haar-test", "name": "Haar test"}
+            record = {"id": "C999995", "slug": "haar-test-direct", "name": "Direct Haar test",
+                      "algorithm": "A999995", "file": "haar.txt"}
+            db.records = {"C999995": (root / "circuit", record),
+                          "A999995": (root / "circuit", {"id": "A999995", "map": "M999995", "slug": "direct"}),
+                          "M999995": (root / "circuit", map_record)}
+            line = generator.generate(db, "C999995", root=root, numbering=(999995, 999970))
+            self.assertIn("checked at 6 points", line)
+            self.assertIn("OT_CONSTANT", (root / "kernels" / "haar-test" / "direct" / "circuit.inc").read_text())
+            (root / "circuit" / "haar.txt").write_text(circuit.replace("t = a0 - a1", "t = a1 - a0"),
+                                                       encoding="utf-8")
+            shutil.rmtree(root / "kernels" / "haar-test" / "direct")
+            with self.assertRaises(ArithmeticError):
+                generator.generate(db, "C999995", root=root, numbering=(999995, 999970))
 
 
 if __name__ == "__main__":

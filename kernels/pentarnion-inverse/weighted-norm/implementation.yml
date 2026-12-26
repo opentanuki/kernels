@@ -13,6 +13,9 @@ output_dimension: 5
 nonvanishing:
   polynomials: [x0^2 + 2*(x1^2 + x2^2 + x3^2 + x4^2)]
   description: The norm $a_0^2 + 2(a_1^2 + a_2^2 + a_3^2 + a_4^2)$ is invertible.
+thresholds:
+  float32: {divisor: [-120, 120]}
+  float64: {divisor: [-1016, 1016]}
 layout: row-major
 planar: true
 batched: true

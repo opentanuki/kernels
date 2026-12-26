@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001028
+name: Truncated multiplication through degree five with 15 integral products
+algorithm_slug: truncated-polynomial-multiplication-signed-15-n6
+placeholder_references: false
+map: M000310
+algorithm: A001156
+circuit: C001333
+abi_version: 3
+parameters: {n: 6}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n6_signed_15_f32
+  float64: ot_truncated_polynomial_multiplication_n6_signed_15_f64
+variants:
+  scalar: {kernel: K005136, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K005137, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K005138, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K005139, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K005140, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

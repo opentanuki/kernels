@@ -1,0 +1,66 @@
+{
+ "map": "M000879",
+ "slug": "partial-rotation-monoid-squaring",
+ "name": "Partial rotation monoid algebra squaring",
+ "instance": {"n": 2},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [7], "output": 7},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.PartialRotationMonoidAlgebras", "declaration": "Catalogue.partialRotationMonoidSquaring", "application": "partialRotationMonoidSquaring 2 R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["2", ["a0", "a1"]],
+   ["2", ["a0", "a2"]],
+   ["2", ["a0", "a3"]],
+   ["2", ["a0", "a4"]],
+   ["2", ["a0", "a5"]],
+   ["2", ["a0", "a6"]],
+   ["1", ["a1", "a1"]],
+   ["1", ["a1", "a2"]],
+   ["1", ["a1", "a3"]],
+   ["2", ["a2", "a3"]],
+   ["1", ["a2", "a5"]],
+   ["1", ["a3", "a5"]],
+   ["1", ["a5", "a5"]]
+  ],
+  [
+   ["1", ["a1", "a2"]],
+   ["1", ["a1", "a3"]],
+   ["2", ["a1", "a4"]],
+   ["1", ["a2", "a6"]],
+   ["1", ["a3", "a6"]]
+  ],
+  [
+   ["1", ["a1", "a5"]],
+   ["1", ["a1", "a6"]],
+   ["1", ["a2", "a2"]],
+   ["2", ["a2", "a4"]],
+   ["1", ["a5", "a6"]]
+  ],
+  [
+   ["1", ["a1", "a5"]],
+   ["1", ["a1", "a6"]],
+   ["1", ["a3", "a3"]],
+   ["2", ["a3", "a4"]],
+   ["1", ["a5", "a6"]]
+  ],
+  [
+   ["1", ["a4", "a4"]],
+   ["1", ["a6", "a6"]]
+  ],
+  [
+   ["1", ["a2", "a5"]],
+   ["1", ["a2", "a6"]],
+   ["1", ["a3", "a5"]],
+   ["1", ["a3", "a6"]],
+   ["2", ["a4", "a5"]]
+  ],
+  [
+   ["2", ["a4", "a6"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

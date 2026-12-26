@@ -1,0 +1,77 @@
+/* Generated from circuit C001318, sl3-lie-bracket-trace-23.txt by
+ * tools/circuit_body.py: 23 products and 61 linear gates, of which 3 are
+ * weighted gates OT_FMA(v, u, w), with 0 separate scalings and 1 negation.
+ * Inputs x, y and output out. */
+    const V aform0 = x[1] - x[0];
+    const V aform1 = x[4] - x[1];
+    const V aform2 = x[4] - x[0];
+    const V aform3 = x[5] + x[1];
+    const V aform4 = x[5] + x[4];
+    const V aform5 = x[7] + x[6];
+    const V aform6 = aform2 + x[3];
+    const V aform7 = aform3 + x[2];
+    const V aform8 = aform5 + aform1;
+    const V aform9 = OT_FMA(x[7], x[6], -2);
+    const V aform10 = aform9 - x[0];
+    const V aform11 = aform9 + x[5];
+    const V aform12 = aform10 - x[2];
+    const V aform13 = aform10 + aform5;
+    const V aform14 = aform11 + aform5;
+    const V aform15 = aform14 - x[3];
+    const V bform0 = y[3] - y[2];
+    const V bform1 = y[4] + y[3];
+    const V bform2 = y[5] - y[3];
+    const V bform3 = y[5] + y[2];
+    const V bform4 = OT_FMA(y[7], y[6], -2);
+    const V bform5 = OT_FMA(-y[6], y[7], 2);
+    const V bform6 = bform4 - y[2];
+    const V bform7 = bform6 - y[0];
+    const V bform8 = y[7] + y[6];
+    const V bform9 = bform8 - y[2];
+    const V bform10 = bform8 + y[4];
+    const V bform11 = bform10 - y[1];
+    const V bform12 = bform3 + y[1];
+    const V bform13 = bform12 + bform7;
+    const V bform14 = bform1 - y[0];
+    const V bform15 = bform11 - bform14;
+
+    const V p0 = x[0] * bform0;
+    const V p1 = x[3] * y[0];
+    const V p2 = x[3] * bform5;
+    const V p3 = aform2 * bform1;
+    const V p4 = x[4] * bform11;
+    const V p5 = aform6 * y[4];
+    const V p6 = x[2] * y[0];
+    const V p7 = x[2] * y[1];
+    const V p8 = x[5] * bform13;
+    const V p9 = aform4 * bform15;
+    const V p10 = aform1 * bform10;
+    const V p11 = aform0 * y[2];
+    const V p12 = x[1] * bform9;
+    const V p13 = aform3 * bform3;
+    const V p14 = aform7 * y[5];
+    const V p15 = aform11 * bform7;
+    const V p16 = aform10 * bform6;
+    const V p17 = aform12 * bform4;
+    const V p18 = aform13 * y[3];
+    const V p19 = aform15 * y[5];
+    const V p20 = aform14 * bform2;
+    const V p21 = aform8 * y[4];
+    const V p22 = aform5 * y[1];
+
+    const V sum1 = p12 + p10;
+    const V sum3 = p11 + sum1;
+    const V sum5 = p0 - sum3;
+    const V sum8 = p18 + sum5;
+    const V sum9 = p20 + p4 + sum8;
+    const V sum11 = p3 + sum5;
+    const V sum12 = p13 + sum1;
+    const V sum13 = p16 + sum3;
+    out[0] = p15 + sum12 - p8 - sum13;
+    out[1] = p22 + p10 + sum5 - p1;
+    out[2] = p5 + p17 - sum11 - sum13;
+    out[3] = p7 + sum1 + sum8 - p2;
+    out[4] = sum12 - p14 - p21;
+    out[5] = p9 + p8 + sum11 - sum9;
+    out[6] = p4 - p6 - sum3;
+    out[7] = sum9 - p19;

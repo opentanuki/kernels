@@ -1,0 +1,81 @@
+/* Generated from circuit C000330,
+ * biquaternion-multiplication-mixed-bicomplex-38.txt by
+ * tools/circuit_body.py: 38 products and 60 linear gates, of which 1 is a
+ * weighted gate OT_FMA(v, u, w), with 0 separate scalings and 3 negations.
+ * Inputs x, y and output out. */
+    const V a0u0 = x[1] + x[5];
+    const V a0u1 = x[0] - x[4];
+    const V a0u2 = x[0] + x[5];
+    const V a0u3 = x[0] + x[4];
+    const V a0u4 = a0u0 + a0u1;
+    const V a0u5 = OT_FMA(-a0u4, a0u2, 2);
+    const V a2u0 = x[3] - x[6];
+    const V a2u1 = x[3] + x[7];
+    const V a2u2 = x[2] - x[6];
+    const V a2u3 = x[2] + x[7];
+    const V b0u0 = y[1] - y[5];
+    const V b0u1 = y[1] + y[4];
+    const V b0u2 = y[0] - y[5];
+    const V b0u3 = y[0] + y[4];
+    const V b0u4 = b0u3 - b0u0;
+    const V b2u0 = y[3] - y[7];
+    const V b2u1 = y[3] + y[6];
+    const V b2u2 = y[2] - y[7];
+    const V b2u3 = y[2] + y[6];
+    const V b2u4 = b2u3 - b2u0;
+
+    const V p0t0 = x[5] * b0u3;
+    const V p0t1 = a0u5 * y[4];
+    const V p0t2 = a0u2 * b0u4;
+    const V p0t3 = a0u3 * b0u1;
+    const V p0t4 = a0u4 * y[5];
+    const V p0t5 = a0u0 * b0u2;
+    const V p0t6 = a0u5 * y[1];
+    const V p0t7 = a0u4 * y[0];
+    const V p0t8 = x[0] * b0u0;
+    const V p1t0 = x[5] * b2u3;
+    const V p1t1 = a0u5 * y[6];
+    const V p1t2 = a0u2 * b2u4;
+    const V p1t3 = a0u3 * b2u1;
+    const V p1t4 = a0u4 * y[7];
+    const V p1t5 = a0u0 * b2u2;
+    const V p1t6 = a0u5 * y[3];
+    const V p1t7 = a0u4 * y[2];
+    const V p1t8 = x[0] * b2u0;
+    const V p2t0 = x[6] * y[5];
+    const V p2t1 = a2u3 * b0u1;
+    const V p2t2 = a2u2 * b0u0;
+    const V p2t3 = x[3] * y[0];
+    const V p2t4 = x[7] * y[4];
+    const V p2t5 = x[2] * y[1];
+    const V p2t6 = a2u3 * b0u2;
+    const V p2t7 = a2u0 * b0u2;
+    const V p2t8 = a2u1 * b0u3;
+    const V p2t9 = a2u0 * b0u1;
+    const V p3t0 = x[6] * y[7];
+    const V p3t1 = a2u3 * b2u1;
+    const V p3t2 = a2u2 * b2u0;
+    const V p3t3 = x[3] * y[2];
+    const V p3t4 = x[7] * y[6];
+    const V p3t5 = x[2] * y[3];
+    const V p3t6 = a2u3 * b2u2;
+    const V p3t7 = a2u0 * b2u2;
+    const V p3t8 = a2u1 * b2u3;
+    const V p3t9 = a2u0 * b2u1;
+
+    const V c0u4 = p0t8 - p0t0 - p3t0 - p3t3;
+    const V c0u3 = p3t4 + p3t5;
+    const V c0u1 = c0u4 + p3t2 + p3t8 - c0u3 - p0t3;
+    const V c0u0 = c0u3 + c0u4 + p0t5;
+    out[0] = c0u1 + p0t2 + p0t6 - p3t6 - p3t9;
+    out[1] = c0u0 + p0t4;
+    out[4] = c0u0 + p0t2 + p3t7 - p0t7 - p3t1;
+    out[5] = -c0u1 - p0t1;
+    const V c2u4 = p1t8 + p2t0 + p2t3 - p1t0;
+    const V c2u3 = p2t4 + p2t5;
+    const V c2u1 = c2u3 + c2u4 - p1t3 - p2t2 - p2t8;
+    const V c2u0 = c2u4 + p1t5 - c2u3;
+    out[2] = c2u1 + p1t2 + p1t6 + p2t6 + p2t9;
+    out[3] = c2u0 + p1t4;
+    out[6] = c2u0 + p1t2 + p2t1 - p1t7 - p2t7;
+    out[7] = -c2u1 - p1t1;

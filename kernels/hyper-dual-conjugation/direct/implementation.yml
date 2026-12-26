@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000434
+name: Direct hyper-dual conjugation
+algorithm_slug: hyper-dual-conjugation-direct-method
+placeholder_references: false
+map: M003694
+algorithm: A000406
+circuit: C000464
+abi_version: 3
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hyper_dual_conjugation_direct_f32
+  float64: ot_hyper_dual_conjugation_direct_f64
+variants:
+  scalar: {kernel: K002166, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002167, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002168, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K002169, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K002170, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

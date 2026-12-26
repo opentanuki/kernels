@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001387
+name: Group algebra commutator by a shared difference
+algorithm_slug: metacyclic-group-algebra-commutator-direct-method
+placeholder_references: false
+map: M002408
+algorithm: A002157
+circuit: C002512
+abi_version: 3
+parameters: {m: 1, n: 4, r: 0, t: 0}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_metacyclic_group_algebra_commutator_m1_n4_r0_t0_0_products_f32
+  float64: ot_metacyclic_group_algebra_commutator_m1_n4_r0_t0_0_products_f64
+variants:
+  scalar: {kernel: K006931, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K006932, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K006933, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K006934, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K006935, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

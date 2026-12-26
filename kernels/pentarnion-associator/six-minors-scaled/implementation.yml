@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000362
+name: Pentarnion associator using six minors per product with scaled sums
+algorithm_slug: pentarnion-associator-by-six-alternating-minors-and-a-dot-product
+placeholder_references: false
+map: M000024
+algorithm: A000343
+circuit: C000387
+abi_version: 3
+basis: ["1", I, J, K, L]
+input_dimensions: [5, 5, 5]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pentarnion_associator_six_minors_scaled_f32
+  float64: ot_pentarnion_associator_six_minors_scaled_f64
+variants:
+  scalar: {kernel: K001806, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K001807, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K001808, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K001809, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K001810, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

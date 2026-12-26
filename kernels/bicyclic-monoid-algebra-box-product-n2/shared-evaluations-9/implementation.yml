@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001419
+name: Two-by-two box product with nine products and twenty-eight gates
+algorithm_slug: two-by-two-box-product-with-nine-multiplications-when-two-is-invertible
+placeholder_references: false
+map: M002263
+algorithm: A002332
+circuit: C002623
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4, 4]
+output_dimension: 9
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_bicyclic_monoid_algebra_box_product_n2_shared_evaluations_9_f32
+  float64: ot_bicyclic_monoid_algebra_box_product_n2_shared_evaluations_9_f64
+variants:
+  scalar: {kernel: K007091, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K007092, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K007093, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K007094, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K007095, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

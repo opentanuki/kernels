@@ -1,0 +1,79 @@
+/* Generated from circuit C000905,
+ * quaternion-group-algebra-multiplication-central-36.txt by
+ * tools/circuit_body.py: 36 products and 56 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w), with 0 separate scalings and 2 negations.
+ * Inputs x, y and output out. */
+    const V af0 = x[2] - x[3];
+    const V af1 = x[0] - x[4];
+    const V af2 = x[1] - x[4];
+    const V af3 = x[0] - x[5];
+    const V af4 = x[1] - x[5];
+    const V af5 = x[2] - x[6];
+    const V af6 = x[3] - x[7];
+    const V af7 = x[6] - x[7];
+    const V af8 = af3 - af2;
+    const V af9 = af7 + af0;
+    const V bf0 = y[0] - y[4];
+    const V bf1 = y[1] - y[4];
+    const V bf2 = y[1] - y[5];
+    const V bf3 = y[2] - y[6];
+    const V bf4 = y[3] - y[7];
+    const V bf5 = y[6] - y[7];
+    const V bf6 = bf2 + bf0;
+    const V bf7 = bf3 - bf4;
+
+    const V m0 = x[3] * y[2];
+    const V m1 = x[7] * y[6];
+    const V m2 = af6 * bf3;
+    const V m3 = x[3] * y[1];
+    const V m4 = x[7] * y[5];
+    const V m5 = af6 * bf2;
+    const V m6 = x[6] * y[3];
+    const V m7 = x[2] * y[7];
+    const V m8 = af5 * bf4;
+    const V m9 = x[2] * y[0];
+    const V m10 = x[6] * y[4];
+    const V m11 = af5 * bf0;
+    const V m12 = af0 * bf7;
+    const V m13 = af7 * bf7;
+    const V m14 = af9 * bf5;
+    const V m15 = af0 * bf6;
+    const V m16 = af7 * bf6;
+    const V m17 = af9 * bf1;
+    const V m18 = x[5] * y[2];
+    const V m19 = x[1] * y[6];
+    const V m20 = af4 * bf3;
+    const V m21 = x[1] * y[1];
+    const V m22 = x[5] * y[5];
+    const V m23 = af4 * bf2;
+    const V m24 = x[0] * y[3];
+    const V m25 = x[4] * y[7];
+    const V m26 = af1 * bf4;
+    const V m27 = x[0] * y[0];
+    const V m28 = x[4] * y[4];
+    const V m29 = af1 * bf0;
+    const V m30 = af3 * bf7;
+    const V m31 = af2 * bf7;
+    const V m32 = af8 * bf5;
+    const V m33 = af3 * bf6;
+    const V m34 = af2 * bf6;
+    const V m35 = af8 * bf1;
+
+    const V t0 = m3 + m4 + m9 + m10 + m18 + m19 + m24 + m25;
+    const V t1 = m0 + m1 + m6 + m7 + m21 + m22 + m27 + m28;
+    const V t2 = -m11 - m26;
+    const V t3 = m17 + t0;
+    const V t4 = m20 - m5;
+    const V t5 = m32 + t0;
+    const V t6 = m35 + t1;
+    const V t7 = m8 - m29;
+    const V t8 = m14 + t1;
+    const V t9 = -m2 - m23;
+    out[0] = m13 + t8 + t9;
+    out[1] = m34 + t6 + t7 + t9;
+    out[2] = m30 + t5;
+    out[3] = t3 - m15 + t4;
+    out[4] = m12 + t7 + t8;
+    out[5] = t6 - m33;
+    out[6] = t2 - m31 + t4 + t5;
+    out[7] = t2 - m16 + t3;

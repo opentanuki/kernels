@@ -23,7 +23,7 @@ import numpy as np
 import yaml
 
 from stability import constants as algebraic
-from tools import body
+from tools import body, structures
 from tools.body import Body, header_names, read_source
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +84,8 @@ def register_constants(map_id, root=ROOT):
         record = json.loads(path.read_text(encoding="utf-8"))
         if record.get("map") == map_id and record.get("constants"):
             algebraic.register(record["constants"], body.EXACT_CONSTANTS)
+    # The definition writes each irrational coefficient as one literal, which may combine several constants.
+    structures.register(map_id, body.EXACT_CONSTANTS, root)
 
 
 def implementation_body(map_slug, slug, root=ROOT):

@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000728
+name: Direct spacetime algebra product
+algorithm_slug: spacetime-algebra-product-direct-method
+placeholder_references: false
+map: M001222
+algorithm: A000692
+circuit: C000810
+abi_version: 3
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_spacetime_algebra_product_direct_f32
+  float64: ot_spacetime_algebra_product_direct_f64
+variants:
+  scalar: {kernel: K003636, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K003637, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K003638, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K003639, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K003640, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

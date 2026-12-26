@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000998
+name: Clifford inversion in signature (0,2) by four quotients
+algorithm_slug: clifford-inversion-in-signature-0-2-by-four-quotients
+placeholder_references: false
+map: M001605
+algorithm: A001093
+circuit: C001269
+abi_version: 3
+parameters: {p: 0, q: 2}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0^2 + x1^2 + x2^2 + x3^2]
+  description: The sum of the four coordinate squares is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_inverse_p0_q2_four_quotients_f32
+  float64: ot_clifford_inverse_p0_q2_four_quotients_f64
+variants:
+  scalar: {kernel: K004986, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K004987, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K004988, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K004989, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K004990, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

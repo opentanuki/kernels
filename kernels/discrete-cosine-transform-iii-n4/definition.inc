@@ -1,0 +1,9 @@
+/* Reference definition. Discrete cosine transform of type III for n = 4,
+ * from the structure tensor of its Lean definition
+ * Catalogue.discreteCosineTransformIII. Each output coordinate is the
+ * polynomial that this exact description gives in the input coordinates,
+ * independent of every circuit. */
+    out[0] = 0.5f*x[0] + OT_CONSTANT(0.9238795042037964f, 0.9238795325112867)*x[1] + OT_CONSTANT(0.7071067690849304f, 0.7071067811865476)*x[2] + OT_CONSTANT(0.3826834261417389f, 0.3826834323650898)*x[3];
+    out[1] = 0.5f*x[0] + OT_CONSTANT(0.3826834261417389f, 0.3826834323650898)*x[1] - OT_CONSTANT(0.7071067690849304f, 0.7071067811865476)*x[2] - OT_CONSTANT(0.9238795042037964f, 0.9238795325112867)*x[3];
+    out[2] = 0.5f*x[0] - OT_CONSTANT(0.3826834261417389f, 0.3826834323650898)*x[1] - OT_CONSTANT(0.7071067690849304f, 0.7071067811865476)*x[2] + OT_CONSTANT(0.9238795042037964f, 0.9238795325112867)*x[3];
+    out[3] = 0.5f*x[0] - OT_CONSTANT(0.9238795042037964f, 0.9238795325112867)*x[1] + OT_CONSTANT(0.7071067690849304f, 0.7071067811865476)*x[2] - OT_CONSTANT(0.3826834261417389f, 0.3826834323650898)*x[3];

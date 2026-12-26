@@ -1,0 +1,81 @@
+/* Generated from circuit C000454, discrete-sine-transform-ii-direct-n8.txt
+ * by tools/circuit_body.py: 0 products and 56 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w), with 56 separate scalings and 0 negations.
+ * Inputs x and output out. */
+    const V m_c7_a0 = OT_CONSTANT(0.19509032368659973f, 0.19509032201612828) * x[0];
+    const V m_c5_a1 = OT_CONSTANT(0.5555702447891235f, 0.5555702330196022) * x[1];
+    const V m_c3_a2 = OT_CONSTANT(0.8314695954322815f, 0.8314696123025452) * x[2];
+    const V m_c1_a3 = OT_CONSTANT(0.9807852506637573f, 0.9807852804032304) * x[3];
+    const V m_c1_a4 = OT_CONSTANT(0.9807852506637573f, 0.9807852804032304) * x[4];
+    const V m_c3_a5 = OT_CONSTANT(0.8314695954322815f, 0.8314696123025452) * x[5];
+    const V m_c5_a6 = OT_CONSTANT(0.5555702447891235f, 0.5555702330196022) * x[6];
+    const V m_c7_a7 = OT_CONSTANT(0.19509032368659973f, 0.19509032201612828) * x[7];
+
+    out[0] = m_c7_a0 + m_c5_a1 + m_c3_a2 + m_c1_a3 + m_c1_a4 + m_c3_a5 + m_c5_a6 + m_c7_a7;
+
+    const V m_c6_a0 = OT_CONSTANT(0.3826834261417389f, 0.3826834323650898) * x[0];
+    const V m_c2_a1 = OT_CONSTANT(0.9238795042037964f, 0.9238795325112867) * x[1];
+    const V m_c2_a2 = OT_CONSTANT(0.9238795042037964f, 0.9238795325112867) * x[2];
+    const V m_c6_a3 = OT_CONSTANT(0.3826834261417389f, 0.3826834323650898) * x[3];
+    const V m_c6_a4 = OT_CONSTANT(0.3826834261417389f, 0.3826834323650898) * x[4];
+    const V m_c2_a5 = OT_CONSTANT(0.9238795042037964f, 0.9238795325112867) * x[5];
+    const V m_c2_a6 = OT_CONSTANT(0.9238795042037964f, 0.9238795325112867) * x[6];
+    const V m_c6_a7 = OT_CONSTANT(0.3826834261417389f, 0.3826834323650898) * x[7];
+
+    out[1] = m_c6_a0 + m_c2_a1 + m_c2_a2 + m_c6_a3 - m_c6_a4 - m_c2_a5 - m_c2_a6 - m_c6_a7;
+
+    const V m_c5_a0 = OT_CONSTANT(0.5555702447891235f, 0.5555702330196022) * x[0];
+    const V m_c1_a1 = OT_CONSTANT(0.9807852506637573f, 0.9807852804032304) * x[1];
+    const V m_c7_a2 = OT_CONSTANT(0.19509032368659973f, 0.19509032201612828) * x[2];
+    const V m_c3_a3 = OT_CONSTANT(0.8314695954322815f, 0.8314696123025452) * x[3];
+    const V m_c3_a4 = OT_CONSTANT(0.8314695954322815f, 0.8314696123025452) * x[4];
+    const V m_c7_a5 = OT_CONSTANT(0.19509032368659973f, 0.19509032201612828) * x[5];
+    const V m_c1_a6 = OT_CONSTANT(0.9807852506637573f, 0.9807852804032304) * x[6];
+    const V m_c5_a7 = OT_CONSTANT(0.5555702447891235f, 0.5555702330196022) * x[7];
+
+    out[2] = m_c5_a0 + m_c1_a1 + m_c7_a2 - m_c3_a3 - m_c3_a4 + m_c7_a5 + m_c1_a6 + m_c5_a7;
+
+    const V m_c4_a0 = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476) * x[0];
+    const V m_c4_a1 = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476) * x[1];
+    const V m_c4_a2 = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476) * x[2];
+    const V m_c4_a3 = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476) * x[3];
+    const V m_c4_a4 = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476) * x[4];
+    const V m_c4_a5 = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476) * x[5];
+    const V m_c4_a6 = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476) * x[6];
+    const V m_c4_a7 = OT_CONSTANT(0.7071067690849304f, 0.7071067811865476) * x[7];
+
+    out[3] = m_c4_a0 + m_c4_a1 - m_c4_a2 - m_c4_a3 + m_c4_a4 + m_c4_a5 - m_c4_a6 - m_c4_a7;
+
+    const V m_c3_a0 = OT_CONSTANT(0.8314695954322815f, 0.8314696123025452) * x[0];
+    const V m_c7_a1 = OT_CONSTANT(0.19509032368659973f, 0.19509032201612828) * x[1];
+    const V m_c1_a2 = OT_CONSTANT(0.9807852506637573f, 0.9807852804032304) * x[2];
+    const V m_c5_a3 = OT_CONSTANT(0.5555702447891235f, 0.5555702330196022) * x[3];
+    const V m_c5_a4 = OT_CONSTANT(0.5555702447891235f, 0.5555702330196022) * x[4];
+    const V m_c1_a5 = OT_CONSTANT(0.9807852506637573f, 0.9807852804032304) * x[5];
+    const V m_c7_a6 = OT_CONSTANT(0.19509032368659973f, 0.19509032201612828) * x[6];
+    const V m_c3_a7 = OT_CONSTANT(0.8314695954322815f, 0.8314696123025452) * x[7];
+
+    out[4] = m_c3_a0 + m_c7_a1 - m_c1_a2 + m_c5_a3 + m_c5_a4 - m_c1_a5 + m_c7_a6 + m_c3_a7;
+
+    const V m_c2_a0 = OT_CONSTANT(0.9238795042037964f, 0.9238795325112867) * x[0];
+    const V m_c6_a1 = OT_CONSTANT(0.3826834261417389f, 0.3826834323650898) * x[1];
+    const V m_c6_a2 = OT_CONSTANT(0.3826834261417389f, 0.3826834323650898) * x[2];
+    const V m_c2_a3 = OT_CONSTANT(0.9238795042037964f, 0.9238795325112867) * x[3];
+    const V m_c2_a4 = OT_CONSTANT(0.9238795042037964f, 0.9238795325112867) * x[4];
+    const V m_c6_a5 = OT_CONSTANT(0.3826834261417389f, 0.3826834323650898) * x[5];
+    const V m_c6_a6 = OT_CONSTANT(0.3826834261417389f, 0.3826834323650898) * x[6];
+    const V m_c2_a7 = OT_CONSTANT(0.9238795042037964f, 0.9238795325112867) * x[7];
+
+    out[5] = m_c2_a0 - m_c6_a1 - m_c6_a2 + m_c2_a3 - m_c2_a4 + m_c6_a5 + m_c6_a6 - m_c2_a7;
+
+    const V m_c1_a0 = OT_CONSTANT(0.9807852506637573f, 0.9807852804032304) * x[0];
+    const V m_c3_a1 = OT_CONSTANT(0.8314695954322815f, 0.8314696123025452) * x[1];
+    const V m_c5_a2 = OT_CONSTANT(0.5555702447891235f, 0.5555702330196022) * x[2];
+    const V m_c7_a3 = OT_CONSTANT(0.19509032368659973f, 0.19509032201612828) * x[3];
+    const V m_c7_a4 = OT_CONSTANT(0.19509032368659973f, 0.19509032201612828) * x[4];
+    const V m_c5_a5 = OT_CONSTANT(0.5555702447891235f, 0.5555702330196022) * x[5];
+    const V m_c3_a6 = OT_CONSTANT(0.8314695954322815f, 0.8314696123025452) * x[6];
+    const V m_c1_a7 = OT_CONSTANT(0.9807852506637573f, 0.9807852804032304) * x[7];
+
+    out[6] = m_c1_a0 - m_c3_a1 + m_c5_a2 - m_c7_a3 - m_c7_a4 + m_c5_a5 - m_c3_a6 + m_c1_a7;
+    out[7] = x[0] - x[1] + x[2] - x[3] + x[4] - x[5] + x[6] - x[7];

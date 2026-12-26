@@ -1,0 +1,30 @@
+{
+ "map": "M001275",
+ "slug": "linear-cross-correlation",
+ "name": "Linear cross-correlation",
+ "instance": {"m": 2, "n": 2},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [2, 2], "output": 3},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.LinearCrossCorrelation", "declaration": "Catalogue.linearCrossCorrelation", "application": "linearCrossCorrelation 2 2 R"},
+ "variables": [["a0", "a1"], ["b0", "b1"]],
+ "outputs": [
+  [
+   ["1", ["a1", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b0"]],
+   ["1", ["a1", "b1"]]
+  ],
+  [
+   ["1", ["a0", "b1"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [2, 2, 3], "entries": [
+  [1, 0, 0, "1"],
+  [0, 0, 1, "1"],
+  [1, 1, 1, "1"],
+  [0, 1, 2, "1"]
+ ]}
+}

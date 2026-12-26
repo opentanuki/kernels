@@ -196,3 +196,21 @@ def register(constants, table):
         for v in (value, -value):
             table[Fraction(repr(float(roundings(v)[1])))] = v
     return table
+
+
+def coefficient(text, constants, known=None):
+    """The value of a coefficient of a reference record, a polynomial text in the names of its constants such as
+    "-c3" or "1/2", and whether it is rational. known holds the values of the constants when they are computed
+    already."""
+    known = values(constants) if known is None else known
+    names = list(known)
+    poly = polynomial(text, names)
+    rational = all(not m for m in poly)
+    return _evaluate(poly, [known[n] for n in names]), rational
+
+
+def coefficient_literal(text, constants, known=None):
+    """The C literal of a coefficient: None for a rational coefficient, which the caller writes exactly, and
+    OT_CONSTANT(f, d) for an irrational one."""
+    value, rational = coefficient(text, constants, known)
+    return None if rational else literal(value)

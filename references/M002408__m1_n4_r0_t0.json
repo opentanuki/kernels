@@ -1,0 +1,24 @@
+{
+ "map": "M002408",
+ "slug": "metacyclic-group-algebra-commutator",
+ "name": "Group algebra commutator for the metacyclic groups",
+ "instance": {"m": 1, "n": 4, "r": 0, "t": 0},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.MetacyclicGroupAlgebras", "declaration": "Catalogue.metacyclicGroupAlgebraCommutator", "application": "metacyclicGroupAlgebraCommutator 1 4 0 0 R"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [4, 4, 4], "entries": [
+ ]}
+}

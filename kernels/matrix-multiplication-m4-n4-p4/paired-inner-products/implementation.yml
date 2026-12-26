@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001198
+name: Four-by-four matrix multiplication with 48 products
+algorithm_slug: four-by-four-matrix-multiplication-with-48-products
+placeholder_references: false
+map: M000100
+algorithm: A001611
+circuit: C001844
+abi_version: 3
+parameters: {m: 4, n: 4, p: 4}
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m4_n4_p4_paired_inner_products_f32
+  float64: ot_matrix_multiplication_m4_n4_p4_paired_inner_products_f64
+variants:
+  scalar: {kernel: K005986, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K005987, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K005988, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K005989, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K005990, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -5,8 +5,12 @@ leave partial vectors, must reproduce the scalar kernel of its implementation
 byte for byte. Only the fused kernels of a body with multiply-adds may differ,
 and they must then agree with one another. The scalar kernel of a body without
 divisions must stay within its a priori rounding bound of the map's exact
-value, and a dividing kernel must return finite values on well-conditioned
-inputs.
+value. On a map whose input domain is the unit sphere, the stored inputs lie
+only near the sphere, so the comparison allows a few more units of roundoff
+times the size of each coordinate. The scalar kernel of an inverse must stay
+within a multiple of the unit roundoff times the condition number of the
+input, both at well-conditioned inputs and at inputs spread over the ranges
+that its manifest accepts.
 """
 
 from fractions import Fraction
@@ -15,9 +19,14 @@ import unittest
 import numpy as np
 import opentanuki_kernels as ot
 
-from stability.definition import implementation_body, read_map
+from stability import thresholds
+from stability.definition import implementation_body, manifests, read_map
 
 SIZES = (1, 2, 3, 5, 8, 17, 33)
+# an inverse y' of x must satisfy |y' - y| <= INVERSE_TOLERANCE u max(1, |x| |y|) |y|
+INVERSE_TOLERANCE = 64
+# units of roundoff, times the size of a coordinate, by which a map on the unit sphere may miss its value
+SPHERE_ALLOWANCE = 16
 
 
 def operands(info, dims, n, dtype, rng):
@@ -71,15 +80,38 @@ class ImplementationTests(unittest.TestCase):
         out = ot.apply(map_slug, *inputs, implementation=impl.id, backend="scalar")
         with self.subTest(implementation=impl.id, dtype=dtype.__name__, check="accuracy"):
             self.assertTrue(np.isfinite(out).all())
+            if info.divides and len(inputs) == 1:
+                record = dict(manifests(map_slug))[impl.slug]
+                accepted = thresholds.samples(map_slug, record, impl.input_dimensions[0], dtype, 24, rng)
+                for rows in (inputs[0], accepted):
+                    self.inverse_accuracy(map_slug, info, impl, rows, dtype)
+                return
             if body is None or body.divides():
                 return
             bound = body.bound(*inputs)
+            unit = Fraction(float(np.finfo(dtype).eps)) / 2
             for index in range(len(out)):
                 rows = [[Fraction(float(t)) for t in b[index]] for b in inputs]
-                # Off the input domain, a restricted circuit agrees with its own exact value only.
-                exact = body.exact(*rows) if info.sphere else info.definition.exact(*rows)
-                for value, target, limit in zip(out[index], exact, bound[index]):
-                    self.assertLessEqual(abs(Fraction(float(value)) - target), Fraction(float(limit)))
+                exact = info.definition.exact(*rows)
+                # near the sphere, a restricted circuit misses the map's value by a small multiple of each size
+                sizes = info.definition.magnitude(*rows) if info.sphere else [0] * len(exact)
+                for value, target, limit, size in zip(out[index], exact, bound[index], sizes):
+                    allowance = SPHERE_ALLOWANCE * unit * size
+                    self.assertLessEqual(abs(Fraction(float(value)) - target), Fraction(float(limit)) + allowance)
+
+    def inverse_accuracy(self, map_slug, info, impl, rows, dtype):
+        """Compare an inverse with the exact inverse y of each stored input x, where the condition number
+        max(1, |x| |y|) scales the tolerance, in exact arithmetic on squared norms."""
+        out = ot.apply(map_slug, rows, implementation=impl.id, backend="scalar")
+        unit = Fraction(float(np.finfo(dtype).eps)) / 2
+        for row, computed in zip(rows, out):
+            self.assertTrue(np.isfinite(computed).all())
+            x = [Fraction(float(t)) for t in row]
+            y = info.definition.exact(x)
+            size = sum(t * t for t in y)
+            condition = max(1, sum(t * t for t in x) * size)
+            error = sum((Fraction(float(a)) - b) ** 2 for a, b in zip(computed, y))
+            self.assertLessEqual(error, (INVERSE_TOLERANCE * unit) ** 2 * condition * size)
 
 
 if __name__ == "__main__":

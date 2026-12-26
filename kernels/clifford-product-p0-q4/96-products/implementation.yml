@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001219
+name: Clifford product in signature (0,4) with 96 products
+algorithm_slug: clifford-product-in-signature-0-4-with-96-products
+placeholder_references: false
+map: M000327
+algorithm: A001652
+circuit: C001885
+abi_version: 3
+parameters: {p: 0, q: 4}
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_product_p0_q4_96_products_f32
+  float64: ot_clifford_product_p0_q4_96_products_f64
+variants:
+  scalar: {kernel: K006091, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K006092, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K006093, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K006094, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K006095, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

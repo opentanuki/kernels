@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001047
+name: Clifford squaring in signature (0,2) on the unit sphere
+algorithm_slug: clifford-squaring-in-signature-0-2-on-the-unit-sphere
+placeholder_references: false
+map: M000691
+algorithm: A001182
+circuit: C001367
+abi_version: 3
+parameters: {p: 0, q: 2}
+input_dimensions: [4]
+output_dimension: 4
+input_domain:
+  equations: [x0^2 + x1^2 + x2^2 + x3^2 = 1]
+  description: The four coordinates have squared sum one.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unit_clifford_squaring_p0_q2_unit_axial_f32
+  float64: ot_unit_clifford_squaring_p0_q2_unit_axial_f64
+variants:
+  scalar: {kernel: K005231, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K005232, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K005233, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K005234, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K005235, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

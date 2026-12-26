@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000487
+name: Length-four cross-correlation by interpolation at seven points
+algorithm_slug: seven-products-for-length-four-cross-correlation-by-polynomial-interpolation
+placeholder_references: false
+map: M001275
+algorithm: A000454
+circuit: C000518
+abi_version: 3
+parameters: {m: 4, n: 4}
+input_dimensions: [4, 4]
+output_dimension: 7
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_linear_cross_correlation_m4_n4_seven_values_f32
+  float64: ot_linear_cross_correlation_m4_n4_seven_values_f64
+variants:
+  scalar: {kernel: K002431, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K002432, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K002433, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K002434, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K002435, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

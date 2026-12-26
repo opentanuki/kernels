@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I000204
+name: Direct Lie bracket of se(3)
+algorithm_slug: se3-lie-bracket-direct-method
+placeholder_references: false
+map: M001115
+algorithm: A000185
+circuit: C000222
+abi_version: 3
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_se3_lie_bracket_direct_f32
+  float64: ot_se3_lie_bracket_direct_f64
+variants:
+  scalar: {kernel: K001016, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K001017, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K001018, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K001019, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K001020, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

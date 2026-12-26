@@ -1,0 +1,77 @@
+{
+ "map": "M001273",
+ "slug": "discrete-hartley-transform",
+ "name": "Discrete Hartley transform",
+ "instance": {"n": 5},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [5], "output": 5},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "ℝ", "domain": "D000001", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.CyclicGroupAlgebras", "declaration": "Catalogue.discreteHartleyTransform", "application": "discreteHartleyTransform 5"},
+ "variables": [["a0", "a1", "a2", "a3", "a4"]],
+ "constants": [{"name": "c1", "polynomial": "16*c1^4 - 20*c1^2 + 5", "root": "0.95105651629515357212", "value": "cos(π/10)", "lean": "Real.cos (Real.pi / 10)"}, {"name": "k1", "polynomial": "k1 - 2*c1^2 - c1 + 3/2", "root": "1.26007351067010099622"}, {"name": "k2", "polynomial": "k2 + 4*c1^3 - 2*c1^2 - 3*c1 + 1", "root": "0.22123174208247429493"}, {"name": "k3", "polynomial": "k3 - 4*c1^3 - 2*c1^2 + 3*c1 + 1", "root": "1.39680224666742055327"}, {"name": "k4", "polynomial": "k4 + 2*c1^2 - c1 - 3/2", "root": "0.64203952192020614801"}],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["a1"]],
+   ["1", ["a2"]],
+   ["1", ["a3"]],
+   ["1", ["a4"]]
+  ],
+  [
+   ["1", ["a0"]],
+   ["k1", ["a1"]],
+   ["-k2", ["a2"]],
+   ["-k3", ["a3"]],
+   ["-k4", ["a4"]]
+  ],
+  [
+   ["1", ["a0"]],
+   ["-k2", ["a1"]],
+   ["-k4", ["a2"]],
+   ["k1", ["a3"]],
+   ["-k3", ["a4"]]
+  ],
+  [
+   ["1", ["a0"]],
+   ["-k3", ["a1"]],
+   ["k1", ["a2"]],
+   ["-k4", ["a3"]],
+   ["-k2", ["a4"]]
+  ],
+  [
+   ["1", ["a0"]],
+   ["-k4", ["a1"]],
+   ["-k3", ["a2"]],
+   ["-k2", ["a3"]],
+   ["k1", ["a4"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [5, 5], "entries": [
+  [0, 0, "1"],
+  [1, 0, "1"],
+  [2, 0, "1"],
+  [3, 0, "1"],
+  [4, 0, "1"],
+  [0, 1, "1"],
+  [1, 1, "k1"],
+  [2, 1, "-k2"],
+  [3, 1, "-k3"],
+  [4, 1, "-k4"],
+  [0, 2, "1"],
+  [1, 2, "-k2"],
+  [2, 2, "-k4"],
+  [3, 2, "k1"],
+  [4, 2, "-k3"],
+  [0, 3, "1"],
+  [1, 3, "-k3"],
+  [2, 3, "k1"],
+  [3, 3, "-k4"],
+  [4, 3, "-k2"],
+  [0, 4, "1"],
+  [1, 4, "-k4"],
+  [2, 4, "-k3"],
+  [3, 4, "-k2"],
+  [4, 4, "k1"]
+ ]}
+}
