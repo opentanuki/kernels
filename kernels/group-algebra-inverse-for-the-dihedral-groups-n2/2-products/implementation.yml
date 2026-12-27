@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002264
+name: Group algebra inverse for the dihedral groups with two products for N = 2
+algorithm_slug: dihedral-inverse-of-order-four-by-two-specializations
+placeholder_references: false
+map: M003638
+algorithm: A003052
+circuit: C003423
+abi_version: 3
+parameters: {N: 2}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0 - x1 - x2 + x3, x0 - x1 + x2 - x3, x0 + x1 - x2 - x3, x0 + x1 + x2 + x3]
+  description: The four character values are invertible. Their product is the determinant of left multiplication.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_group_algebra_inverse_for_the_dihedral_groups_n2_2_products_f32
+  float64: ot_group_algebra_inverse_for_the_dihedral_groups_n2_2_products_f64
+variants:
+  scalar: {kernel: K011316, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K011317, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K011318, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K011319, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K011320, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002245
+name: Multicomplex squaring with six products on the unit sphere for two imaginary units
+algorithm_slug: multicomplex-squaring-with-six-products-on-the-unit-sphere-for-two-imaginary-units
+placeholder_references: false
+map: M001038
+algorithm: A001805
+circuit: C002050
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4]
+output_dimension: 4
+input_domain:
+  equations: [x0^2 + x1^2 + x2^2 + x3^2 = 1]
+  description: The sum of the squares of the input coordinates is one.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unit_multicomplex_squaring_n2_sphere_six_f32
+  float64: ot_unit_multicomplex_squaring_n2_sphere_six_f64
+variants:
+  scalar: {kernel: K011221, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K011222, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K011223, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K011224, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K011225, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

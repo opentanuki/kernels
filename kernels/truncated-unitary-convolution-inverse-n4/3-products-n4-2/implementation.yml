@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002359
+name: Truncated unitary convolution inverse with three products for n = 4
+algorithm_slug: unitary-convolution-inverse-at-length-four-with-a-second-quotient
+placeholder_references: false
+map: M003613
+algorithm: A002433
+circuit: C002705
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0]
+  description: The coefficient of the identity is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_unitary_convolution_inverse_n4_3_products_n4_2_f32
+  float64: ot_truncated_unitary_convolution_inverse_n4_3_products_n4_2_f64
+variants:
+  scalar: {kernel: K011791, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K011792, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K011793, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K011794, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K011795, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

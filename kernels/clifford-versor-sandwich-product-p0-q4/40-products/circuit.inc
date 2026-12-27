@@ -1,0 +1,147 @@
+/* Generated from circuit C002023,
+ * clifford-versor-sandwich-product-40-products-p0-q4.txt by
+ * tools/circuit_body.py: 40 products and 91 linear gates, of which 4 are
+ * weighted gates OT_FMA(v, u, w), with 0 separate scalings and 6 negations.
+ * Inputs x, y and output out. */
+    const V s0 = x[0] + x[15];
+    const V s1 = x[6] - x[9];
+    const V s2 = x[12] - x[3];
+    const V s3 = x[10] + x[5];
+    const V s4 = x[0] - x[15];
+    const V s5 = x[6] + x[9];
+    const V s6 = x[12] + x[3];
+    const V s7 = x[10] - x[5];
+    const V s8 = x[1] + x[14];
+    const V s9 = x[7] - x[8];
+    const V s10 = x[13] - x[2];
+    const V s11 = x[11] + x[4];
+    const V s12 = x[1] - x[14];
+    const V s13 = x[7] + x[8];
+    const V s14 = x[13] + x[2];
+    const V s15 = x[11] - x[4];
+    const V s16 = s6 + s7;
+    const V s17 = s4 + s5;
+    const V s18 = s16 - s17;
+    const V s19 = y[1] - y[2];
+    const V s20 = y[1] + y[2];
+    const V s21 = y[0] - y[3];
+    const V s22 = y[0] - y[2];
+    const V s23 = y[0] + y[3];
+
+    const V p24 = s7 * s19;
+    const V p25 = s7 * s23;
+    const V p26 = s6 * s20;
+    const V p27 = s6 * s21;
+    const V p28 = s16 * y[0];
+    const V p29 = s5 * s19;
+    const V p30 = s5 * s23;
+    const V p31 = s4 * s20;
+    const V p32 = s4 * s21;
+    const V p33 = s17 * y[2];
+    const V p34 = s18 * s22;
+
+    const V s35 = p28 - p34;
+    const V s36 = p33 + s35;
+    const V s37 = p28 - p33;
+    const V s38 = p27 + p29;
+    const V s39 = s37 - s38;
+    const V s40 = p25 - p31;
+    const V s41 = s37 - s40;
+    const V s42 = p24 - p32;
+    const V s43 = s36 + s42;
+    const V s44 = p26 + p30;
+    const V s45 = s36 - s44;
+    const V s46 = s41 + s43;
+    const V s47 = s39 - s45;
+    const V s48 = s39 + s41;
+    const V s49 = s46 + s47;
+    const V s50 = OT_FMA(-s49, s48, 2);
+    const V s51 = s0 - s1;
+    const V s52 = s0 - s2;
+    const V s53 = s1 + s3;
+    const V s54 = s2 - s3;
+    const V s55 = s52 - s53;
+
+    const V p56 = s48 * s55;
+    const V p57 = s41 * s3;
+    const V p58 = s43 * s0;
+    const V p59 = s50 * s51;
+    const V p60 = s45 * s1;
+    const V p61 = s39 * s2;
+    const V p62 = s46 * s52;
+    const V p63 = s47 * s53;
+    const V p64 = s49 * s54;
+
+    const V s65 = s10 + s11;
+    const V s66 = s8 + s9;
+    const V s67 = s65 - s66;
+
+    const V p68 = s11 * s19;
+    const V p69 = s11 * s23;
+    const V p70 = s10 * s20;
+    const V p71 = s10 * s21;
+    const V p72 = s65 * y[0];
+    const V p73 = s9 * s19;
+    const V p74 = s9 * s23;
+    const V p75 = s8 * s20;
+    const V p76 = s8 * s21;
+    const V p77 = s66 * y[2];
+    const V p78 = s67 * s22;
+
+    const V s79 = p72 - p78;
+    const V s80 = p77 + s79;
+    const V s81 = p72 - p77;
+    const V s82 = p71 + p73;
+    const V s83 = s81 - s82;
+    const V s84 = p69 - p75;
+    const V s85 = s81 - s84;
+    const V s86 = p68 - p76;
+    const V s87 = s80 + s86;
+    const V s88 = p70 + p74;
+    const V s89 = s80 - s88;
+    const V s90 = s13 + s14;
+    const V s91 = s12 - s15;
+    const V s92 = s14 + s15;
+    const V s93 = s90 - s91;
+    const V s94 = OT_FMA(-s93, s92, 2);
+    const V s95 = s87 - s89;
+    const V s96 = s85 - s89;
+    const V s97 = s83 + s87;
+    const V s98 = s83 - s85;
+    const V s99 = s96 + s97;
+
+    const V p100 = s92 * s99;
+    const V p101 = s14 * s83;
+    const V p102 = s13 * s89;
+    const V p103 = s94 * s95;
+    const V p104 = s12 * s87;
+    const V p105 = s15 * s85;
+    const V p106 = s90 * s96;
+    const V p107 = s91 * s97;
+    const V p108 = s93 * s98;
+
+    const V s109 = p100 + p56;
+    const V s110 = p101 - p57;
+    const V s111 = p102 - p58;
+    const V s112 = p103 + p59;
+    const V s113 = p104 - p60;
+    const V s114 = p105 - p61;
+    const V s115 = p106 + p62;
+    const V s116 = p107 + p63;
+    const V s117 = p108 + p64;
+    const V s118 = s110 - s113;
+    const V s119 = s114 - s118;
+    const V s120 = s111 - s119;
+    const V s121 = OT_FMA(-s116, s113, 2);
+    const V s122 = s111 + s115;
+    const V s123 = s119 + s122;
+    const V s124 = OT_FMA(s109, s118, -2);
+    const V s125 = s121 + s123;
+    const V s126 = s124 - s125;
+    const V s127 = s117 - s121;
+    out[1] = s123 + s127;
+    const V s129 = s112 - s120;
+    const V s130 = s124 - s129;
+    out[0] = -s130;
+    out[2] = -s126;
+    out[3] = -s120;

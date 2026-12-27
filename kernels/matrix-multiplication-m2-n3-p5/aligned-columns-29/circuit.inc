@@ -1,0 +1,76 @@
+/* Generated from circuit C003409,
+ * matrix-multiplication-aligned-columns-29-m2-n3-p5.txt by
+ * tools/circuit_body.py: 29 products and 31 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V d0 = x[4] - x[1];
+    const V s1 = x[0] + x[1];
+    const V d2 = x[4] - s1;
+    const V s3 = x[3] + d2;
+    const V d4 = y[6] - y[5];
+    const V s5 = y[0] + d4;
+    const V d6 = s5 - y[1];
+    const V d7 = y[5] - y[0];
+
+    const V p8 = x[4] * y[6];
+    const V p9 = x[3] * y[1];
+    const V p10 = s3 * y[0];
+    const V p11 = x[0] * d6;
+    const V p12 = s1 * d4;
+    const V p13 = d2 * s5;
+    const V p14 = d0 * d7;
+    const V p15 = x[2] * y[10];
+    const V p16 = x[2] * y[11];
+    const V p17 = x[5] * y[10];
+    const V p18 = x[5] * y[11];
+    const V p19 = x[0] * y[2];
+    const V p20 = x[0] * y[3];
+    const V p21 = x[0] * y[4];
+    const V p22 = x[1] * y[7];
+    const V p23 = x[1] * y[8];
+    const V p24 = x[1] * y[9];
+    const V p25 = x[2] * y[12];
+    const V p26 = x[2] * y[13];
+    const V p27 = x[2] * y[14];
+    const V p28 = x[3] * y[2];
+    const V p29 = x[3] * y[3];
+    const V p30 = x[3] * y[4];
+    const V p31 = x[4] * y[7];
+    const V p32 = x[4] * y[8];
+    const V p33 = x[4] * y[9];
+    const V p34 = x[5] * y[12];
+    const V p35 = x[5] * y[13];
+    const V p36 = x[5] * y[14];
+
+    const V d37 = p8 - p13;
+    const V d38 = d37 - p14;
+    const V s39 = p15 + d38;
+    const V d40 = s39 - p12;
+    const V d41 = p16 - p11;
+    const V s42 = d41 + d38;
+    const V s43 = p19 + p22;
+    const V s44 = s43 + p25;
+    const V s45 = p20 + p23;
+    const V s46 = s45 + p26;
+    const V s47 = p21 + p24;
+    const V s48 = s47 + p27;
+    const V s49 = p10 + p17;
+    const V s50 = s49 + d37;
+    const V d51 = s50 - p12;
+    const V s52 = p9 + p18;
+    const V s53 = s52 + p8;
+    const V s54 = p28 + p31;
+    const V s55 = s54 + p34;
+    const V s56 = p29 + p32;
+    const V s57 = s56 + p35;
+    const V s58 = p30 + p33;
+    const V s59 = s58 + p36;
+    out[0] = d40;
+    out[1] = s42;
+    out[2] = s44;
+    out[3] = s46;
+    out[4] = s48;
+    out[5] = d51;
+    out[6] = s53;
+    out[7] = s55;
+    out[8] = s57;
+    out[9] = s59;

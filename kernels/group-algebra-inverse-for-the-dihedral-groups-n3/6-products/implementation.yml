@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002282
+name: Group algebra inverse for the dihedral groups with six products for N = 3
+algorithm_slug: inverse-in-the-dihedral-algebra-of-order-six-by-three-paired-products
+placeholder_references: false
+map: M003638
+algorithm: A003067
+circuit: C003439
+abi_version: 3
+parameters: {N: 3}
+input_dimensions: [6]
+output_dimension: 6
+nonvanishing:
+  polynomials: [x0 + x1 + x2 - x3 - x4 - x5, x0 + x1 + x2 + x3 + x4 + x5, x0^2 - x0*x1 - x0*x2 + x1^2 - x1*x2 + x2^2 - x3^2 + x3*x4 + x3*x5 - x4^2 + x4*x5 - x5^2]
+  description: The two linear character values and the quadratic determinant are invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_group_algebra_inverse_for_the_dihedral_groups_n3_6_products_f32
+  float64: ot_group_algebra_inverse_for_the_dihedral_groups_n3_6_products_f64
+variants:
+  scalar: {kernel: K011406, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K011407, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K011408, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K011409, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K011410, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

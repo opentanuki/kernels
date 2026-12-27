@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002233
+name: Three products for the hyperbolic quaternion norm
+algorithm_slug: three-products-for-the-hyperbolic-quaternion-norm
+placeholder_references: false
+map: M001068
+algorithm: A001799
+circuit: C002044
+abi_version: 3
+input_dimensions: [4]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hyperbolic_quaternion_norm_difference_three_f32
+  float64: ot_hyperbolic_quaternion_norm_difference_three_f64
+variants:
+  scalar: {kernel: K011161, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K011162, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K011163, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K011164, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K011165, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}
