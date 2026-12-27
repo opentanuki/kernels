@@ -668,7 +668,12 @@ A test shard checks the fused-multiply-add tags of its implementations with
 `tools/validate.py --selection`, builds them with
 `OT_IMPLEMENTATION_SELECTION`, a file with one implementation ID per line,
 and runs `ctest`. A measurement shard builds a temporary library from the
-same kind of selection. When both studies select the same implementations
+same kind of selection. For the Linux x86-64 website
+reference target, a full run pairs both studies for a changed implementation.
+The ledger remembers the latest exported pair so reverting a change also
+updates the website. Only this target needs a new pair when one suite changes.
+A compact report is included in the results artifact before the ledger
+acknowledges either study. When both studies select the same implementations
 they share one build. No unselected implementation enters the timing
 rotation or the stability comparisons. The independent reference and scalar
 checks run for every selected implementation. Each report uses the standard

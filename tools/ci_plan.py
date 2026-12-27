@@ -18,6 +18,7 @@ long enough to be cut off and nothing measured is lost.
 """
 
 import argparse
+from collections import Counter
 from datetime import datetime, timezone
 import json
 import os
@@ -29,9 +30,11 @@ import sys
 if __package__:
     from .fingerprint import FIXTURES, Fingerprints
     from .registry import ROOT
+    from . import site_reports
 else:
     from fingerprint import FIXTURES, Fingerprints
     from registry import ROOT
+    import site_reports
 
 FORMAT = 1
 # The pinned runner image of each target. A timing result belongs to its image; tests and stability do not.
@@ -136,7 +139,7 @@ def shards_of(items, cost, limit):
 
 
 def make_plan(kind, ledgers, fingerprints=None, root=ROOT, budget=None, shard_seconds=2400.0, smoke=False,
-              targets=None):
+              targets=None, publish=False):
     """The plan of one run: per target, the shards of implementations whose fingerprint has no recorded result."""
     if kind not in SUITES:
         raise ValueError(f"unknown plan kind {kind!r}")
@@ -146,9 +149,11 @@ def make_plan(kind, ledgers, fingerprints=None, root=ROOT, budget=None, shard_se
     plan = {"format": FORMAT, "kind": kind, "head": git_head(root), "smoke": smoke, "created": now(),
             "all_ids": ids, "families": {r["id"]: r["family"] for r in fps.records}, "targets": chosen,
             "shards": [], "backlog": {}}
+    counts = Counter(plan["families"].values())
     computed = {}
     for target, spec in chosen.items():
         context = spec["runner"]
+        site = publish and kind == "measure" and not smoke and target == site_reports.TARGET
         per_suite = {}
         for suite in SUITES[kind]:
             # timing depends on the runner image; tests and stability depend only on the content
@@ -157,12 +162,18 @@ def make_plan(kind, ledgers, fingerprints=None, root=ROOT, budget=None, shard_se
                 computed[key] = fps.suite(*key)
             prints = computed[key]
             entries = load_ledger(ledgers, suite, target)
+            if site:
+                # Only a successfully exported pair can satisfy the website. Reverts need a new publication.
+                entries = {fp: e for fp, e in entries.items() if e.get("published") == 1}
             seen_ids = {e.get("id") for e in entries.values()}
             missing = {i: fp for i, fp in prints.items() if fp not in entries}
             per_suite[suite] = (prints, missing, seen_ids, estimate(entries, suite, smoke))
         wanted = sorted({i for _, missing, _, _ in per_suite.values() for i in missing})
         if not wanted:
             continue
+        if site:
+            for prints, missing, _, _ in per_suite.values():
+                missing.update((i, prints[i]) for i in wanted)
         # new implementations first, then changed ones; fixtures go with the first shard
         seen_any = set().union(*(s for _, _, s, _ in per_suite.values()))
         wanted.sort(key=lambda i: (i != FIXTURES, i in seen_any, i))
@@ -185,16 +196,21 @@ def make_plan(kind, ledgers, fingerprints=None, root=ROOT, budget=None, shard_se
                      "fingerprints": {s: {i: per_suite[s][1][i] for i in group if i in per_suite[s][1]}
                                       for s in SUITES[kind]},
                      "estimate": round(sum(cost(i) for i in group))}
+            if site:
+                families = {i: plan["families"][i] for i in group}
+                shard.update(site=families, head=plan["head"],
+                             counts={f: counts[f] for f in set(families.values())})
             if "simd" in spec:
                 shard["simd"] = spec["simd"]
             plan["shards"].append(shard)
-        left = [i for i in wanted if i not in set(scheduled)]
+        scheduled_ids = set(scheduled)
+        left = [i for i in wanted if i not in scheduled_ids]
         if left:
             plan["backlog"][target] = len(left)
     if len(plan["shards"]) > MAX_SHARDS:
         if shard_seconds >= 6 * 3600:
             raise ValueError(f"{len(plan['shards'])} shards exceed the matrix limit even at six hours each")
-        return make_plan(kind, ledgers, fps, root, budget, shard_seconds * 1.5, smoke, targets)
+        return make_plan(kind, ledgers, fps, root, budget, shard_seconds * 1.5, smoke, targets, publish)
     return plan
 
 
@@ -217,6 +233,17 @@ def append_results(folder, shard, suite, ids, seconds=None, run=None):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{suite}-{shard['target']}-{shard['shard']}.jsonl"
+    if "site" in shard:
+        # The runner writes timing first. Do not acknowledge either half before both pass.
+        if suite == "timing":
+            for i in ids:
+                shard.setdefault("_timing", {})[i] = seconds
+            return
+        site_reports.export(ROOT, folder, shard, ids)
+        # All IDs for one family share the same timing duration estimate.
+        plain = shard.copy()
+        del plain["site"]
+        append_results(folder, plain, "timing", ids, shard["_timing"][ids[0]], run)
     prints = shard["fingerprints"][suite]
     with open(path, "a", encoding="utf-8") as stream:
         for i in ids:
@@ -234,6 +261,7 @@ def record(plan, results, ledgers, run=None):
         for suite, prints in shard["fingerprints"].items():
             for i, fp in prints.items():
                 expected[(suite, shard["target"], i)] = fp
+    published = {i for shard in plan["shards"] for i in shard.get("site", {})}
     rows = []
     for path in sorted(Path(results).rglob("*.jsonl")):
         for line in path.read_text(encoding="utf-8").splitlines():
@@ -249,8 +277,14 @@ def record(plan, results, ledgers, run=None):
         for target in plan["targets"]:
             mine = [r for r in rows if r["suite"] == suite and r["target"] == target]
             entries = load_ledger(ledgers, suite, target)
+            replaced = {r["id"] for r in mine if target == site_reports.TARGET and r["id"] in published}
+            if replaced:
+                entries = {fp: e for fp, e in entries.items() if e["id"] not in replaced}
             for r in mine:
-                entries[r["fingerprint"]] = {"id": r["id"], "seconds": r.get("seconds"),
+                if r["id"] in replaced:
+                    # Only the most recently exported version is current.
+                    r["published"] = 1
+                entries[r["fingerprint"]] = {"published": r.get("published", 0), "id": r["id"], "seconds": r.get("seconds"),
                                              "run": r.get("run") or run, "recorded": r.get("recorded") or now()}
             save_ledger(ledgers, suite, target, prune(entries, current))
             added[f"{suite}-{target}"] = len(mine)
@@ -326,7 +360,7 @@ def main(argv=None):
     if args.action == "plan":
         targets = args.targets.split(",") if args.targets else None
         plan = make_plan(args.kind, args.ledgers, budget=args.budget, shard_seconds=args.shard_seconds,
-                         smoke=args.smoke, targets=targets)
+                         smoke=args.smoke, targets=targets, publish=True)
         args.output.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
         github_outputs(plan)
         print(summary(plan))
