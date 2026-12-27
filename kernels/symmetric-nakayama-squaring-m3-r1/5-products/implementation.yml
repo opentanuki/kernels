@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001980
+name: Five products for squaring in the symmetric Nakayama algebra $N(1,3)$
+algorithm_slug: five-products-for-squaring-in-the-symmetric-nakayama-algebra-n-1-3
+placeholder_references: false
+map: M000822
+algorithm: A001571
+circuit: C001802
+abi_version: 3
+parameters: {m: 3, r: 1}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_symmetric_nakayama_squaring_m3_r1_5_products_f32
+  float64: ot_symmetric_nakayama_squaring_m3_r1_5_products_f64
+variants:
+  scalar: {kernel: K009896, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009897, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009898, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K009899, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K009900, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

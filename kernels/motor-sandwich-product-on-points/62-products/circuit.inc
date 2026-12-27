@@ -1,0 +1,72 @@
+/* Generated from circuit C003235,
+ * motor-sandwich-product-on-points-62-products.txt by tools/circuit_body.py:
+ * 62 products and 36 linear gates, of which 21 are weighted gates OT_FMA(v,
+ * u, w), with 3 separate scalings and 0 negations. Inputs x, y and output
+ * out. */
+    const V p00 = x[0] * x[0];
+    const V p01 = x[0] * x[1];
+    const V p02 = x[0] * x[2];
+    const V p03 = x[0] * x[3];
+    const V p04 = x[0] * x[4];
+    const V p05 = x[0] * x[5];
+    const V p06 = x[0] * x[6];
+    const V p13 = x[1] * x[3];
+    const V p15 = x[1] * x[5];
+    const V p23 = x[2] * x[3];
+    const V p26 = x[2] * x[6];
+    const V p33 = x[3] * x[3];
+    const V p35 = x[3] * x[5];
+    const V p36 = x[3] * x[6];
+    const V p37 = x[3] * x[7];
+    const V p45 = x[4] * x[5];
+    const V p46 = x[4] * x[6];
+    const V p55 = x[5] * x[5];
+    const V p56 = x[5] * x[6];
+    const V p57 = x[5] * x[7];
+    const V p66 = x[6] * x[6];
+    const V p67 = x[6] * x[7];
+    const V q000 = p00 * y[0];
+    const V q001 = p00 * y[1];
+    const V q002 = p00 * y[2];
+    const V q003 = p00 * y[3];
+    const V q013 = p01 * y[3];
+    const V q023 = p02 * y[3];
+    const V q031 = p03 * y[1];
+    const V q032 = p03 * y[2];
+    const V q043 = p04 * y[3];
+    const V q050 = p05 * y[0];
+    const V q052 = p05 * y[2];
+    const V q060 = p06 * y[0];
+    const V q061 = p06 * y[1];
+    const V q133 = p13 * y[3];
+    const V q153 = p15 * y[3];
+    const V q233 = p23 * y[3];
+    const V q263 = p26 * y[3];
+    const V q330 = p33 * y[0];
+    const V q331 = p33 * y[1];
+    const V q332 = p33 * y[2];
+    const V q333 = p33 * y[3];
+    const V q350 = p35 * y[0];
+    const V q351 = p35 * y[1];
+    const V q360 = p36 * y[0];
+    const V q362 = p36 * y[2];
+    const V q373 = p37 * y[3];
+    const V q453 = p45 * y[3];
+    const V q463 = p46 * y[3];
+    const V q550 = p55 * y[0];
+    const V q551 = p55 * y[1];
+    const V q552 = p55 * y[2];
+    const V q553 = p55 * y[3];
+    const V q561 = p56 * y[1];
+    const V q562 = p56 * y[2];
+    const V q573 = p57 * y[3];
+    const V q660 = p66 * y[0];
+    const V q661 = p66 * y[1];
+    const V q662 = p66 * y[2];
+    const V q663 = p66 * y[3];
+    const V q673 = p67 * y[3];
+
+    out[0] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(2*q373, q362, 2), q351, 2), q061, 2), q043, 2) + q330 + q000 - q660 - q550, q263, -2), q153, -2), q052, -2);
+    out[1] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(2*q573, q562, 2), q350, 2), q133, 2), q032, 2) + q551 + q001 - q661 - q331, q463, -2), q060, -2), q023, -2);
+    out[2] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(2*q673, q561, 2), q453, 2), q360, 2), q233, 2), q050, 2), q013, 2) + q662 + q002 - q552 - q332, q031, -2);
+    out[3] = q663 + q553 + q333 + q003;

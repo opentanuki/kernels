@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001666
+name: Hyper-dual inverse by powers of the reciprocal
+algorithm_slug: hyper-dual-inverse-direct-method
+placeholder_references: false
+map: M001044
+algorithm: A002623
+circuit: C002901
+abi_version: 3
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0]
+  description: The scalar coordinate is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hyper_dual_inverse_7_products_f32
+  float64: ot_hyper_dual_inverse_7_products_f64
+variants:
+  scalar: {kernel: K008326, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008327, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008328, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K008329, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K008330, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

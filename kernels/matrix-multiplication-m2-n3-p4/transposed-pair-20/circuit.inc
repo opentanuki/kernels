@@ -1,0 +1,72 @@
+/* Generated from circuit C003126,
+ * matrix-multiplication-transposed-pair-20-m2-n3-p4.txt by
+ * tools/circuit_body.py: 20 products and 58 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V s0 = x[4] - x[5];
+    const V s1 = x[4] + x[5];
+    const V s2 = x[3] - x[4];
+    const V s3 = x[1] - x[3];
+    const V s4 = x[1] - x[4];
+    const V s5 = x[0] - x[1];
+    const V s6 = x[0] - x[3];
+    const V s7 = x[0] + x[2];
+    const V s8 = x[1] - s0;
+    const V s9 = x[2] + s6;
+    const V s10 = s8 - x[2];
+    const V s11 = s9 - x[5];
+    const V s12 = s7 - s1;
+    const V s13 = s12 - s5;
+    const V t0 = y[7] - y[9];
+    const V t1 = y[7] - y[11];
+    const V t2 = y[10] + y[6];
+    const V t3 = y[6] + y[8];
+    const V t4 = y[5] - y[9];
+    const V t5 = y[4] + y[8];
+    const V t6 = y[3] + t1;
+    const V t7 = y[1] + t4;
+    const V t8 = y[2] - t6;
+    const V t9 = y[0] - t7;
+    const V t10 = y[8] - y[10];
+    const V t11 = t10 + t8;
+    const V t12 = y[0] - y[1];
+    const V t13 = t12 - t0;
+    const V t14 = y[2] - y[3];
+    const V t15 = t14 - t0;
+    const V t16 = y[4] - y[6];
+    const V t17 = t16 + t9;
+
+    const V p0 = s9 * t8;
+    const V p1 = s7 * t15;
+    const V p2 = s11 * t1;
+    const V p3 = x[2] * t11;
+    const V p4 = s4 * t5;
+    const V p5 = x[1] * t17;
+    const V p6 = s2 * t4;
+    const V p7 = s5 * t13;
+    const V p8 = x[3] * t7;
+    const V p9 = s6 * y[0];
+    const V p10 = x[5] * t2;
+    const V p11 = s10 * y[8];
+    const V p12 = s0 * y[6];
+    const V p13 = s8 * t3;
+    const V p14 = s3 * t9;
+    const V p15 = s6 * t6;
+    const V p16 = x[3] * y[2];
+    const V p17 = s13 * y[7];
+    const V p18 = s1 * y[9];
+    const V p19 = s12 * t0;
+
+    const V h4 = p8 - p14;
+    const V h5 = p12 + p13;
+    const V h6 = p18 - p19;
+    const V h7 = p0 + p16;
+    const V h10 = h4 + h5 + p5;
+    const V h13 = h6 + h7 - p1;
+    out[0] = h10 + p9 - p11;
+    out[1] = h4 + h6 + p17 + p9 - p7;
+    out[2] = h5 + h7 + p15 - p11 - p3;
+    out[3] = h13 + p15 + p17;
+    out[4] = h10 - p4;
+    out[5] = p18 + p8 - p6;
+    out[6] = p10 + p12 + p16;
+    out[7] = h13 + p2;

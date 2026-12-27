@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002032
+name: Erdmann-Schroll algebra commutator with 30 products
+algorithm_slug: erdmann-schroll-commutator-direct-method
+placeholder_references: false
+map: M000827
+algorithm: A002536
+circuit: C002813
+abi_version: 3
+input_dimensions: [11, 11]
+output_dimension: 11
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_erdmann_schroll_commutator_direct_commutator_f32
+  float64: ot_erdmann_schroll_commutator_direct_commutator_f64
+variants:
+  scalar: {kernel: K010156, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010157, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010158, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K010159, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K010160, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,31 @@
+{
+ "map": "M003524",
+ "slug": "preprojective-type-a-addition",
+ "name": "Type A preprojective algebra addition",
+ "instance": {"n": 2},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.AdditionsHopfQuiverLocal", "declaration": "Catalogue.preprojectiveTypeAAddition", "application": "preprojectiveTypeAAddition 2 R"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["1", ["b1"]]
+  ],
+  [
+   ["1", ["a2"]],
+   ["1", ["b2"]]
+  ],
+  [
+   ["1", ["a3"]],
+   ["1", ["b3"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 1}
+}

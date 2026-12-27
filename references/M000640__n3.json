@@ -1,0 +1,37 @@
+{
+ "map": "M000640",
+ "slug": "upper-triangular-matrix-squaring",
+ "name": "Upper triangular matrix squaring",
+ "instance": {"n": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [6], "output": 6},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.UpperTriangularMatrixAlgebras", "declaration": "Catalogue.upperTriangularMatrixSquaring", "application": "upperTriangularMatrixSquaring 3 R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]]
+  ],
+  [
+   ["1", ["a0", "a1"]],
+   ["1", ["a1", "a3"]]
+  ],
+  [
+   ["1", ["a0", "a2"]],
+   ["1", ["a1", "a4"]],
+   ["1", ["a2", "a5"]]
+  ],
+  [
+   ["1", ["a3", "a3"]]
+  ],
+  [
+   ["1", ["a3", "a4"]],
+   ["1", ["a4", "a5"]]
+  ],
+  [
+   ["1", ["a5", "a5"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

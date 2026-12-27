@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001890
+name: Constacyclic convolution addition with zero products for c = -1, n = 4
+algorithm_slug: constacyclic-convolution-addition-direct-method
+placeholder_references: false
+map: M003439
+algorithm: A002402
+circuit: C002672
+abi_version: 3
+parameters: {c: -1, n: 4}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_constacyclic_convolution_addition_c_1_n4_direct_negacyclic_4_f32
+  float64: ot_constacyclic_convolution_addition_c_1_n4_direct_negacyclic_4_f64
+variants:
+  scalar: {kernel: K009446, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009447, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009448, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K009449, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K009450, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

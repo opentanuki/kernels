@@ -1,0 +1,19 @@
+{
+ "map": "M001049",
+ "slug": "split-quaternion-inverse",
+ "name": "Split-quaternion inverse",
+ "instance": {},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "field", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.SplitQuaternions", "declaration": "Catalogue.splitQuaternionInverse", "application": "splitQuaternionInverse R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  {"numerator": [["1", ["a0"]]], "denominator": [["-1", ["a3", "a3"]], ["-1", ["a2", "a2"]], ["1", ["a1", "a1"]], ["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["-1", ["a3", "a3"]], ["-1", ["a2", "a2"]], ["1", ["a1", "a1"]], ["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["-1", ["a3", "a3"]], ["-1", ["a2", "a2"]], ["1", ["a1", "a1"]], ["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a3"]]], "denominator": [["-1", ["a3", "a3"]], ["-1", ["a2", "a2"]], ["1", ["a1", "a1"]], ["1", ["a0", "a0"]]]}
+ ],
+ "structure": {"type": "rational"}
+}

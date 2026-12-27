@@ -1,0 +1,22 @@
+{
+ "map": "M001564",
+ "slug": "hermitian-rank-three-jordan-determinant",
+ "name": "Rank-three Hermitian Jordan algebra determinant",
+ "instance": {"m": 1},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [6], "output": 1},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.HermitianJordanAlgebrasRankThree", "declaration": "Catalogue.hermitianRankThreeJordanDeterminant", "application": "hermitianRankThreeJordanDeterminant 1 R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a1", "a2"]],
+   ["-1", ["a0", "a5", "a5"]],
+   ["-1", ["a1", "a4", "a4"]],
+   ["-1", ["a2", "a3", "a3"]],
+   ["2", ["a3", "a4", "a5"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 3}
+}

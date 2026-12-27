@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002142
+name: Multicomplex multiplication with two imaginary units and eight products using halves
+algorithm_slug: multicomplex-multiplication-with-two-imaginary-units-and-eight-products-using-halves
+placeholder_references: false
+map: M001037
+algorithm: A001712
+circuit: C001952
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_multicomplex_multiplication_n2_split_eight_f32
+  float64: ot_multicomplex_multiplication_n2_split_eight_f64
+variants:
+  scalar: {kernel: K010706, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010707, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010708, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K010709, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K010710, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

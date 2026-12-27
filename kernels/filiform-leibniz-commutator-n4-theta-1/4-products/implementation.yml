@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002062
+name: Direct commutator in the filiform Leibniz algebra of dimension four at parameter minus one
+algorithm_slug: filiform-leibniz-commutator-direct-method
+placeholder_references: false
+map: M000752
+algorithm: A002915
+circuit: C003271
+abi_version: 3
+parameters: {n: 4, theta: -1}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_filiform_leibniz_commutator_n4_theta_1_4_products_f32
+  float64: ot_filiform_leibniz_commutator_n4_theta_1_4_products_f64
+variants:
+  scalar: {kernel: K010306, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010307, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010308, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K010309, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K010310, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

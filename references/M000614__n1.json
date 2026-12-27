@@ -1,0 +1,24 @@
+{
+ "map": "M000614",
+ "slug": "cayley-dickson-loop-algebra-associator",
+ "name": "Cayley-Dickson loop algebra associator",
+ "instance": {"n": 1},
+ "kind": "multilinear",
+ "arity": 3,
+ "dimensions": {"inputs": [4, 4, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.CayleyDicksonLoopAlgebras", "declaration": "Catalogue.cayleyDicksonLoopAlgebraAssociator", "application": "cayleyDicksonLoopAlgebraAssociator 1 R"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"], ["c0", "c1", "c2", "c3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [4, 4, 4, 4], "entries": [
+ ]}
+}

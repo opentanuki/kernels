@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001833
+name: Three-by-three adjugate with thirteen products
+algorithm_slug: three-by-three-adjugate-with-thirteen-products
+placeholder_references: false
+map: M001101
+algorithm: A001488
+circuit: C001715
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [9]
+output_dimension: 9
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_adjugate_n3_form_pairs_f32
+  float64: ot_matrix_adjugate_n3_form_pairs_f64
+variants:
+  scalar: {kernel: K009161, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009162, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009163, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K009164, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K009165, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

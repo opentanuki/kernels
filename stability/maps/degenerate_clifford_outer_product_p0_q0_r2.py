@@ -1,0 +1,5 @@
+"""Input families and references for degenerate Clifford outer product for p = 0, q = 0, r = 2, from the map's definition."""
+
+from ..definition import profile
+
+corpus, direct, exact, scale = profile("degenerate-clifford-outer-product-p0-q0-r2")

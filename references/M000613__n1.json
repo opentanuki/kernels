@@ -1,0 +1,24 @@
+{
+ "map": "M000613",
+ "slug": "cayley-dickson-loop-algebra-commutator",
+ "name": "Cayley-Dickson loop algebra commutator",
+ "instance": {"n": 1},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.CayleyDicksonLoopAlgebras", "declaration": "Catalogue.cayleyDicksonLoopAlgebraCommutator", "application": "cayleyDicksonLoopAlgebraCommutator 1 R"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [4, 4, 4], "entries": [
+ ]}
+}

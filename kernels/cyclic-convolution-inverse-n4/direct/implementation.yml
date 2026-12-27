@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001668
+name: Direct cyclic convolution inverse for n = 4
+algorithm_slug: cyclic-convolution-inverse-direct-method
+placeholder_references: false
+map: M001622
+algorithm: A002659
+circuit: C002943
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0 - x1 + x2 - x3, x0 + x1 + x2 + x3, x0^2 - 2*x0*x2 + x1^2 - 2*x1*x3 + x2^2 + x3^2]
+  description: The common denominator of the outputs is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cyclic_convolution_inverse_n4_direct_f32
+  float64: ot_cyclic_convolution_inverse_n4_direct_f64
+variants:
+  scalar: {kernel: K008336, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008337, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008338, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K008339, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K008340, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

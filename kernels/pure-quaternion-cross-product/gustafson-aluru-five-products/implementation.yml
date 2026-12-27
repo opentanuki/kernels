@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002115
+name: Five-product cross product of Gustafson and Aluru
+algorithm_slug: five-product-cross-product-of-gustafson-and-aluru
+placeholder_references: false
+map: M000009
+algorithm: A002943
+circuit: C003302
+abi_version: 3
+input_dimensions: [3, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pure_quaternion_cross_product_gustafson_aluru_five_products_f32
+  float64: ot_pure_quaternion_cross_product_gustafson_aluru_five_products_f64
+variants:
+  scalar: {kernel: K010571, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010572, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010573, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K010574, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K010575, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

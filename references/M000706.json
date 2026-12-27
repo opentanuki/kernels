@@ -1,0 +1,51 @@
+{
+ "map": "M000706",
+ "slug": "norton-sakuma-3a-squaring",
+ "name": "Norton-Sakuma algebra 3A squaring",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": null, "constraints": [], "assumptions": [{"parameter": "F", "predicate": "invertible", "value": 6}]},
+ "lean": {"module": "Catalogue.NortonSakumaAlgebra3a", "declaration": "Catalogue.nortonSakuma3aSquaring", "application": null},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1/8", ["a0", "a1"]],
+   ["1/8", ["a0", "a2"]],
+   ["4/9", ["a0", "a3"]],
+   ["1/16", ["a1", "a2"]],
+   ["-2/9", ["a1", "a3"]],
+   ["-2/9", ["a2", "a3"]]
+  ],
+  [
+   ["1/8", ["a0", "a1"]],
+   ["1/16", ["a0", "a2"]],
+   ["-2/9", ["a0", "a3"]],
+   ["1", ["a1", "a1"]],
+   ["1/8", ["a1", "a2"]],
+   ["4/9", ["a1", "a3"]],
+   ["-2/9", ["a2", "a3"]]
+  ],
+  [
+   ["1/16", ["a0", "a1"]],
+   ["1/8", ["a0", "a2"]],
+   ["-2/9", ["a0", "a3"]],
+   ["1/8", ["a1", "a2"]],
+   ["-2/9", ["a1", "a3"]],
+   ["1", ["a2", "a2"]],
+   ["4/9", ["a2", "a3"]]
+  ],
+  [
+   ["-135/1024", ["a0", "a1"]],
+   ["-135/1024", ["a0", "a2"]],
+   ["5/16", ["a0", "a3"]],
+   ["-135/1024", ["a1", "a2"]],
+   ["5/16", ["a1", "a3"]],
+   ["5/16", ["a2", "a3"]],
+   ["1", ["a3", "a3"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

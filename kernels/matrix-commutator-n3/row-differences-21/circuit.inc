@@ -1,0 +1,75 @@
+/* Generated from circuit C001610,
+ * matrix-commutator-row-differences-21-n3.txt by tools/circuit_body.py: 21
+ * products and 54 linear gates, of which 0 are weighted gates OT_FMA(v, u,
+ * w), with 0 separate scalings and 1 negation. Inputs x, y and output out. */
+    const V w0 = x[7] - x[1];
+    const V w1 = x[5] - x[2];
+    const V w2 = x[3] - x[6];
+    const V w3 = x[0] - x[4];
+    const V w4 = w3 - w1;
+    const V w5 = x[3] - x[1];
+    const V w6 = w5 - w4;
+    const V w7 = x[8] - x[4];
+    const V w8 = w2 - w7;
+    const V w9 = x[5] - x[7];
+    const V w10 = w9 + w8;
+    const V w11 = w6 - w10;
+    const V w12 = x[2] - x[6];
+    const V w13 = w11 + w12;
+    const V w14 = y[7] - y[1];
+    const V w15 = y[2] - y[5];
+    const V w16 = y[6] - y[3];
+    const V w17 = y[4] - y[0];
+    const V w18 = w15 - w17;
+    const V w19 = y[3] - w18;
+    const V w20 = w19 - y[1];
+    const V w21 = y[8] - y[4];
+    const V w22 = w21 + w16;
+    const V w23 = y[7] + w22;
+    const V w24 = w23 - y[5];
+    const V w25 = w20 + w24;
+    const V w26 = y[6] - w25;
+    const V w27 = y[2] - w26;
+
+    const V p28 = x[1] * w18;
+    const V p29 = w4 * y[1];
+    const V p30 = x[3] * w20;
+    const V p31 = w6 * y[3];
+    const V p32 = w5 * w19;
+    const V p33 = x[5] * w22;
+    const V p34 = w8 * y[5];
+    const V p35 = x[7] * w24;
+    const V p36 = w10 * y[7];
+    const V p37 = w9 * w23;
+    const V p38 = x[6] * w27;
+    const V p39 = w13 * y[6];
+    const V p40 = x[2] * w25;
+    const V p41 = w11 * y[2];
+    const V p42 = w12 * w26;
+    const V p43 = w1 * w16;
+    const V p44 = w2 * w15;
+    const V p45 = w2 * w14;
+    const V p46 = w0 * w16;
+    const V p47 = w0 * w15;
+    const V p48 = w1 * w14;
+
+    const V w49 = p40 + p42;
+    const V w50 = w49 - p38;
+    const V w51 = p33 - w50;
+    const V w52 = p37 - w51;
+    const V w53 = p35 + w52;
+    const V w54 = p28 + w50;
+    const V w55 = w54 - p32;
+    const V w56 = p30 + w55;
+    const V w57 = w53 - p47 - p48;
+    const V w58 = p45 + p46 - w56;
+    const V w59 = p44 - p43;
+    out[3] = p31 + w55 - w59;
+    out[6] = p39 - w49 - w58;
+    out[1] = p29 + w57 - w54;
+    out[4] = w53 - w56;
+    out[7] = w52 + w58 - p36;
+    out[2] = p40 - p41 - w57;
+    out[5] = p34 + w51 + w59;
+    out[8] = -w53;
+    out[0] = w56;

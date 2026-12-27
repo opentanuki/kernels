@@ -1,0 +1,17 @@
+/* Reference definition. Group algebra squaring for the alternating groups
+ * for n = 4, from the polynomials of its Lean definition
+ * Catalogue.alternatingGroupAlgebraSquaring. Each output coordinate is the
+ * polynomial that this exact description gives in the input coordinates,
+ * independent of every circuit. */
+    out[0] = x[0]*x[0] + 2*(x[1]*x[2]) + x[3]*x[3] + 2*(x[4]*x[6]) + 2*(x[5]*x[9]) + 2*(x[7]*x[10]) + x[8]*x[8] + x[11]*x[11];
+    out[1] = 2*(x[0]*x[1]) + x[2]*x[2] + x[3]*x[5] + x[3]*x[6] + x[4]*x[7] + x[4]*x[9] + x[5]*x[11] + x[6]*x[8] + x[7]*x[9] + x[8]*x[10] + x[10]*x[11];
+    out[2] = 2*(x[0]*x[2]) + x[1]*x[1] + x[3]*x[4] + x[3]*x[9] + x[4]*x[8] + x[5]*x[6] + x[5]*x[10] + x[6]*x[10] + x[7]*x[8] + x[7]*x[11] + x[9]*x[11];
+    out[3] = 2*(x[0]*x[3]) + x[1]*x[4] + x[1]*x[9] + x[2]*x[5] + x[2]*x[6] + x[4]*x[10] + x[5]*x[7] + x[6]*x[7] + 2*(x[8]*x[11]) + x[9]*x[10];
+    out[4] = 2*(x[0]*x[4]) + x[1]*x[5] + x[1]*x[10] + x[2]*x[3] + x[2]*x[8] + x[3]*x[7] + x[5]*x[10] + x[6]*x[6] + x[7]*x[11] + x[8]*x[9] + x[9]*x[11];
+    out[5] = 2*(x[0]*x[5]) + x[1]*x[3] + x[1]*x[11] + x[2]*x[4] + x[2]*x[7] + x[3]*x[10] + x[4]*x[7] + x[6]*x[8] + x[6]*x[11] + x[8]*x[10] + x[9]*x[9];
+    out[6] = 2*(x[0]*x[6]) + x[1]*x[3] + x[1]*x[8] + x[2]*x[7] + x[2]*x[9] + x[3]*x[10] + x[4]*x[4] + x[5]*x[8] + x[5]*x[11] + x[7]*x[9] + x[10]*x[11];
+    out[7] = 2*(x[0]*x[7]) + x[1]*x[5] + x[1]*x[6] + x[2]*x[8] + x[2]*x[11] + x[3]*x[4] + x[3]*x[9] + x[4]*x[11] + x[5]*x[6] + x[8]*x[9] + x[10]*x[10];
+    out[8] = 2*(x[0]*x[8]) + x[1]*x[4] + x[1]*x[7] + x[2]*x[6] + x[2]*x[10] + 2*(x[3]*x[11]) + x[4]*x[5] + x[5]*x[7] + x[6]*x[9] + x[9]*x[10];
+    out[9] = 2*(x[0]*x[9]) + x[1]*x[6] + x[1]*x[10] + x[2]*x[3] + x[2]*x[11] + x[3]*x[7] + x[4]*x[8] + x[4]*x[11] + x[5]*x[5] + x[6]*x[10] + x[7]*x[8];
+    out[10] = 2*(x[0]*x[10]) + x[1]*x[8] + x[1]*x[11] + x[2]*x[4] + x[2]*x[9] + x[3]*x[5] + x[3]*x[6] + x[4]*x[9] + x[5]*x[8] + x[6]*x[11] + x[7]*x[7];
+    out[11] = 2*(x[0]*x[11]) + x[1]*x[7] + x[1]*x[9] + x[2]*x[5] + x[2]*x[10] + 2*(x[3]*x[8]) + x[4]*x[5] + x[4]*x[10] + x[6]*x[7] + x[6]*x[9];

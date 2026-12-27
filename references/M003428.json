@@ -1,0 +1,27 @@
+{
+ "map": "M003428",
+ "slug": "trionion-addition",
+ "name": "Trionion addition",
+ "instance": {},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 3], "output": 3},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": null, "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.AdditionsHypercomplex", "declaration": "Catalogue.trionionAddition", "application": null},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["1", ["b1"]]
+  ],
+  [
+   ["1", ["a2"]],
+   ["1", ["b2"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 1}
+}

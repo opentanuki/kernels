@@ -1,0 +1,87 @@
+/* Generated from circuit C003082,
+ * cayley-dickson-commutator-final-doublings-n3.txt by tools/circuit_body.py:
+ * 29 products and 44 linear gates, of which 2 are weighted gates OT_FMA(v,
+ * u, w), with 7 separate scalings and 0 negations. Inputs x, y and output
+ * out. */
+    const V g0 = x[2] - x[1];
+    const V g1 = x[4] + x[5];
+    const V g2 = x[7] - x[4];
+    const V g3 = x[6] - x[5];
+    const V g4 = x[7] - x[6];
+    const V g5 = x[3] - g0;
+    const V g6 = OT_FMA(g5, x[2], 2);
+    const V g7 = y[3] - y[2];
+    const V g8 = y[4] + y[5];
+    const V g9 = y[7] - y[4];
+    const V g10 = y[6] - y[5];
+    const V g11 = y[7] - y[6];
+    const V g12 = y[1] + g7;
+    const V g13 = OT_FMA(g12, y[2], 2);
+
+    const V p0 = x[1] * y[3];
+    const V p1 = x[3] * y[1];
+    const V p2 = x[2] * g12;
+    const V p3 = g5 * y[2];
+    const V p4 = g0 * g7;
+    const V p5 = g5 * y[7];
+    const V p6 = x[7] * y[5];
+    const V p7 = x[1] * g9;
+    const V p8 = x[5] * y[7];
+    const V p9 = x[5] * g12;
+    const V p10 = x[6] * y[4];
+    const V p11 = g6 * y[6];
+    const V p12 = g3 * g9;
+    const V p13 = x[7] * g12;
+    const V p14 = g5 * y[5];
+    const V p15 = g2 * g10;
+    const V p16 = g2 * y[1];
+    const V p17 = x[1] * g10;
+    const V p18 = x[4] * g13;
+    const V p19 = x[4] * y[6];
+    const V p20 = x[6] * g13;
+    const V p21 = g6 * y[4];
+    const V p22 = g1 * g11;
+    const V p23 = g3 * y[1];
+    const V p24 = x[3] * g8;
+    const V p25 = g4 * y[3];
+    const V p26 = x[3] * g11;
+    const V p27 = g4 * g8;
+    const V p28 = g1 * y[3];
+
+    const V g14 = p0 + p6;
+    const V g15 = g14 - p8;
+    const V g16 = p19 - p10;
+    const V g17 = p24 - p28;
+    const V g18 = p7 - p16;
+    const V g19 = p23 - p17;
+    const V g20 = p25 - p26;
+    const V g21 = g16 + p4;
+    const V g22 = g15 + g21;
+    const V g23 = g17 + p9;
+    const V g24 = g23 - p14;
+    const V g25 = g19 + g24;
+    out[7] = 2*g25;
+    const V g26 = p21 - g17;
+    const V g27 = g26 - p18;
+    const V g28 = g18 + g27;
+    out[6] = 2*g28;
+    const V g29 = p5 - g18;
+    const V g30 = g29 - p13;
+    const V g31 = g20 + g30;
+    out[5] = 2*g31;
+    const V g32 = p20 - g19;
+    const V g33 = g32 - p11;
+    const V g34 = g20 + g33;
+    out[4] = 2*g34;
+    const V g35 = p22 - p27;
+    const V g36 = g35 - p2;
+    const V g37 = g22 + g36;
+    out[3] = 2*g37;
+    const V g38 = p1 - g15;
+    const V g39 = g16 + g38;
+    out[2] = 2*g39;
+    const V g40 = p15 - p12;
+    const V g41 = g40 - p3;
+    const V g42 = g22 + g41;
+    out[1] = 2*g42;
+    out[0] = p0 - p0;

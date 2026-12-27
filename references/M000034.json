@@ -1,0 +1,17 @@
+{
+ "map": "M000034",
+ "slug": "trionion-inverse",
+ "name": "Trionion inverse",
+ "instance": {},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [3], "output": 3},
+ "base_ring": {"parameter": "R", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Trionions"},
+ "variables": [["a0", "a1", "a2"]],
+ "outputs": [
+  {"numerator": [["1", ["a0"]]], "denominator": [["1", ["a0", "a0"]], ["6", ["a1", "a1"]], ["2", ["a2", "a2"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["1", ["a0", "a0"]], ["6", ["a1", "a1"]], ["2", ["a2", "a2"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["1", ["a0", "a0"]], ["6", ["a1", "a1"]], ["2", ["a2", "a2"]]]}
+ ]
+}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001877
+name: Direct addition in the filiform Lie algebras m1(2k) for k = 2
+algorithm_slug: addition-in-the-filiform-lie-algebras-m12k-direct-method
+placeholder_references: false
+map: M003468
+algorithm: A002780
+circuit: C003121
+abi_version: 3
+parameters: {k: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_addition_in_the_filiform_lie_algebras_m12k_k2_direct_f32
+  float64: ot_addition_in_the_filiform_lie_algebras_m12k_k2_direct_f64
+variants:
+  scalar: {kernel: K009381, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009382, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009383, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K009384, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K009385, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

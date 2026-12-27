@@ -1,0 +1,21 @@
+{
+ "map": "M003691",
+ "slug": "cayley-dickson-loop-algebra-norm",
+ "name": "Cayley-Dickson loop algebra norm",
+ "instance": {"n": 1},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.InvolutionsNorms", "declaration": "Catalogue.cayleyDicksonLoopAlgebraNorm", "application": "cayleyDicksonLoopAlgebraNorm 1 R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a1", "a1"]],
+   ["1", ["a2", "a2"]],
+   ["1", ["a3", "a3"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

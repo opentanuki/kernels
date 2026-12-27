@@ -1,0 +1,36 @@
+{
+ "map": "M001104",
+ "slug": "characteristic-polynomial",
+ "name": "Characteristic polynomial",
+ "instance": {"n": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [9], "output": 3},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.CharacteristicPolynomial", "declaration": "Catalogue.characteristicPolynomial", "application": "characteristicPolynomial 3 R"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"]],
+ "outputs": [
+  [
+   ["-1", ["a0", "a4", "a8"]],
+   ["1", ["a0", "a5", "a7"]],
+   ["1", ["a1", "a3", "a8"]],
+   ["-1", ["a1", "a5", "a6"]],
+   ["-1", ["a2", "a3", "a7"]],
+   ["1", ["a2", "a4", "a6"]]
+  ],
+  [
+   ["1", ["a0", "a4"]],
+   ["1", ["a0", "a8"]],
+   ["-1", ["a1", "a3"]],
+   ["-1", ["a2", "a6"]],
+   ["1", ["a4", "a8"]],
+   ["-1", ["a5", "a7"]]
+  ],
+  [
+   ["-1", ["a0"]],
+   ["-1", ["a4"]],
+   ["-1", ["a8"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 3}
+}

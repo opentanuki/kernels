@@ -1,0 +1,33 @@
+{
+ "map": "M000663",
+ "slug": "constacyclic-convolution-squaring",
+ "name": "Constacyclic convolution squaring",
+ "instance": {"c": -1, "n": 4},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.ConstacyclicConvolutionAlgebras", "declaration": "Catalogue.constacyclicConvolutionSquaring", "application": "constacyclicConvolutionSquaring 4 R (-1 : Rˣ)"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["-2", ["a1", "a3"]],
+   ["-1", ["a2", "a2"]]
+  ],
+  [
+   ["2", ["a0", "a1"]],
+   ["-2", ["a2", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a2"]],
+   ["1", ["a1", "a1"]],
+   ["-1", ["a3", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a3"]],
+   ["2", ["a1", "a2"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

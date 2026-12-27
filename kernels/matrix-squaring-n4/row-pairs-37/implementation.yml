@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001683
+name: Four-by-four matrix squaring with 37 products
+algorithm_slug: four-by-four-matrix-squaring-with-37-products
+placeholder_references: false
+map: M000634
+algorithm: A001427
+circuit: C001649
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_squaring_n4_row_pairs_37_f32
+  float64: ot_matrix_squaring_n4_row_pairs_37_f64
+variants:
+  scalar: {kernel: K008411, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008412, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008413, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K008414, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K008415, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

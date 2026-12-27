@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002033
+name: Cyclic convolution of length four with 10 integral products
+algorithm_slug: cyclic-convolution-of-length-four-with-10-integral-products
+placeholder_references: false
+map: M000014
+algorithm: A001597
+circuit: C001830
+abi_version: 3
+parameters: {n: 1}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cayley_dickson_loop_algebra_multiplication_n1_convolution_ten_f32
+  float64: ot_cayley_dickson_loop_algebra_multiplication_n1_convolution_ten_f64
+variants:
+  scalar: {kernel: K010161, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010162, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010163, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K010164, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K010165, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

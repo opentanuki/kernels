@@ -1,0 +1,26 @@
+{
+ "map": "M001109",
+ "slug": "band-matrix-multiplication",
+ "name": "Band matrix multiplication",
+ "instance": {"n": 2, "p": 0, "q": 0, "r": 1, "s": 1},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [2, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.BandMatrixMultiplication"},
+ "variables": [["a0", "a1"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b1"]]
+  ],
+  [
+   ["1", ["a1", "b2"]]
+  ],
+  [
+   ["1", ["a1", "b3"]]
+  ]
+ ]
+}

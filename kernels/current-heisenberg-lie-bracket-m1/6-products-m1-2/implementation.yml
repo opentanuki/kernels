@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001792
+name: Balanced alternating pairs in the current Heisenberg bracket
+algorithm_slug: current-heisenberg-lie-bracket-direct-method
+placeholder_references: false
+map: M000455
+algorithm: A001346
+circuit: C003059
+abi_version: 3
+parameters: {m: 1}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_current_heisenberg_lie_bracket_m1_6_products_m1_2_f32
+  float64: ot_current_heisenberg_lie_bracket_m1_6_products_m1_2_f64
+variants:
+  scalar: {kernel: K008956, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008957, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008958, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K008959, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K008960, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

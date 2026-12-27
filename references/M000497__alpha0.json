@@ -1,0 +1,28 @@
+{
+ "map": "M000497",
+ "slug": "leibniz-l3-4-multiplication",
+ "name": "Multiplication of the Leibniz algebras L^3_4(α)",
+ "instance": {"alpha": 0},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 3], "output": 3},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.LeibnizAlgebrasL34", "declaration": "Catalogue.leibnizL34Multiplication", "application": "leibnizL34Multiplication R (0 : R)"},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+   ["1", ["a2", "b2"]]
+  ],
+  [
+   ["1", ["a1", "b2"]],
+   ["-1", ["a2", "b1"]]
+  ],
+  [
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [3, 3, 3], "entries": [
+  [2, 2, 0, "1"],
+  [1, 2, 1, "1"],
+  [2, 1, 1, "-1"]
+ ]}
+}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001927
+name: Truncated multiplication through degree four with three distinct shifts
+algorithm_slug: three-shifted-cubics-with-six-signed-evaluations
+placeholder_references: false
+map: M000310
+algorithm: A002820
+circuit: C003167
+abi_version: 3
+parameters: {n: 5}
+input_dimensions: [5, 5]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n5_distinct_shifts_9_f32
+  float64: ot_truncated_polynomial_multiplication_n5_distinct_shifts_9_f64
+variants:
+  scalar: {kernel: K009631, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009632, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009633, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K009634, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K009635, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

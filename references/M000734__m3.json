@@ -1,0 +1,30 @@
+{
+ "map": "M000734",
+ "slug": "jordan-spin-factor-squaring",
+ "name": "Jordan spin factor squaring",
+ "instance": {"m": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.JordanSpinFactors", "declaration": "Catalogue.jordanSpinFactorSquaring", "application": "jordanSpinFactorSquaring 3 R"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a1", "a1"]],
+   ["1", ["a2", "a2"]],
+   ["1", ["a3", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a1"]]
+  ],
+  [
+   ["2", ["a0", "a2"]]
+  ],
+  [
+   ["2", ["a0", "a3"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

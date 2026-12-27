@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002073
+name: Jordan spin factor square in dimension four on the coordinate sphere
+algorithm_slug: jordan-spin-factor-square-in-dimension-four-on-the-coordinate-sphere
+placeholder_references: false
+map: M000734
+algorithm: A002924
+circuit: C003281
+abi_version: 3
+parameters: {m: 3}
+input_dimensions: [4]
+output_dimension: 4
+input_domain:
+  equations: [x0^2 + x1^2 + x2^2 + x3^2 = 1]
+  description: The four input coordinates have squared sum one.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unit_jordan_spin_factor_squaring_m3_unit_three_f32
+  float64: ot_unit_jordan_spin_factor_squaring_m3_unit_three_f64
+variants:
+  scalar: {kernel: K010361, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010362, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010363, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K010364, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K010365, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

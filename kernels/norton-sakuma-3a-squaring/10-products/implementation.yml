@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001979
+name: Norton-Sakuma algebra 3A squaring with ten products
+algorithm_slug: norton-sakuma-3a-squaring-direct-method
+placeholder_references: false
+map: M000706
+algorithm: A001841
+circuit: C002089
+abi_version: 3
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_norton_sakuma_3a_squaring_10_products_f32
+  float64: ot_norton_sakuma_3a_squaring_10_products_f64
+variants:
+  scalar: {kernel: K009891, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009892, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009893, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K009894, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K009895, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

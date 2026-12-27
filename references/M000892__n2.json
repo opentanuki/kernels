@@ -1,0 +1,48 @@
+{
+ "map": "M000892",
+ "slug": "full-transformation-monoid-commutator",
+ "name": "Full transformation monoid algebra commutator",
+ "instance": {"n": 2},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.FullTransformationMonoidAlgebras", "declaration": "Catalogue.fullTransformationMonoidCommutator", "application": "fullTransformationMonoidCommutator 2 R"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b2"]],
+   ["1", ["a0", "b3"]],
+   ["-1", ["a2", "b0"]],
+   ["1", ["a2", "b3"]],
+   ["-1", ["a3", "b0"]],
+   ["-1", ["a3", "b2"]]
+  ],
+  [
+  ],
+  [
+  ],
+  [
+   ["-1", ["a0", "b2"]],
+   ["-1", ["a0", "b3"]],
+   ["1", ["a2", "b0"]],
+   ["-1", ["a2", "b3"]],
+   ["1", ["a3", "b0"]],
+   ["1", ["a3", "b2"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [4, 4, 4], "entries": [
+  [0, 2, 0, "1"],
+  [0, 3, 0, "1"],
+  [2, 0, 0, "-1"],
+  [2, 3, 0, "1"],
+  [3, 0, 0, "-1"],
+  [3, 2, 0, "-1"],
+  [0, 2, 3, "-1"],
+  [0, 3, 3, "-1"],
+  [2, 0, 3, "1"],
+  [2, 3, 3, "-1"],
+  [3, 0, 3, "1"],
+  [3, 2, 3, "1"]
+ ]}
+}

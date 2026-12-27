@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002137
+name: Three-by-three matrix multiplication with 21 products by shifted differences
+algorithm_slug: three-by-three-matrix-multiplication-with-21-products-by-shifted-differences
+placeholder_references: false
+map: M000100
+algorithm: A002960
+circuit: C003321
+abi_version: 3
+parameters: {m: 3, n: 3, p: 3}
+input_dimensions: [9, 9]
+output_dimension: 9
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n3_p3_early_cancellation_21_f32
+  float64: ot_matrix_multiplication_m3_n3_p3_early_cancellation_21_f64
+variants:
+  scalar: {kernel: K010681, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010682, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010683, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K010684, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K010685, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,14 @@
+/* Generated from circuit C001742,
+ * symmetric-nakayama-squaring-6-products-m3-r1.txt by tools/circuit_body.py:
+ * 6 products and 2 linear gates, of which 2 are weighted gates OT_FMA(v, u,
+ * w), with 2 separate scalings and 0 negations. Inputs x and output out. */
+    out[0] = x[0] * x[0];
+    const V p = x[0] * x[1];
+    const V q = x[0] * x[2];
+    const V r = x[1] * x[1];
+    const V s = x[0] * x[3];
+    const V u = x[1] * x[2];
+
+    out[1] = 2*p;
+    out[2] = OT_FMA(r, q, 2);
+    out[3] = OT_FMA(2*s, u, 2);

@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001819
+name: Trionion inverse with three products
+algorithm_slug: trionion-inverse-direct-method
+placeholder_references: false
+map: M000034
+algorithm: A001476
+circuit: C001703
+abi_version: 3
+input_dimensions: [3]
+output_dimension: 3
+nonvanishing:
+  polynomials: [x0^2 + 6*x1^2 + 2*x2^2]
+  description: The trionion norm is nonzero.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_trionion_inverse_3_products_f32
+  float64: ot_trionion_inverse_3_products_f64
+variants:
+  scalar: {kernel: K009091, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009092, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009093, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K009094, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K009095, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

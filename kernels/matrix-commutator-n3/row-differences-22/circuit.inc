@@ -1,0 +1,71 @@
+/* Generated from circuit C001630,
+ * matrix-commutator-row-differences-22-n3.txt by tools/circuit_body.py: 22
+ * products and 49 linear gates, of which 0 are weighted gates OT_FMA(v, u,
+ * w), with 0 separate scalings and 1 negation. Inputs x, y and output out. */
+    const V w0 = x[1] - x[7];
+    const V w1 = x[2] - x[5];
+    const V w2 = x[3] - x[6];
+    const V w3 = x[0] - x[4];
+    const V w4 = w3 + w1;
+    const V w5 = x[1] - x[3];
+    const V w6 = w5 + w4;
+    const V w7 = x[8] - x[4];
+    const V w8 = w2 - w7;
+    const V w9 = x[7] - x[5];
+    const V w10 = w8 - w9;
+    const V w11 = w6 + w10;
+    const V w12 = y[7] - y[1];
+    const V w13 = y[5] - y[2];
+    const V w14 = y[3] - y[6];
+    const V w15 = y[0] - y[4];
+    const V w16 = w15 - w13;
+    const V w17 = w16 - y[3];
+    const V w18 = y[1] + w17;
+    const V w19 = y[8] - y[4];
+    const V w20 = w19 - w14;
+    const V w21 = y[7] + w20;
+    const V w22 = w21 - y[5];
+    const V w23 = w18 - w22;
+
+    const V p24 = x[1] * w16;
+    const V p25 = w4 * y[1];
+    const V p26 = x[3] * w18;
+    const V p27 = w6 * y[3];
+    const V p28 = w5 * w17;
+    const V p29 = x[5] * w20;
+    const V p30 = w8 * y[5];
+    const V p31 = x[7] * w22;
+    const V p32 = w10 * y[7];
+    const V p33 = w9 * w21;
+    const V p34 = x[2] * w23;
+    const V p35 = w11 * y[2];
+    const V p36 = w11 * y[6];
+    const V p37 = x[6] * w23;
+    const V p38 = x[6] * y[2];
+    const V p39 = x[2] * y[6];
+    const V p40 = w1 * w14;
+    const V p41 = w2 * w13;
+    const V p42 = w2 * w12;
+    const V p43 = w0 * w14;
+    const V p44 = w0 * w13;
+    const V p45 = w1 * w12;
+
+    const V w46 = p38 - p39;
+    const V w47 = p29 + w46;
+    const V w48 = p33 + w47;
+    const V w49 = p31 - w48;
+    const V w50 = p24 - w46;
+    const V w51 = w50 - p28;
+    const V w52 = w51 - p26;
+    const V w53 = p44 - p45 - w49;
+    const V w54 = p42 + p43 - w52;
+    const V w55 = p40 + p41;
+    out[3] = w51 + w55 - p27;
+    out[6] = p37 - p36 - w54;
+    out[1] = p25 - w50 - w53;
+    out[4] = w49 - w52;
+    out[7] = w54 - p32 - w48;
+    out[2] = p35 + w53 - p34;
+    out[5] = p30 + w47 - w55;
+    out[8] = -w49;
+    out[0] = w52;

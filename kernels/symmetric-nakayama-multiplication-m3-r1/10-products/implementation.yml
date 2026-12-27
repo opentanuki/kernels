@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001875
+name: Direct multiplication in the symmetric Nakayama algebra $N(1,3)$
+algorithm_slug: symmetric-nakayama-multiplication-direct-method
+placeholder_references: false
+map: M000518
+algorithm: A001507
+circuit: C001734
+abi_version: 3
+parameters: {m: 3, r: 1}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_symmetric_nakayama_multiplication_m3_r1_10_products_f32
+  float64: ot_symmetric_nakayama_multiplication_m3_r1_10_products_f64
+variants:
+  scalar: {kernel: K009371, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009372, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009373, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K009374, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K009375, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

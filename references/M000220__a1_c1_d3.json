@@ -1,0 +1,28 @@
+{
+ "map": "M000220",
+ "slug": "outer-product-and-independent-inner-product",
+ "name": "Outer product and an independent inner product",
+ "instance": {"a": 1, "c": 1, "d": 3},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 2},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.OuterProductAndIndependentInnerProduct", "declaration": "Catalogue.outerProductAndIndependentInnerProduct", "application": "outerProductAndIndependentInnerProduct R 1 1 3"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]]
+  ],
+  [
+   ["1", ["a1", "b1"]],
+   ["1", ["a2", "b2"]],
+   ["1", ["a3", "b3"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [4, 4, 2], "entries": [
+  [0, 0, 0, "1"],
+  [1, 1, 1, "1"],
+  [2, 2, 1, "1"],
+  [3, 3, 1, "1"]
+ ]}
+}

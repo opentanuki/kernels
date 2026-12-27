@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001730
+name: Addition in the Zinbiel algebra Z^4_2
+algorithm_slug: zinbiel-z4-2-addition-direct-method
+placeholder_references: false
+map: M003506
+algorithm: A001428
+circuit: C001650
+abi_version: 3
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_zinbiel_z4_2_addition_direct_table_f32
+  float64: ot_zinbiel_z4_2_addition_direct_table_f64
+variants:
+  scalar: {kernel: K008646, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008647, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008648, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K008649, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K008650, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,26 @@
+{
+ "map": "M000030",
+ "slug": "trionion-commutator",
+ "name": "Trionion commutator",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 3], "output": 3},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": null, "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Trionions", "declaration": "Catalogue.trionionCommutator", "application": null},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+  ],
+  [
+   ["-4", ["a1", "b2"]],
+   ["4", ["a2", "b1"]]
+  ],
+  [
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [3, 3, 3], "entries": [
+  [1, 2, 1, "-4"],
+  [2, 1, 1, "4"]
+ ]}
+}

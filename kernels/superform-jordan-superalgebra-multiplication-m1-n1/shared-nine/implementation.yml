@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002111
+name: Jordan superform multiplication with a shared even sum
+algorithm_slug: jordan-superform-multiplication-with-a-shared-even-sum
+placeholder_references: false
+map: M000488
+algorithm: A001688
+circuit: C001925
+abi_version: 3
+parameters: {m: 1, n: 1}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_superform_jordan_superalgebra_multiplication_m1_n1_shared_nine_f32
+  float64: ot_superform_jordan_superalgebra_multiplication_m1_n1_shared_nine_f64
+variants:
+  scalar: {kernel: K010551, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010552, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010553, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K010554, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K010555, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

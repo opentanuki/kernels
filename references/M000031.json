@@ -1,0 +1,36 @@
+{
+ "map": "M000031",
+ "slug": "trionion-associator",
+ "name": "Trionion associator",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 3,
+ "dimensions": {"inputs": [3, 3, 3], "output": 3},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": null, "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Trionions", "declaration": "Catalogue.trionionAssociator", "application": null},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"], ["c0", "c1", "c2"]],
+ "outputs": [
+  [
+   ["-12", ["a1", "b1", "c2"]],
+   ["24", ["a1", "b2", "c1"]],
+   ["-12", ["a2", "b1", "c1"]]
+  ],
+  [
+   ["6", ["a1", "b2", "c2"]],
+   ["-6", ["a2", "b2", "c1"]]
+  ],
+  [
+   ["-6", ["a1", "b1", "c2"]],
+   ["6", ["a2", "b1", "c1"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [3, 3, 3, 3], "entries": [
+  [1, 1, 2, 0, "-12"],
+  [1, 2, 1, 0, "24"],
+  [2, 1, 1, 0, "-12"],
+  [1, 2, 2, 1, "6"],
+  [2, 2, 1, 1, "-6"],
+  [1, 1, 2, 2, "-6"],
+  [2, 1, 1, 2, "6"]
+ ]}
+}

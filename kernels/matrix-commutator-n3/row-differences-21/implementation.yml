@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001654
+name: Three-by-three matrix commutator with 21 products and shared row differences
+algorithm_slug: three-by-three-matrix-commutator-with-21-products-and-shared-row-differences
+placeholder_references: false
+map: M000635
+algorithm: A001390
+circuit: C001610
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [9, 9]
+output_dimension: 9
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_commutator_n3_row_differences_21_f32
+  float64: ot_matrix_commutator_n3_row_differences_21_f64
+variants:
+  scalar: {kernel: K008266, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008267, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008268, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K008269, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K008270, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

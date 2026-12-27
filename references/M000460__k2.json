@@ -1,0 +1,36 @@
+{
+ "map": "M000460",
+ "slug": "filiform-lie-bracket-m1",
+ "name": "Bracket of the filiform Lie algebras m1(2k)",
+ "instance": {"k": 2},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.FiliformLieAlgebrasM1", "declaration": "Catalogue.filiformLieBracketM1", "application": "filiformLieBracketM1 2 R"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["-1", ["a1", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b2"]],
+   ["-1", ["a1", "b2"]],
+   ["-1", ["a2", "b0"]],
+   ["1", ["a2", "b1"]]
+  ]
+ ],
+ "structure": {"type": "tensor", "shape": [4, 4, 4], "entries": [
+  [0, 1, 2, "1"],
+  [1, 0, 2, "-1"],
+  [0, 2, 3, "1"],
+  [1, 2, 3, "-1"],
+  [2, 0, 3, "-1"],
+  [2, 1, 3, "1"]
+ ]}
+}

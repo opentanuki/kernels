@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001651
+name: Direct addition of two-by-two matrices in the general linear Lie algebra
+algorithm_slug: general-linear-lie-algebra-addition-direct-method
+placeholder_references: false
+map: M003572
+algorithm: A001366
+circuit: C001582
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_general_linear_lie_algebra_addition_n2_0_products_f32
+  float64: ot_general_linear_lie_algebra_addition_n2_0_products_f64
+variants:
+  scalar: {kernel: K008251, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008252, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008253, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K008254, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K008255, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

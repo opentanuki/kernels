@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002146
+name: Integral spacetime rotor sandwich with 40 products in two Hermitian representations
+algorithm_slug: integral-spacetime-rotor-sandwich-with-40-products-in-two-hermitian-representations
+placeholder_references: false
+map: M001227
+algorithm: A001707
+circuit: C001945
+abi_version: 3
+input_dimensions: [8, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_spacetime_algebra_rotor_sandwich_product_paired_dots_40_f32
+  float64: ot_spacetime_algebra_rotor_sandwich_product_paired_dots_40_f64
+variants:
+  scalar: {kernel: K010726, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010727, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010728, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K010729, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K010730, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

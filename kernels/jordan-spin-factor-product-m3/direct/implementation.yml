@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001966
+name: Direct Jordan product of the spin factors for m = 3
+algorithm_slug: jordan-spin-factor-product-direct-method
+placeholder_references: false
+map: M000482
+algorithm: A002844
+circuit: C003193
+abi_version: 3
+parameters: {m: 3}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_jordan_spin_factor_product_m3_direct_f32
+  float64: ot_jordan_spin_factor_product_m3_direct_f64
+variants:
+  scalar: {kernel: K009826, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009827, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009828, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K009829, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K009830, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

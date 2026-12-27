@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002176
+name: Six products for a hyperbolic quaternion square
+algorithm_slug: six-products-for-a-hyperbolic-quaternion-square
+placeholder_references: false
+map: M001066
+algorithm: A001744
+circuit: C001986
+abi_version: 3
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hyperbolic_quaternion_squaring_shared_six_f32
+  float64: ot_hyperbolic_quaternion_squaring_shared_six_f64
+variants:
+  scalar: {kernel: K010876, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010877, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010878, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K010879, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K010880, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

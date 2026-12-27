@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001956
+name: Jordan spin factor product in dimension four with six products and a shared output scale
+algorithm_slug: jordan-spin-factor-product-in-dimension-four-with-six-products-and-a-shared-output-scale
+placeholder_references: false
+map: M000482
+algorithm: A002838
+circuit: C003187
+abi_version: 3
+parameters: {m: 3}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_jordan_spin_factor_product_m3_thirds_common_scale_f32
+  float64: ot_jordan_spin_factor_product_m3_thirds_common_scale_f64
+variants:
+  scalar: {kernel: K009776, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009777, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009778, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K009779, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K009780, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+{
+ "map": "M000211",
+ "slug": "product-of-two-zero-diagonal-skew-symmetric-matrices",
+ "name": "Product of two zero-diagonal skew-symmetric matrices",
+ "instance": {"n": 2},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [1, 1], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.ProductOfTwoZeroDiagonalSkewSymmetricMatrices"},
+ "variables": [["a0"], ["b0"]],
+ "outputs": [
+  [
+   ["-1", ["a0", "b0"]]
+  ],
+  [
+  ],
+  [
+  ],
+  [
+   ["-1", ["a0", "b0"]]
+  ]
+ ]
+}

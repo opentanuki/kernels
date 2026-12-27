@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002108
+name: Two-by-four by four-by-four matrix multiplication with 26 products and a reversed trace sum
+algorithm_slug: two-by-four-by-four-by-four-matrix-multiplication-with-26-products-and-a-reversed-trace-sum
+placeholder_references: false
+map: M000100
+algorithm: A002941
+circuit: C003300
+abi_version: 3
+parameters: {m: 2, n: 4, p: 4}
+input_dimensions: [8, 16]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n4_p4_reversed_sums_26_f32
+  float64: ot_matrix_multiplication_m2_n4_p4_reversed_sums_26_f64
+variants:
+  scalar: {kernel: K010536, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010537, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010538, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K010539, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K010540, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

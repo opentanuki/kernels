@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002008
+name: Direct multiplication of the Zinbiel algebras Z^4_4(α) for alpha = 2
+algorithm_slug: zinbiel-z4-4-multiplication-direct-method
+placeholder_references: false
+map: M000500
+algorithm: A002870
+circuit: C003222
+abi_version: 3
+parameters: {alpha: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_zinbiel_z4_4_multiplication_alpha2_direct_f32
+  float64: ot_zinbiel_z4_4_multiplication_alpha2_direct_f64
+variants:
+  scalar: {kernel: K010036, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K010037, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K010038, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K010039, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K010040, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

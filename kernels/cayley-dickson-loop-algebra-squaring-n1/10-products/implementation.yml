@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001799
+name: Cayley-Dickson loop algebra squaring with ten products for n = 1
+algorithm_slug: cayley-dickson-loop-algebra-squaring-direct-method
+placeholder_references: false
+map: M000612
+algorithm: A001464
+circuit: C001688
+abi_version: 3
+parameters: {n: 1}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cayley_dickson_loop_algebra_squaring_n1_10_products_f32
+  float64: ot_cayley_dickson_loop_algebra_squaring_n1_10_products_f64
+variants:
+  scalar: {kernel: K008991, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008992, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008993, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K008994, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K008995, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

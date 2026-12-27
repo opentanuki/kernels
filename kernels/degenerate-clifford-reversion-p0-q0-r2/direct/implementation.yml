@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001684
+name: Direct degenerate Clifford reversion for p = 0, q = 0, r = 2
+algorithm_slug: degenerate-clifford-reversion-direct-method
+placeholder_references: false
+map: M001202
+algorithm: A000885
+circuit: C002959
+abi_version: 3
+parameters: {p: 0, q: 0, r: 2}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_degenerate_clifford_reversion_p0_q0_r2_direct_f32
+  float64: ot_degenerate_clifford_reversion_p0_q0_r2_direct_f64
+variants:
+  scalar: {kernel: K008416, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008417, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008418, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K008419, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K008420, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001996
+name: Clifford product in signature (0,3) with 32 products by two quaternion evaluations
+algorithm_slug: clifford-product-in-signature-0-3-with-32-products-by-two-quaternion-evaluations
+placeholder_references: false
+map: M000327
+algorithm: A002862
+circuit: C003212
+abi_version: 3
+parameters: {p: 0, q: 3}
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_product_p0_q3_two_evaluations_32_f32
+  float64: ot_clifford_product_p0_q3_two_evaluations_32_f64
+variants:
+  scalar: {kernel: K009976, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K009977, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K009978, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K009979, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K009980, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

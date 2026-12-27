@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001772
+name: Direct tridiagonal matrix-vector product for n = 2
+algorithm_slug: tridiagonal-matrix-vector-product-direct-method
+placeholder_references: false
+map: M001110
+algorithm: A002721
+circuit: C003039
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4, 2]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_tridiagonal_matrix_vector_product_n2_direct_f32
+  float64: ot_tridiagonal_matrix_vector_product_n2_direct_f64
+variants:
+  scalar: {kernel: K008856, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008857, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008858, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K008859, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K008860, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

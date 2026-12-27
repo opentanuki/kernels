@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001655
+name: Octonion multiplication with 30 products by matching quaternion terms
+algorithm_slug: octonion-multiplication-with-30-products-by-matching-quaternion-terms
+placeholder_references: false
+map: M000017
+algorithm: A002655
+circuit: C002939
+abi_version: 3
+basis: [e0, e1, e2, e3, e4, e5, e6, e7]
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_octonion_multiplication_30_products_2_f32
+  float64: ot_octonion_multiplication_30_products_2_f64
+variants:
+  scalar: {kernel: K008271, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008272, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008273, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K008274, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K008275, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

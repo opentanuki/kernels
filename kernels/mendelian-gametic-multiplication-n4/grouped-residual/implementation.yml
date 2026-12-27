@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I001759
+name: Four-coordinate Mendelian gametic product by subtracting a partial sum from the total
+algorithm_slug: four-coordinate-mendelian-gametic-product-by-subtracting-a-partial-sum-from-the-total
+placeholder_references: false
+map: M000503
+algorithm: A002717
+circuit: C003031
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_mendelian_gametic_multiplication_n4_grouped_residual_f32
+  float64: ot_mendelian_gametic_multiplication_n4_grouped_residual_f64
+variants:
+  scalar: {kernel: K008791, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K008792, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K008793, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K008794, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K008795, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}
