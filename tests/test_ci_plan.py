@@ -137,6 +137,40 @@ class PlanTests(unittest.TestCase):
         entries = load_ledger(self.ledgers, "tests", "linux-x86_64")
         self.assertEqual([e["id"] for e in entries.values()], ["I000002"])
 
+    def test_reference_export_is_paired_and_incremental(self):
+        def plan(**kw):
+            return self.plan("measure", targets=["linux-x86_64"], publish=True, **kw)
+
+        self.assertNotIn("site", plan(smoke=True)["shards"][0])
+        with mock.patch.object(ci_plan.site_reports, "export") as export:
+            first = plan()
+            shard, = first["shards"]
+            self.assertEqual(shard["counts"], {"first-map": 2, "second": 3})
+            self.run_all(first)
+            export.assert_called_once()
+            self.assertEqual(plan()["shards"], [])
+            changed = self.root / RECORDS[0]["directory"] / "scalar.c"
+            original = changed.read_text()
+            changed.write_text("new")
+            self.assertEqual(self.planned(plan()), ["I000001"])
+            self.run_all(plan())
+            changed.write_text(original)
+            self.assertEqual(self.planned(plan()), ["I000001"])
+            self.run_all(plan())
+            self.assertEqual(plan()["shards"], [])
+            (self.root / "benchmarks/run.py").write_text("edited")
+            shard, = plan()["shards"]
+            self.assertEqual(shard["suites"]["timing"], shard["suites"]["stability"])
+
+    def test_failed_export_cannot_mark_the_pair_complete(self):
+        plan = self.plan("measure", targets=["linux-x86_64"], publish=True)
+        shard, = plan["shards"]
+        append_results(self.results, shard, "timing", shard["ids"], seconds=2)
+        with mock.patch.object(ci_plan.site_reports, "export", side_effect=ValueError("invalid")):
+            with self.assertRaises(ValueError):
+                append_results(self.results, shard, "stability", shard["ids"], seconds=2)
+        self.assertFalse(any(record(plan, self.results, self.ledgers).values()))
+
     def test_ledger_format_and_pruning(self):
         save_ledger(self.ledgers, "tests", "linux-x86_64", {"x": {"id": "I000001"}})
         self.assertEqual(load_ledger(self.ledgers, "tests", "linux-arm64"), {})

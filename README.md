@@ -212,6 +212,24 @@ To reproduce the full protocol locally after the native build, run
 python benchmarks/run.py --map pentarnion-multiplication --full --json build/pentarnion.json --markdown build/pentarnion.md
 ```
 
+### Publishing website measurements
+
+For full benchmark jobs the Linux x86-64 target measures timing and stability
+together for a changed implementation. The other targets keep independent
+suite selection. The initial reference run seeds the export ledger once.
+Subsequent runs repeat a pair only when its current fingerprint changes,
+including a revert, or the ledger is lost.
+
+The existing `measure-results-linux-x86_64-<shard>` artifact carries compact
+`website-<shard>-<map>.json` reports beside the ledger entries. Each contains
+only the selected manifests, float64 AVX2 row timings, the relative error
+statistics and the comparison protocol. The exporter records a pair only
+after both checks succeed. Pull request smoke jobs never publish.
+
+The [website importer](https://github.com/opentanuki/opentanuki.com/blob/main/tools/sync_benchmarks.py)
+reads these reports using read-only Actions access. This adds no database checkout,
+website credentials, deployment wait or extra runner to the benchmark workflow.
+
 ## Measure floating-point error
 
 Run `python -m stability --map pentarnion-multiplication` from the repository root after installing the
