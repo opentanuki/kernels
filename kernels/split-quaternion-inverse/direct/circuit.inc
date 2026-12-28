@@ -1,4 +1,4 @@
-/* Generated from circuit C003483, split-quaternion-inverse-direct.txt by
+/* Generated from circuit C004526, split-quaternion-inverse-direct.txt by
  * tools/circuit_body.py: 8 products and 3 linear gates, of which 0 are
  * weighted gates OT_FMA(v, u, w), 1 division, with 0 separate scalings and 4
  * negations. Inputs x and output out. */

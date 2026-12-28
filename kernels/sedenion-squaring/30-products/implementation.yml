@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002933
+name: Sedenion squaring with three adjacent differences
+algorithm_slug: sedenion-squaring-with-three-adjacent-differences
+placeholder_references: false
+map: M000622
+algorithm: A003894
+circuit: C004313
+abi_version: 3
+input_dimensions: [16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_sedenion_squaring_30_products_f32
+  float64: ot_sedenion_squaring_30_products_f64
+variants:
+  scalar: {kernel: K014661, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014662, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014663, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014664, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014665, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002774
+name: Three-by-three times three-by-four matrix multiplication with 31 products and 69 additions or subtractions
+algorithm_slug: three-by-three-times-three-by-four-matrix-multiplication-with-31-products-and-69-additions-or-subtractions
+placeholder_references: false
+map: M000100
+algorithm: A003685
+circuit: C004095
+abi_version: 3
+parameters: {m: 3, n: 3, p: 4}
+input_dimensions: [9, 12]
+output_dimension: 12
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n3_p4_overlapping_forms_31_f32
+  float64: ot_matrix_multiplication_m3_n3_p4_overlapping_forms_31_f64
+variants:
+  scalar: {kernel: K013866, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013867, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013868, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K013869, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K013870, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002739
+name: Symmetric times diagonal-plus-skew matrix multiplication with seven products for n = 2
+algorithm_slug: symmetric-times-diagonal-plus-skew-matrix-multiplication-direct-method
+placeholder_references: false
+map: M000210
+algorithm: A003606
+circuit: C004011
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [3, 3]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_symmetric_times_diagonal_plus_skew_matrix_multiplication_n2_7_products_f32
+  float64: ot_symmetric_times_diagonal_plus_skew_matrix_multiplication_n2_7_products_f64
+variants:
+  scalar: {kernel: K013691, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013692, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013693, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K013694, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K013695, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

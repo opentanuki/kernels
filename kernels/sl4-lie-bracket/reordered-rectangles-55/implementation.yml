@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002430
+name: Lie bracket of sl₄ with 55 products and reordered determinants
+algorithm_slug: lie-bracket-of-sl-with-55-products-and-reordered-determinants
+placeholder_references: false
+map: M001013
+algorithm: A003158
+circuit: C003542
+abi_version: 3
+input_dimensions: [15, 15]
+output_dimension: 15
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_sl4_lie_bracket_reordered_rectangles_55_f32
+  float64: ot_sl4_lie_bracket_reordered_rectangles_55_f64
+variants:
+  scalar: {kernel: K012146, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012147, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012148, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K012149, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K012150, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

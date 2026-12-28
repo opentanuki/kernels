@@ -1,0 +1,72 @@
+/* Generated from circuit C003762,
+ * matrix-multiplication-shifted-differences-26-m3-n3-p3.txt by
+ * tools/circuit_body.py: 26 products and 28 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V d01 = y[1] * y[3];
+
+    const V u001 = x[0] - y[3];
+    const V v001 = x[1] - y[1];
+
+    const V p001 = u001 * v001;
+
+    const V q001 = p001 - d01;
+    const V h00 = y[0] + v001;
+
+    const V z00 = x[0] * h00;
+    const V m020 = x[2] * y[6];
+
+    out[0] = m020 + z00 - q001;
+    const V h01 = y[4] + u001;
+
+    const V z01 = x[1] * h01;
+    const V m021 = x[2] * y[7];
+
+    out[1] = m021 + z01 - q001;
+
+    const V z02 = x[2] * y[8];
+    const V m002 = x[0] * y[2];
+    const V m012 = x[1] * y[5];
+
+    out[2] = m002 + m012 + z02;
+    const V u101 = x[3] - y[3];
+    const V v101 = x[4] - y[1];
+
+    const V p101 = u101 * v101;
+
+    const V q101 = p101 - d01;
+    const V h10 = y[0] + v101;
+
+    const V z10 = x[3] * h10;
+    const V m120 = x[5] * y[6];
+
+    out[3] = m120 + z10 - q101;
+    const V h11 = y[4] + u101;
+
+    const V z11 = x[4] * h11;
+    const V m121 = x[5] * y[7];
+
+    out[4] = m121 + z11 - q101;
+
+    const V z12 = x[5] * y[8];
+    const V m102 = x[3] * y[2];
+    const V m112 = x[4] * y[5];
+
+    out[5] = m102 + m112 + z12;
+
+    const V z20 = x[6] * y[0];
+    const V m210 = x[7] * y[3];
+    const V m220 = x[8] * y[6];
+
+    out[6] = m210 + m220 + z20;
+
+    const V z21 = x[7] * y[4];
+    const V m201 = x[6] * y[1];
+    const V m221 = x[8] * y[7];
+
+    out[7] = m201 + m221 + z21;
+
+    const V z22 = x[8] * y[8];
+    const V m202 = x[6] * y[2];
+    const V m212 = x[7] * y[5];
+
+    out[8] = m202 + m212 + z22;

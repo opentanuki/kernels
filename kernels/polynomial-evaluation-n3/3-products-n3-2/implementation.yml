@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002852
+name: Polynomial evaluation with three products for n = 3
+algorithm_slug: cubic-evaluation-with-two-shifts-at-one
+placeholder_references: false
+map: M001450
+algorithm: A003784
+circuit: C004198
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [4, 1]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_evaluation_n3_3_products_n3_2_f32
+  float64: ot_polynomial_evaluation_n3_3_products_n3_2_f64
+variants:
+  scalar: {kernel: K014256, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014257, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014258, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014259, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014260, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

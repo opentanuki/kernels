@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003412
+name: Clifford right contraction with 78 products for p = 0, q = 4
+algorithm_slug: clifford-right-contraction-in-signature-0-4-with-78-products-by-3-determinants
+placeholder_references: false
+map: M001211
+algorithm: A005178
+circuit: C005710
+abi_version: 3
+parameters: {p: 0, q: 4}
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_right_contraction_p0_q4_78_products_f32
+  float64: ot_clifford_right_contraction_p0_q4_78_products_f64
+variants:
+  scalar: {kernel: K017056, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K017057, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K017058, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K017059, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K017060, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

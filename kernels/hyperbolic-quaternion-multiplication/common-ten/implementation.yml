@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002711
+name: Ten products with a shared cyclic sum for hyperbolic quaternion multiplication
+algorithm_slug: ten-products-with-a-shared-cyclic-sum-for-hyperbolic-quaternion-multiplication
+placeholder_references: false
+map: M001065
+algorithm: A003599
+circuit: C004004
+abi_version: 3
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hyperbolic_quaternion_multiplication_common_ten_f32
+  float64: ot_hyperbolic_quaternion_multiplication_common_ten_f64
+variants:
+  scalar: {kernel: K013551, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013552, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013553, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K013554, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K013555, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

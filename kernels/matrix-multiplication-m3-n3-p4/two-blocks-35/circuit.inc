@@ -1,0 +1,76 @@
+/* Generated from circuit C003895,
+ * matrix-multiplication-two-blocks-35-m3-n3-p4.txt by tools/circuit_body.py:
+ * 35 products and 35 linear gates, of which 0 are weighted gates OT_FMA(v,
+ * u, w). Inputs x, y and output out. */
+    const V s0 = x[0] - x[3];
+    const V s1 = s0 - x[4];
+    const V s2 = x[0] - s1;
+    const V s3 = x[1] + s1;
+    const V t0 = y[0] - y[1];
+    const V t1 = y[1] - y[5];
+    const V t2 = y[0] - t1;
+    const V t3 = t2 - y[4];
+
+    const V p0 = x[0] * y[0];
+    const V p1 = x[1] * y[4];
+    const V p2 = s3 * y[5];
+    const V p3 = x[4] * t3;
+    const V p4 = s2 * t0;
+    const V p5 = s1 * t2;
+    const V p6 = s0 * t1;
+    const V p7 = x[2] * y[8];
+    const V p8 = x[2] * y[9];
+    const V p9 = x[5] * y[8];
+    const V p10 = x[5] * y[9];
+    const V p11 = x[6] * y[0];
+    const V p12 = x[6] * y[1];
+    const V p13 = x[7] * y[4];
+    const V p14 = x[7] * y[5];
+    const V p15 = x[8] * y[8];
+    const V p16 = x[8] * y[9];
+    const V p17 = x[0] * y[2];
+    const V p18 = x[0] * y[3];
+    const V p19 = x[1] * y[6];
+    const V p20 = x[1] * y[7];
+    const V p21 = x[2] * y[10];
+    const V p22 = x[2] * y[11];
+    const V p23 = x[3] * y[2];
+    const V p24 = x[3] * y[3];
+    const V p25 = x[4] * y[6];
+    const V p26 = x[4] * y[7];
+    const V p27 = x[5] * y[10];
+    const V p28 = x[5] * y[11];
+    const V p29 = x[6] * y[2];
+    const V p30 = x[6] * y[3];
+    const V p31 = x[7] * y[6];
+    const V p32 = x[7] * y[7];
+    const V p33 = x[8] * y[10];
+    const V p34 = x[8] * y[11];
+
+    const V h1 = p0 - p5;
+    const V h2 = h1 - p6;
+    const V l0 = p0 + p1;
+    out[0] = l0 + p7;
+    const V l1 = p8 - p4;
+    const V l2 = h1 + p2;
+    out[1] = l1 + l2;
+    const V l3 = p17 + p19;
+    out[2] = l3 + p21;
+    const V l4 = p18 + p20;
+    out[3] = l4 + p22;
+    const V l5 = p9 - p3;
+    out[4] = h2 + l5;
+    const V l6 = p10 - p4;
+    out[5] = h2 + l6;
+    const V l7 = p23 + p25;
+    out[6] = l7 + p27;
+    const V l8 = p24 + p26;
+    out[7] = l8 + p28;
+    const V l9 = p11 + p13;
+    out[8] = l9 + p15;
+    const V l10 = p12 + p14;
+    out[9] = l10 + p16;
+    const V l11 = p29 + p31;
+    out[10] = l11 + p33;
+    const V l12 = p30 + p32;
+    out[11] = l12 + p34;

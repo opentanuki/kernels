@@ -1,11 +1,11 @@
 # yaml-language-server: $schema=../../../schemas/implementation.schema.json
-id: I002364
+id: I003034
 name: Direct split-quaternion inverse
 algorithm_slug: split-quaternion-inverse-direct-method
 placeholder_references: false
 map: M001049
-algorithm: A003108
-circuit: C003483
+algorithm: A004090
+circuit: C004526
 abi_version: 3
 input_dimensions: [4]
 output_dimension: 4
@@ -19,8 +19,8 @@ symbols:
   float32: ot_split_quaternion_inverse_direct_f32
   float64: ot_split_quaternion_inverse_direct_f64
 variants:
-  scalar: {kernel: K011816, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
-  sse2: {kernel: K011817, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
-  avx2: {kernel: K011818, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
-  avx512: {kernel: K011819, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
-  neon: {kernel: K011820, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}
+  scalar: {kernel: K015166, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K015167, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K015168, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K015169, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K015170, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

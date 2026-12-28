@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002395
+name: Polynomial evaluation with four products for n = 3
+algorithm_slug: cubic-evaluation-by-two-linear-blocks
+placeholder_references: false
+map: M001450
+algorithm: A002478
+circuit: C002751
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [4, 1]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_evaluation_n3_4_products_f32
+  float64: ot_polynomial_evaluation_n3_4_products_f64
+variants:
+  scalar: {kernel: K011971, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K011972, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K011973, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K011974, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K011975, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

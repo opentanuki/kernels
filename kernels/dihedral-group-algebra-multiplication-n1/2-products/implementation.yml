@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002858
+name: Dihedral multiplication at order two by halving one character sum
+algorithm_slug: dihedral-multiplication-at-order-two-by-halving-one-character-sum
+placeholder_references: false
+map: M001007
+algorithm: A003789
+circuit: C004204
+abi_version: 3
+parameters: {N: 1}
+input_dimensions: [2, 2]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_dihedral_group_algebra_multiplication_n1_2_products_f32
+  float64: ot_dihedral_group_algebra_multiplication_n1_2_products_f64
+variants:
+  scalar: {kernel: K014286, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014287, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014288, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014289, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014290, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

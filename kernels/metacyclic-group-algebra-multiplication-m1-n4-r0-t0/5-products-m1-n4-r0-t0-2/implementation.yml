@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002609
+name: Group algebra multiplication for the metacyclic groups with five products for m = 1, n = 4, r = 0, t = 0
+algorithm_slug: five-products-with-shared-half-sums-in-the-cyclic-algebra-of-order-four
+placeholder_references: false
+map: M002406
+algorithm: A003437
+circuit: C003833
+abi_version: 3
+parameters: {m: 1, n: 4, r: 0, t: 0}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_metacyclic_group_algebra_multiplication_m1_n4_r0_t0_5_products_m1_n4_r0_t0_2_f32
+  float64: ot_metacyclic_group_algebra_multiplication_m1_n4_r0_t0_5_products_m1_n4_r0_t0_2_f64
+variants:
+  scalar: {kernel: K013041, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013042, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013043, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K013044, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K013045, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

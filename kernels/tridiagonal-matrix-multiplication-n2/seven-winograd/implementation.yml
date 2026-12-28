@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002939
+name: Tridiagonal matrix multiplication of order two with seven products
+algorithm_slug: tridiagonal-matrix-multiplication-of-order-two-with-seven-products
+placeholder_references: false
+map: M001111
+algorithm: A003899
+circuit: C004319
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_tridiagonal_matrix_multiplication_n2_seven_winograd_f32
+  float64: ot_tridiagonal_matrix_multiplication_n2_seven_winograd_f64
+variants:
+  scalar: {kernel: K014691, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014692, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014693, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K014694, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K014695, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

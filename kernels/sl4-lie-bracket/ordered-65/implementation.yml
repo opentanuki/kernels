@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002414
+name: Lie bracket of sl₄ with 65 products by ordered pairs
+algorithm_slug: lie-bracket-of-sl-with-65-products-by-ordered-pairs
+placeholder_references: false
+map: M001013
+algorithm: A002519
+circuit: C002793
+abi_version: 3
+input_dimensions: [15, 15]
+output_dimension: 15
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_sl4_lie_bracket_ordered_65_f32
+  float64: ot_sl4_lie_bracket_ordered_65_f64
+variants:
+  scalar: {kernel: K012066, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012067, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012068, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K012069, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K012070, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

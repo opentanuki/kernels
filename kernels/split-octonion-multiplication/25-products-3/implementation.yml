@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003582
+name: Split octonion multiplication by pairing trilinear terms in 25 products and 52 gates
+algorithm_slug: split-octonion-multiplication-by-pairing-trilinear-terms-in-25-products-and-52-gates
+placeholder_references: false
+map: M001014
+algorithm: A005574
+circuit: C006139
+abi_version: 3
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_split_octonion_multiplication_25_products_3_f32
+  float64: ot_split_octonion_multiplication_25_products_3_f64
+variants:
+  scalar: {kernel: K017906, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K017907, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K017908, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K017909, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K017910, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

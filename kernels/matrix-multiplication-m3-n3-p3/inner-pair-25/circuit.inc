@@ -1,0 +1,71 @@
+/* Generated from circuit C003658,
+ * matrix-multiplication-inner-pair-25-m3-n3-p3.txt by tools/circuit_body.py:
+ * 25 products and 40 linear gates, of which 0 are weighted gates OT_FMA(v,
+ * u, w). Inputs x, y and output out. */
+    const V u0 = x[3] - x[0];
+    const V u1 = x[4] + u0;
+    const V u2 = x[3] + x[4];
+    const V u3 = x[3] + x[6];
+    const V u4 = x[4] + u3;
+    const V u5 = x[7] + u4;
+    const V u6 = u1 - x[1];
+    const V v0 = y[1] - y[0];
+    const V v1 = y[2] - y[0];
+    const V v2 = y[3] - y[0];
+    const V v3 = y[4] - y[3];
+    const V v4 = y[4] - y[1];
+    const V v5 = y[4] - y[0];
+    const V v6 = y[5] - y[3];
+    const V v7 = y[5] - y[2];
+    const V v8 = y[5] - y[0];
+
+    const V p0 = x[7] * v6;
+    const V p1 = u2 * y[0];
+    const V p2 = x[0] * v0;
+    const V p3 = u1 * v5;
+    const V p4 = u5 * y[5];
+    const V p5 = x[0] * y[2];
+    const V p6 = x[1] * v3;
+    const V p7 = u4 * v8;
+    const V p8 = x[6] * y[1];
+    const V p9 = u0 * v4;
+    const V p10 = x[6] * v1;
+    const V p11 = x[1] * y[5];
+    const V p12 = x[4] * v2;
+    const V p13 = x[7] * y[4];
+    const V p14 = u3 * v7;
+    const V p15 = u6 * y[4];
+    const V p16 = x[2] * y[6];
+    const V p17 = x[5] * y[6];
+    const V p18 = x[8] * y[6];
+    const V p19 = x[2] * y[7];
+    const V p20 = x[5] * y[7];
+    const V p21 = x[8] * y[7];
+    const V p22 = x[2] * y[8];
+    const V p23 = x[5] * y[8];
+    const V p24 = x[8] * y[8];
+
+    const V h2 = p1 + p7;
+    const V h3 = p10 - h2;
+    const V h5 = p1 + p3;
+    const V h6 = h5 + p2;
+    const V k0 = p16 - p6;
+    const V k1 = k0 - p15;
+    out[0] = h5 + k1;
+    const V k2 = p19 - p15;
+    out[1] = h6 + k2;
+    const V k3 = p11 + p22;
+    out[2] = k3 + p5;
+    const V k4 = p1 + p17;
+    out[3] = k4 + p12;
+    const V k5 = p20 - p9;
+    out[4] = h6 + k5;
+    const V k6 = p23 - p14;
+    out[5] = k6 - h3;
+    const V k7 = p18 - p0;
+    const V k8 = k7 - h2;
+    out[6] = k8 + p4;
+    const V k9 = p13 + p21;
+    out[7] = k9 + p8;
+    const V k10 = p24 + p4;
+    out[8] = h3 + k10;

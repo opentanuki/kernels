@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002615
+name: Alternating group algebra conjugation by augmentation on three letters
+algorithm_slug: alternating-group-algebra-conjugation-by-augmentation-on-three-letters
+placeholder_references: false
+map: M002004
+algorithm: A003443
+circuit: C003839
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [3, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_alternating_group_algebra_conjugation_action_n3_augmentation_3_f32
+  float64: ot_alternating_group_algebra_conjugation_action_n3_augmentation_3_f64
+variants:
+  scalar: {kernel: K013071, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013072, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013073, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K013074, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K013075, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

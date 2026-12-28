@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003456
+name: Two-by-four by four-by-four matrix multiplication by opposite shifts on two inner pairs
+algorithm_slug: two-by-four-by-four-by-four-matrix-multiplication-by-opposite-shifts-on-two-inner-pairs
+placeholder_references: false
+map: M000100
+algorithm: A005279
+circuit: C005820
+abi_version: 3
+parameters: {m: 2, n: 4, p: 4}
+input_dimensions: [8, 16]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n4_p4_opposite_shifts_26_f32
+  float64: ot_matrix_multiplication_m2_n4_p4_opposite_shifts_26_f64
+variants:
+  scalar: {kernel: K017276, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K017277, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K017278, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K017279, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K017280, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

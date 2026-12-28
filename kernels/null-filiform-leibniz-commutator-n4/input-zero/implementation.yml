@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003501
+name: Null-filiform Leibniz commutator with an independent zero in dimension four
+algorithm_slug: null-filiform-leibniz-commutator-direct-method
+placeholder_references: false
+map: M000755
+algorithm: A001126
+circuit: C005934
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_null_filiform_leibniz_commutator_n4_input_zero_f32
+  float64: ot_null_filiform_leibniz_commutator_n4_input_zero_f64
+variants:
+  scalar: {kernel: K017501, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K017502, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K017503, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K017504, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K017505, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

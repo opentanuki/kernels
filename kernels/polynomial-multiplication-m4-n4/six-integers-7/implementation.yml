@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002666
+name: Multiplication of two cubics at six consecutive integers and infinity
+algorithm_slug: multiplication-of-two-cubics-at-six-consecutive-integers-and-infinity
+placeholder_references: false
+map: M000020
+algorithm: A003531
+circuit: C003932
+abi_version: 3
+parameters: {m: 4, n: 4}
+input_dimensions: [4, 4]
+output_dimension: 7
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m4_n4_six_integers_7_f32
+  float64: ot_polynomial_multiplication_m4_n4_six_integers_7_f64
+variants:
+  scalar: {kernel: K013326, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013327, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013328, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K013329, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K013330, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

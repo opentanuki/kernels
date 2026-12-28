@@ -1,0 +1,26 @@
+/* Generated from circuit C005370,
+ * symmetric-matrix-vector-product-paired-eight-n3.txt by
+ * tools/circuit_body.py: 8 products and 9 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V s01 = y[0] + y[1];
+
+    const V p01 = x[1] * s01;
+    const V p02 = x[2] * y[2];
+    const V p20 = x[2] * y[0];
+    const V p12 = x[4] * y[2];
+    const V p21 = x[4] * y[1];
+
+    const V d0 = x[0] - x[1];
+
+    const V p00 = d0 * y[0];
+
+    out[0] = p00 + p01 + p02;
+    const V d1 = x[3] - x[1];
+
+    const V p11 = d1 * y[1];
+
+    out[1] = p11 + p01 + p12;
+
+    const V p22 = x[5] * y[2];
+
+    out[2] = p22 + p20 + p21;

@@ -1,0 +1,17 @@
+{
+ "map": "M003702",
+ "slug": "complex-trace",
+ "name": "Complex trace",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [2], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.InvolutionsNorms"},
+ "variables": [["a0", "a1"]],
+ "outputs": [
+  [
+   ["2", ["a0"]]
+  ]
+ ]
+}

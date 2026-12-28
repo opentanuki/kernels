@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003320
+name: Motor algebra squared bulk norm in two pairs
+algorithm_slug: motor-algebra-squared-bulk-norm-direct-method
+placeholder_references: false
+map: M001618
+algorithm: A000683
+circuit: C005457
+abi_version: 3
+input_dimensions: [8]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_motor_algebra_squared_bulk_norm_4_products_f32
+  float64: ot_motor_algebra_squared_bulk_norm_4_products_f64
+variants:
+  scalar: {kernel: K016596, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016597, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016598, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K016599, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K016600, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003630
+name: Upper by lower triangular product of order two with a shifted corner
+algorithm_slug: upper-by-lower-triangular-product-of-order-two-with-a-shifted-corner
+placeholder_references: false
+map: M000204
+algorithm: A005689
+circuit: C006263
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [3, 3]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_upper_triangular_times_lower_triangular_matrix_multiplication_n2_opposed_rows_f32
+  float64: ot_upper_triangular_times_lower_triangular_matrix_multiplication_n2_opposed_rows_f64
+variants:
+  scalar: {kernel: K018146, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K018147, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K018148, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K018149, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K018150, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

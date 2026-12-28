@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002973
+name: Diagonal-plus-skew times dense product of order two with six products
+algorithm_slug: diagonal-plus-skew-times-dense-product-of-order-two-with-six-products
+placeholder_references: false
+map: M000203
+algorithm: A003942
+circuit: C004367
+abi_version: 3
+parameters: {n: 2, p: 2}
+input_dimensions: [3, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_diagonal_plus_skew_times_dense_matrix_multiplication_n2_p2_shared_sums_six_f32
+  float64: ot_diagonal_plus_skew_times_dense_matrix_multiplication_n2_p2_shared_sums_six_f64
+variants:
+  scalar: {kernel: K014861, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014862, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014863, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K014864, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K014865, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

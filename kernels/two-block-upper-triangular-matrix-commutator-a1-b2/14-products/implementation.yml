@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003178
+name: Two-block upper triangular matrix commutator with fourteen products for a = 1, b = 2
+algorithm_slug: seven-alternating-pairs-for-the-two-block-commutator-of-sizes-one-and-two
+placeholder_references: false
+map: M000646
+algorithm: A004336
+circuit: C004791
+abi_version: 3
+parameters: {a: 1, b: 2}
+input_dimensions: [7, 7]
+output_dimension: 7
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_two_block_upper_triangular_matrix_commutator_a1_b2_14_products_f32
+  float64: ot_two_block_upper_triangular_matrix_commutator_a1_b2_14_products_f64
+variants:
+  scalar: {kernel: K015886, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K015887, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K015888, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K015889, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K015890, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

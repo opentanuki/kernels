@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002940
+name: Sedenion squaring with a three-coordinate factorization
+algorithm_slug: sedenion-squaring-with-a-three-coordinate-factorization
+placeholder_references: false
+map: M000622
+algorithm: A003902
+circuit: C004322
+abi_version: 3
+input_dimensions: [16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_sedenion_squaring_30_products_2_f32
+  float64: ot_sedenion_squaring_30_products_2_f64
+variants:
+  scalar: {kernel: K014696, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014697, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014698, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014699, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014700, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

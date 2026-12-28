@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002928
+name: Biquaternion squaring with 14 products and 26 gates
+algorithm_slug: biquaternion-squaring-with-14-products-and-26-gates
+placeholder_references: false
+map: M001051
+algorithm: A003882
+circuit: C004300
+abi_version: 3
+basis: ["1", i, j, k, h, hi, hj, hk]
+input_dimensions: [8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_biquaternion_squaring_14_products_5_f32
+  float64: ot_biquaternion_squaring_14_products_5_f64
+variants:
+  scalar: {kernel: K014636, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014637, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014638, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014639, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014640, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

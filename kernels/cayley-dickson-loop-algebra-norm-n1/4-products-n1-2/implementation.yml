@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003333
+name: Cayley-Dickson loop algebra norm with opposite pairs
+algorithm_slug: cayley-dickson-loop-algebra-norm-direct-method
+placeholder_references: false
+map: M003691
+algorithm: A001474
+circuit: C005495
+abi_version: 3
+parameters: {n: 1}
+input_dimensions: [4]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cayley_dickson_loop_algebra_norm_n1_4_products_n1_2_f32
+  float64: ot_cayley_dickson_loop_algebra_norm_n1_4_products_n1_2_f64
+variants:
+  scalar: {kernel: K016661, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016662, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016663, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K016664, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K016665, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002680
+name: Four-tap filtering by differences from the central sample
+algorithm_slug: four-tap-filtering-by-differences-from-the-central-sample
+placeholder_references: false
+map: M001276
+algorithm: A003555
+circuit: C003958
+abi_version: 3
+parameters: {m: 4, r: 4}
+input_dimensions: [4, 7]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_finite_impulse_response_filtering_m4_r4_9_products_m4_r4_3_f32
+  float64: ot_finite_impulse_response_filtering_m4_r4_9_products_m4_r4_3_f64
+variants:
+  scalar: {kernel: K013396, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013397, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013398, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K013399, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K013400, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

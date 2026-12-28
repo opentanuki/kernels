@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002530
+name: Clifford squared norm in signature (0,3) with 6 products
+algorithm_slug: clifford-squared-norm-in-signature-0-3-with-6-products
+placeholder_references: false
+map: M001604
+algorithm: A003305
+circuit: C003696
+abi_version: 3
+parameters: {p: 0, q: 3}
+input_dimensions: [8]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_squared_norm_p0_q3_factored_pairs_6_f32
+  float64: ot_clifford_squared_norm_p0_q3_factored_pairs_6_f64
+variants:
+  scalar: {kernel: K012646, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012647, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012648, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K012649, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K012650, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

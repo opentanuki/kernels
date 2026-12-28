@@ -1,0 +1,72 @@
+/* Generated from circuit C003701,
+ * matrix-multiplication-mixed-shares-17-m2-n3-p3.txt by
+ * tools/circuit_body.py: 17 products and 22 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V m0 = x[1] * x[3];
+
+    const V m1 = y[0] - x[1];
+    const V m2 = y[3] - x[3];
+
+    const V m3 = m1 * m2;
+
+    const V m4 = m3 - m0;
+    const V m5 = x[0] + m2;
+
+    const V m6 = y[0] * m5;
+
+    const V m7 = m6 - m4;
+    const V m8 = x[4] + m1;
+
+    const V m9 = y[3] * m8;
+
+    const V m10 = m9 - m4;
+    const V m11 = y[1] - x[1];
+    const V m12 = y[4] - x[3];
+
+    const V m13 = m11 * m12;
+
+    const V m14 = m13 - m0;
+    const V m15 = x[0] + m12;
+
+    const V m16 = y[1] * m15;
+
+    const V m17 = m16 - m14;
+    const V m18 = x[4] + m11;
+
+    const V m19 = y[4] * m18;
+
+    const V m20 = m19 - m14;
+
+    const V m21 = y[2] * x[0];
+    const V m22 = y[5] * x[1];
+
+    const V m23 = m21 + m22;
+
+    const V m24 = y[2] * x[3];
+    const V m25 = y[5] * x[4];
+
+    const V m26 = m24 + m25;
+
+    const V m27 = x[2] * y[6];
+
+    out[0] = m27 + m7;
+
+    const V m29 = x[2] * y[7];
+
+    out[1] = m17 + m29;
+
+    const V m31 = x[2] * y[8];
+
+    out[2] = m23 + m31;
+
+    const V m33 = x[5] * y[6];
+
+    out[3] = m10 + m33;
+
+    const V m35 = x[5] * y[7];
+
+    out[4] = m20 + m35;
+
+    const V m37 = x[5] * y[8];
+
+    out[5] = m26 + m37;

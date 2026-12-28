@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002453
+name: Trionion multiplication with five products and twelve dyadic gates
+algorithm_slug: trionion-multiplication-with-five-products-and-twelve-dyadic-gates
+placeholder_references: false
+map: M000028
+algorithm: A003185
+circuit: C003572
+abi_version: 3
+input_dimensions: [3, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_trionion_multiplication_5_products_2_f32
+  float64: ot_trionion_multiplication_5_products_2_f64
+variants:
+  scalar: {kernel: K012261, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012262, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012263, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K012264, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K012265, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

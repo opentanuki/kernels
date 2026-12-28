@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002417
+name: Kaplansky superalgebra multiplication with six products
+algorithm_slug: kaplansky-superalgebra-multiplication-with-six-products
+placeholder_references: false
+map: M000485
+algorithm: A003146
+circuit: C003529
+abi_version: 3
+input_dimensions: [3, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_kaplansky_superalgebra_multiplication_sum_six_f32
+  float64: ot_kaplansky_superalgebra_multiplication_sum_six_f64
+variants:
+  scalar: {kernel: K012081, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012082, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012083, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K012084, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K012085, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

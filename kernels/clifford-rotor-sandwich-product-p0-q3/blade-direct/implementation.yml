@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003203
+name: Clifford rotor sandwich product in signature (0,3) by direct evaluation
+algorithm_slug: clifford-rotor-sandwich-product-direct-method
+placeholder_references: false
+map: M001215
+algorithm: A004607
+circuit: C005087
+abi_version: 3
+parameters: {p: 0, q: 3}
+input_dimensions: [4, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_rotor_sandwich_product_p0_q3_blade_direct_f32
+  float64: ot_clifford_rotor_sandwich_product_p0_q3_blade_direct_f64
+variants:
+  scalar: {kernel: K016011, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016012, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016013, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K016014, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K016015, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

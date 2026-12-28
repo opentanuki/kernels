@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003384
+name: Two by two matrix square with four products on the coordinate sphere
+algorithm_slug: two-by-two-matrix-square-with-four-products-on-the-coordinate-sphere
+placeholder_references: false
+map: M000634
+algorithm: A005109
+circuit: C005634
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4]
+output_dimension: 4
+input_domain:
+  equations: [x0^2 + x1^2 + x2^2 + x3^2 = 1]
+  description: The squares of the four matrix entries sum to one.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unit_matrix_squaring_n2_unit_trace_four_f32
+  float64: ot_unit_matrix_squaring_n2_unit_trace_four_f64
+variants:
+  scalar: {kernel: K016916, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016917, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016918, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K016919, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K016920, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

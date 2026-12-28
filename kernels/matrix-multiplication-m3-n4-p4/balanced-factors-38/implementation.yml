@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002756
+name: Three-by-four by four-by-four matrix multiplication with 38 products and balanced output sums
+algorithm_slug: three-by-four-by-four-by-four-matrix-multiplication-with-38-products-and-balanced-output-sums
+placeholder_references: false
+map: M000100
+algorithm: A003660
+circuit: C004069
+abi_version: 3
+parameters: {m: 3, n: 4, p: 4}
+input_dimensions: [12, 16]
+output_dimension: 12
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n4_p4_balanced_factors_38_f32
+  float64: ot_matrix_multiplication_m3_n4_p4_balanced_factors_38_f64
+variants:
+  scalar: {kernel: K013776, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013777, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013778, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K013779, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K013780, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,8 @@
+/* Reference definition. Matrix squaring for n = 2, evaluated on the unit
+ * sphere of its input by the formula that holds for every input. Each output
+ * coordinate is the polynomial that this exact description gives in the
+ * input coordinates, independent of every circuit. */
+    out[0] = x[0]*x[0] + x[1]*x[2];
+    out[1] = x[0]*x[1] + x[1]*x[3];
+    out[2] = x[0]*x[2] + x[2]*x[3];
+    out[3] = x[1]*x[2] + x[3]*x[3];

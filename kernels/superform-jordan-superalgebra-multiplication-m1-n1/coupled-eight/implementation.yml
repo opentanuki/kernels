@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002604
+name: Eight integral products with a shared even coordinate for Jordan superform multiplication
+algorithm_slug: eight-integral-products-with-a-shared-even-coordinate-for-jordan-superform-multiplication
+placeholder_references: false
+map: M000488
+algorithm: A003426
+circuit: C003822
+abi_version: 3
+parameters: {m: 1, n: 1}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_superform_jordan_superalgebra_multiplication_m1_n1_coupled_eight_f32
+  float64: ot_superform_jordan_superalgebra_multiplication_m1_n1_coupled_eight_f64
+variants:
+  scalar: {kernel: K013016, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013017, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013018, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K013019, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K013020, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

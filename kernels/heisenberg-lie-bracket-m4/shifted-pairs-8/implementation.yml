@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002828
+name: Heisenberg bracket of dimension nine with differences of the inputs
+algorithm_slug: heisenberg-bracket-of-dimension-nine-with-differences-of-the-inputs
+placeholder_references: false
+map: M000454
+algorithm: A003749
+circuit: C004163
+abi_version: 3
+parameters: {m: 4}
+input_dimensions: [9, 9]
+output_dimension: 9
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_heisenberg_lie_bracket_m4_shifted_pairs_8_f32
+  float64: ot_heisenberg_lie_bracket_m4_shifted_pairs_8_f64
+variants:
+  scalar: {kernel: K014136, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014137, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014138, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014139, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014140, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

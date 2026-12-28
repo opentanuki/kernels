@@ -1,0 +1,90 @@
+/* Generated from circuit C004278,
+ * clifford-product-cyclic-positive-23-p0-q3.txt by tools/circuit_body.py: 23
+ * products and 59 linear gates, of which 8 are weighted gates OT_FMA(v, u,
+ * w), with 8 separate scalings and 0 negations. Inputs x, y and output out. */
+    const V ag11 = x[1] - x[6];
+    const V ag12 = x[3] - x[4];
+    const V ag13 = x[2] + x[5];
+    const V ag14 = x[0] + x[7];
+    const V ag15 = ag11 + ag12;
+    const V ag16 = ag12 - ag11;
+    const V ag17 = ag12 + ag13;
+    const V ag18 = ag13 - ag12;
+    const V ag19 = ag13 + ag14;
+    const V ag20 = ag14 - ag13;
+    const V ag32 = y[1] - y[6];
+    const V ag33 = y[3] - y[4];
+    const V ag34 = y[2] + y[5];
+    const V ag35 = y[0] + y[7];
+    const V ag36 = ag33 - ag32;
+    const V ag37 = ag35 - ag34;
+    const V ag38 = ag36 + ag37;
+
+    const V ap8 = ag20 * ag33;
+    const V ap9 = ag16 * ag33;
+    const V ap10 = ag19 * ag32;
+    const V ap11 = ag15 * ag32;
+    const V ap12 = ag17 * ag36;
+    const V ap13 = ag15 * ag34;
+    const V ap14 = ag19 * ag34;
+    const V ap15 = ag16 * ag35;
+    const V ap16 = ag20 * ag35;
+    const V ap17 = ag18 * ag37;
+    const V ap18 = ag13 * ag38;
+
+    const V ag39 = ap18 - ap12;
+    const V ag40 = ap18 - ap17;
+    const V ag41 = ap16 - ap11;
+    const V ag42 = ag41 + ag39;
+    const V ag43 = ap14 + ap9;
+    const V ag44 = ag43 + ag39;
+    const V ag45 = ap13 + ap8;
+    const V ag46 = ag45 + ag40;
+    const V ag47 = ap10 - ap15;
+    const V ag48 = ag47 + ag40;
+    const V bg7 = x[3] + x[4];
+    const V bg8 = x[2] - x[5];
+    const V bg9 = x[1] + x[6];
+    const V bg10 = x[0] - x[7];
+    const V bg11 = bg7 + bg8;
+    const V bg12 = bg10 - bg9;
+    const V bg20 = y[3] + y[4];
+    const V bg21 = y[2] - y[5];
+    const V bg22 = y[1] + y[6];
+    const V bg23 = y[0] - y[7];
+    const V bg24 = bg20 + bg21;
+    const V bg25 = bg23 - bg22;
+
+    const V bp11 = bg7 * bg21;
+    const V bp12 = bg7 * bg22;
+    const V bp13 = bg8 * bg20;
+    const V bp14 = bg8 * bg23;
+    const V bp15 = bg11 * bg24;
+    const V bp16 = bg11 * bg25;
+    const V bp17 = bg9 * bg21;
+    const V bp18 = bg9 * bg22;
+    const V bp19 = bg10 * bg20;
+    const V bp20 = bg10 * bg23;
+    const V bp21 = bg12 * bg24;
+    const V bp22 = bg12 * bg25;
+
+    const V bg26 = bp11 - bp18;
+    const V bg27 = bp13 + bp20;
+    const V bg28 = bp14 - bp19;
+    const V bg29 = bp12 + bp17;
+    const V bg30 = bg26 + bg27;
+    const V bg31 = bg30 - bp15;
+    const V bg32 = bg27 - bg26;
+    const V bg33 = bg32 - bp22;
+    const V bg34 = bg28 + bg29;
+    const V bg35 = bp21 + bg34;
+    const V bg36 = bg29 + bp16;
+    const V bg37 = bg36 - bg28;
+    out[0] = OT_FMA(0.5f*ag42, bg31, 0.5f);
+    out[7] = OT_FMA(0.5f*ag42, bg31, -0.5f);
+    out[1] = OT_FMA(0.5f*ag48, bg33, 0.5f);
+    out[6] = OT_FMA(0.5f*bg33, ag48, -0.5f);
+    out[2] = OT_FMA(0.5f*ag44, bg35, 0.5f);
+    out[5] = OT_FMA(0.5f*ag44, bg35, -0.5f);
+    out[3] = OT_FMA(0.5f*ag46, bg37, 0.5f);
+    out[4] = OT_FMA(0.5f*bg37, ag46, -0.5f);

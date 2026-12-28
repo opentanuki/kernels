@@ -1,0 +1,86 @@
+/* Generated from circuit C004164,
+ * cayley-dickson-commutator-pure-blocks-27-n3.txt by tools/circuit_body.py:
+ * 27 products and 52 linear gates, of which 16 are weighted gates OT_FMA(v,
+ * u, w), with 4 separate scalings and 6 negations. Inputs x, y and output
+ * out. */
+    const V g0 = x[1] + x[2];
+    const V g1 = x[1] - x[3];
+    const V g2 = x[2] + g1;
+    const V g3 = OT_FMA(-g2, x[1], 2);
+    const V g4 = x[6] - x[7];
+    const V g5 = x[5] + x[7];
+    const V g6 = x[4] - x[6];
+    const V g7 = x[4] + x[5];
+    const V g8 = g4 + g7;
+    const V g9 = OT_FMA(g8, x[7], 2);
+    const V g10 = OT_FMA(-g8, x[4], 2);
+    const V g11 = y[1] + y[2];
+    const V g12 = y[1] - y[3];
+    const V g13 = y[2] + g12;
+    const V g14 = OT_FMA(-g13, y[1], 2);
+    const V g15 = y[6] - y[7];
+    const V g16 = y[5] + y[7];
+    const V g17 = y[4] - y[6];
+    const V g18 = y[4] + y[5];
+    const V g19 = g15 + g18;
+    const V g20 = OT_FMA(g19, y[7], 2);
+    const V g21 = OT_FMA(-g19, y[4], 2);
+
+    const V p0 = x[1] * g13;
+    const V p1 = x[2] * y[3];
+    const V p2 = g1 * g11;
+    const V p3 = x[3] * y[2];
+    const V p4 = g2 * y[1];
+    const V p5 = x[1] * g17;
+    const V p6 = g2 * y[5];
+    const V p7 = g0 * g21;
+    const V p8 = x[3] * g20;
+    const V p9 = g3 * y[6];
+    const V p10 = g1 * g18;
+    const V p11 = x[2] * g15;
+    const V p12 = g6 * y[1];
+    const V p13 = x[5] * g13;
+    const V p14 = g10 * g11;
+    const V p15 = g9 * y[3];
+    const V p16 = x[6] * g14;
+    const V p17 = g7 * g12;
+    const V p18 = g4 * y[2];
+    const V p19 = g4 * g21;
+    const V p20 = g7 * g20;
+    const V p21 = g5 * g17;
+    const V p22 = g9 * g18;
+    const V p23 = g10 * g15;
+    const V p24 = g6 * g16;
+    const V p25 = x[5] * y[6];
+    const V p26 = x[6] * y[5];
+
+    const V g22 = p22 - p20;
+    const V g23 = OT_FMA(p23, p3, -2);
+    const V g24 = g22 - p19;
+    const V g25 = g23 + g24;
+    const V g26 = OT_FMA(g25, p2, -2);
+    const V g27 = p1 + p24;
+    const V g28 = g27 - p21;
+    out[1] = OT_FMA(g25, g28, 2);
+    const V g30 = p0 - g22;
+    out[2] = OT_FMA(g26, g30, 2);
+    const V g32 = p26 - p25;
+    const V g33 = OT_FMA(-p4, g32, 2);
+    out[3] = OT_FMA(-g26, g33, 2);
+    const V g35 = p5 - p12;
+    const V g36 = g35 + p9;
+    const V g37 = g36 - p16;
+    const V g38 = p17 - p10;
+    const V g39 = p11 - p18;
+    const V g40 = p6 - p13;
+    const V g41 = g35 + g38;
+    out[7] = OT_FMA(2*g40, g41, 2);
+    const V g43 = g39 - g35;
+    const V g44 = g40 + g43;
+    const V g45 = p7 - p14;
+    out[6] = OT_FMA(2*g44, g45, 2);
+    out[5] = OT_FMA(2*g39, g37, 2);
+    const V g48 = g38 + p15;
+    const V g49 = g48 - p8;
+    out[4] = OT_FMA(2*g37, g49, 2);
+    out[0] = p0 - p0;

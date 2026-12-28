@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003695
+name: Lie bracket of se(3) with three shifted triples
+algorithm_slug: lie-bracket-of-se-3-with-three-shifted-triples
+placeholder_references: false
+map: M001115
+algorithm: A005826
+circuit: C006415
+abi_version: 3
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_se3_lie_bracket_shifted_triples_f32
+  float64: ot_se3_lie_bracket_shifted_triples_f64
+variants:
+  scalar: {kernel: K018471, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K018472, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K018473, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K018474, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K018475, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

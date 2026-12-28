@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002605
+name: Two-by-four by four-by-four matrix multiplication with two Winograd blocks
+algorithm_slug: two-by-four-by-four-by-four-matrix-multiplication-with-two-winograd-blocks
+placeholder_references: false
+map: M000100
+algorithm: A003430
+circuit: C003826
+abi_version: 3
+parameters: {m: 2, n: 4, p: 4}
+input_dimensions: [8, 16]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n4_p4_winograd_blocks_30_f32
+  float64: ot_matrix_multiplication_m2_n4_p4_winograd_blocks_30_f64
+variants:
+  scalar: {kernel: K013021, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013022, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013023, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K013024, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K013025, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

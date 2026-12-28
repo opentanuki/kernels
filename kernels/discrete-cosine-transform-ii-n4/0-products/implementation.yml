@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002700
+name: Four-point cosine transform of type II with three shears
+algorithm_slug: three-shears-on-the-odd-frequencies-of-the-four-point-type-ii-cosine-transform
+placeholder_references: false
+map: M001264
+algorithm: A003580
+circuit: C003983
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_discrete_cosine_transform_ii_n4_0_products_f32
+  float64: ot_discrete_cosine_transform_ii_n4_0_products_f64
+variants:
+  scalar: {kernel: K013496, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K013497, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K013498, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K013499, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K013500, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

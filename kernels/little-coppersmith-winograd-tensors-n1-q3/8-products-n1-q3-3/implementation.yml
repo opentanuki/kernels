@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003692
+name: Little Coppersmith-Winograd tensors with eight products for N = 1, q = 3
+algorithm_slug: transposition-for-an-8-product-little-coppersmith-winograd-formula
+placeholder_references: false
+map: M000340
+algorithm: A005822
+circuit: C006411
+abi_version: 3
+parameters: {N: 1, q: 3}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_little_coppersmith_winograd_tensors_n1_q3_8_products_n1_q3_3_f32
+  float64: ot_little_coppersmith_winograd_tensors_n1_q3_8_products_n1_q3_3_f64
+variants:
+  scalar: {kernel: K018456, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K018457, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K018458, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K018459, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K018460, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003231
+name: Alternating group algebra squaring by the augmentation and two differences on three letters
+algorithm_slug: alternating-group-algebra-squaring-by-the-augmentation-and-two-differences-on-three-letters
+placeholder_references: false
+map: M002001
+algorithm: A004685
+circuit: C005169
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_alternating_group_algebra_squaring_n3_augmentation_3_f32
+  float64: ot_alternating_group_algebra_squaring_n3_augmentation_3_f64
+variants:
+  scalar: {kernel: K016151, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016152, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016153, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K016154, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K016155, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

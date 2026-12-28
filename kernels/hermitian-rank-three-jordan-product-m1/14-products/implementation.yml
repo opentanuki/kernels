@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002562
+name: Jordan multiplication of real symmetric matrices of order three with opposite corrections
+algorithm_slug: jordan-multiplication-of-real-symmetric-matrices-of-order-three-with-opposite-corrections
+placeholder_references: false
+map: M000481
+algorithm: A003357
+circuit: C003750
+abi_version: 3
+parameters: {m: 1}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hermitian_rank_three_jordan_product_m1_14_products_f32
+  float64: ot_hermitian_rank_three_jordan_product_m1_14_products_f64
+variants:
+  scalar: {kernel: K012806, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012807, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012808, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K012809, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K012810, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

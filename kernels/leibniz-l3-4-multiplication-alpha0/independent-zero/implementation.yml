@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003516
+name: Leibniz product at parameter zero with an independent zero coordinate
+algorithm_slug: leibniz-product-at-parameter-zero-with-an-independent-zero-coordinate
+placeholder_references: false
+map: M000497
+algorithm: A005417
+circuit: C005972
+abi_version: 3
+parameters: {alpha: 0}
+input_dimensions: [3, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_leibniz_l3_4_multiplication_alpha0_independent_zero_f32
+  float64: ot_leibniz_l3_4_multiplication_alpha0_independent_zero_f64
+variants:
+  scalar: {kernel: K017576, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K017577, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K017578, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K017579, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K017580, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,70 @@
+/* Generated from circuit C005794,
+ * degenerate-clifford-product-20-products-p0-q0-r3-4.txt by
+ * tools/circuit_body.py: 20 products and 52 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V x0 = x[1] + x[3];
+    const V x1 = x0 - x[0];
+    const V x2 = x[4] - x[0];
+    const V x3 = x[1] + x[4];
+    const V x4 = x[2] + x3;
+    const V x5 = x1 + x[4];
+    const V x6 = x[0] + x5;
+    const V x7 = x[0] + x[5];
+    const V x8 = x[2] + x[5];
+    const V x9 = x[0] + x8;
+    const V x10 = x[6] - x[0];
+    const V x11 = x[1] + x10;
+    const V x12 = x[0] + x11;
+    const V y0 = y[2] - y[0];
+    const V y1 = y[3] - y[0];
+    const V y2 = y[2] + y[4];
+    const V y3 = y[1] + y2;
+    const V y4 = y1 + y[4];
+    const V y5 = y[0] + y4;
+    const V y6 = y[5] - y2;
+    const V y7 = y[0] + y6;
+    const V y8 = y0 + y7;
+    const V y9 = y[0] + y8;
+    const V y10 = y[6] - y[1];
+    const V y11 = y10 - y[0];
+    const V y12 = y[1] + y11;
+
+    const V p0 = x[1] * y0;
+    const V p1 = x[2] * y[1];
+    const V p2 = x3 * y2;
+    const V p3 = x4 * y[4];
+    const V p4 = x2 * y3;
+    const V p5 = x12 * y[6];
+    const V p6 = x11 * y12;
+    const V p7 = x[6] * y10;
+    const V p8 = x10 * y11;
+    const V p9 = x[5] * y6;
+    const V p10 = x7 * y7;
+    const V p11 = x8 * y8;
+    const V p12 = x9 * y9;
+    const V p13 = x6 * y5;
+    const V p14 = x5 * y4;
+    const V p15 = x0 * y[3];
+    const V p16 = x1 * y1;
+    const V p17 = x[7] * y[0];
+    const V p18 = x[0] * y[7];
+    const V p19 = x[0] * y[0];
+
+    const V u2 = p5 - p6;
+    const V u3 = u2 - p7;
+    const V u4 = u3 + p8;
+    const V u6 = p11 - p9;
+    const V u7 = u6 + p10;
+    const V u8 = p19 + p0;
+    const V u10 = p15 - p16;
+    const V u11 = p13 - u10;
+    const V u12 = u8 - p2;
+    const V u13 = u2 + p3;
+    out[0] = p19;
+    out[1] = u4;
+    out[2] = p12 - u7;
+    out[3] = u8 + u10 - p1;
+    out[4] = u11 - p14;
+    out[5] = u7 - u4 - u12 - p4 - p11;
+    out[6] = u13 + u12;
+    out[7] = u3 + u11 + p5 + p18 + p17 - u6 - u13 - p16;

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002495
+name: Two-by-three by three-by-three matrix multiplication with paired differences
+algorithm_slug: two-by-three-by-three-by-three-matrix-multiplication-with-paired-differences
+placeholder_references: false
+map: M000100
+algorithm: A003249
+circuit: C003638
+abi_version: 3
+parameters: {m: 2, n: 3, p: 3}
+input_dimensions: [6, 9]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n3_p3_shifted_differences_15_f32
+  float64: ot_matrix_multiplication_m2_n3_p3_shifted_differences_15_f64
+variants:
+  scalar: {kernel: K012471, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012472, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012473, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K012474, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K012475, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

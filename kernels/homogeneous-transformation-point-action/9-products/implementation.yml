@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002447
+name: Homogeneous transformation of a point with nine products
+algorithm_slug: homogeneous-transformation-point-action-direct-method
+placeholder_references: false
+map: M001119
+algorithm: A003167
+circuit: C003551
+abi_version: 3
+input_dimensions: [12, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_homogeneous_transformation_point_action_9_products_f32
+  float64: ot_homogeneous_transformation_point_action_9_products_f64
+variants:
+  scalar: {kernel: K012231, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012232, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012233, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K012234, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K012235, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

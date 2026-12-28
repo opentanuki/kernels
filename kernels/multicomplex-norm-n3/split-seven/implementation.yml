@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002884
+name: Multicomplex norm with three imaginary units and seven products
+algorithm_slug: multicomplex-norm-with-three-imaginary-units-and-seven-products
+placeholder_references: false
+map: M001040
+algorithm: A003822
+circuit: C004238
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [8]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_multicomplex_norm_n3_split_seven_f32
+  float64: ot_multicomplex_norm_n3_split_seven_f64
+variants:
+  scalar: {kernel: K014416, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014417, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014418, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014419, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014420, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

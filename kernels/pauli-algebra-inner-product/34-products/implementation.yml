@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003373
+name: Pauli algebra inner product with 34 products
+algorithm_slug: pauli-inner-product-with-a-shared-scalar-correction
+placeholder_references: false
+map: M001220
+algorithm: A005084
+circuit: C005607
+abi_version: 3
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pauli_algebra_inner_product_34_products_f32
+  float64: ot_pauli_algebra_inner_product_34_products_f64
+variants:
+  scalar: {kernel: K016861, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016862, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016863, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K016864, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K016865, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

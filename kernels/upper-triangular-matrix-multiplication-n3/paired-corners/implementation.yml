@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003245
+name: Upper triangular multiplication of order three with the two corner terms paired
+algorithm_slug: upper-triangular-matrix-multiplication-direct-method
+placeholder_references: false
+map: M000300
+algorithm: A002866
+circuit: C005223
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_upper_triangular_matrix_multiplication_n3_paired_corners_f32
+  float64: ot_upper_triangular_matrix_multiplication_n3_paired_corners_f64
+variants:
+  scalar: {kernel: K016221, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016222, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016223, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K016224, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K016225, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

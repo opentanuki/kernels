@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003206
+name: Upper triangular times symmetric multiplication of order two using five products
+algorithm_slug: upper-triangular-times-symmetric-multiplication-of-order-two-using-five-products
+placeholder_references: false
+map: M000205
+algorithm: A004617
+circuit: C005097
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [3, 3]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_upper_triangular_times_symmetric_matrix_multiplication_n2_shared_off_diagonal_five_f32
+  float64: ot_upper_triangular_times_symmetric_matrix_multiplication_n2_shared_off_diagonal_five_f64
+variants:
+  scalar: {kernel: K016026, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016027, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016028, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K016029, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K016030, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

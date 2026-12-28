@@ -1,0 +1,3 @@
+#define OT_BYTES 0
+#define OT_EVALUATE "unit-shared-cross/circuit.inc"
+#include "../instantiate.h"

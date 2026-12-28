@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003331
+name: Seven products for symmetric Nakayama multiplication with two input scalings
+algorithm_slug: seven-products-for-multiplication-in-the-symmetric-nakayama-algebra-n-1-3
+placeholder_references: false
+map: M000518
+algorithm: A001560
+circuit: C005492
+abi_version: 3
+parameters: {m: 3, r: 1}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_symmetric_nakayama_multiplication_m3_r1_scaled_differences_f32
+  float64: ot_symmetric_nakayama_multiplication_m3_r1_scaled_differences_f64
+variants:
+  scalar: {kernel: K016651, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016652, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016653, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K016654, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K016655, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

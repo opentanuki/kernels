@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002473
+name: Clifford outer product with 53 products for p = 0, q = 4
+algorithm_slug: clifford-outer-product-in-signature-0-4-with-53-products
+placeholder_references: false
+map: M001209
+algorithm: A003222
+circuit: C003609
+abi_version: 3
+parameters: {p: 0, q: 4}
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_outer_product_p0_q4_53_products_f32
+  float64: ot_clifford_outer_product_p0_q4_53_products_f64
+variants:
+  scalar: {kernel: K012361, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012362, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012363, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K012364, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K012365, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

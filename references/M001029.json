@@ -1,0 +1,17 @@
+{
+ "map": "M001029",
+ "slug": "split-complex-inverse",
+ "name": "Split-complex inverse",
+ "instance": {},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [2], "output": 2},
+ "base_ring": {"parameter": "R", "type": "field", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.SplitComplexNumbers", "declaration": "Catalogue.splitComplexInverse", "application": "splitComplexInverse R"},
+ "variables": [["a0", "a1"]],
+ "outputs": [
+  {"numerator": [["1", ["a0"]]], "denominator": [["-1", ["a1", "a1"]], ["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["-1", ["a1", "a1"]], ["1", ["a0", "a0"]]]}
+ ],
+ "structure": {"type": "rational"}
+}

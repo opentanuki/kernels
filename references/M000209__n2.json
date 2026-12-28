@@ -1,0 +1,26 @@
+{
+ "map": "M000209",
+ "slug": "symmetric-times-zero-diagonal-skew-symmetric-matrix-multiplication",
+ "name": "Symmetric times zero-diagonal skew-symmetric matrix multiplication",
+ "instance": {"n": 2},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 1], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.SymmetricTimesZeroDiagonalSkewSymmetricMatrixMultiplication"},
+ "variables": [["a0", "a1", "a2"], ["b0"]],
+ "outputs": [
+  [
+   ["-1", ["a1", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b0"]]
+  ],
+  [
+   ["-1", ["a2", "b0"]]
+  ],
+  [
+   ["1", ["a1", "b0"]]
+  ]
+ ]
+}

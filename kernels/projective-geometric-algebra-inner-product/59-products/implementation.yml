@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002478
+name: Projective geometric algebra inner product with 59 products
+algorithm_slug: projective-inner-product-with-24-spatial-products
+placeholder_references: false
+map: M001235
+algorithm: A003226
+circuit: C003613
+abi_version: 3
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_projective_geometric_algebra_inner_product_59_products_f32
+  float64: ot_projective_geometric_algebra_inner_product_59_products_f64
+variants:
+  scalar: {kernel: K012386, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012387, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012388, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K012389, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K012390, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

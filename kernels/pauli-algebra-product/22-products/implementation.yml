@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002978
+name: Pauli algebra multiplication with 22 products and 75 gates
+algorithm_slug: pauli-algebra-multiplication-with-22-products-and-75-gates
+placeholder_references: false
+map: M001216
+algorithm: A003948
+circuit: C004374
+abi_version: 3
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pauli_algebra_product_22_products_f32
+  float64: ot_pauli_algebra_product_22_products_f64
+variants:
+  scalar: {kernel: K014886, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014887, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014888, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014889, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014890, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

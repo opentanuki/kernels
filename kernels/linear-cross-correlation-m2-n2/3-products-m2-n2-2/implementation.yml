@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002924
+name: Two-point linear cross-correlation using both first differences
+algorithm_slug: cross-correlation-by-correcting-the-sum-of-the-outer-lags
+placeholder_references: false
+map: M001275
+algorithm: A003875
+circuit: C004293
+abi_version: 3
+parameters: {m: 2, n: 2}
+input_dimensions: [2, 2]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_linear_cross_correlation_m2_n2_3_products_m2_n2_2_f32
+  float64: ot_linear_cross_correlation_m2_n2_3_products_m2_n2_2_f64
+variants:
+  scalar: {kernel: K014616, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014617, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014618, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K014619, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K014620, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

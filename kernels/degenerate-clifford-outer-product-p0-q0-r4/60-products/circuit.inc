@@ -1,0 +1,256 @@
+/* Generated from circuit C006113,
+ * degenerate-clifford-outer-product-60-products-p0-q0-r4.txt by
+ * tools/circuit_body.py: 60 products and 133 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    out[0] = x[0] * y[0];
+    const V p0_15 = x[0] * y[15];
+    const V p15_0 = x[15] * y[0];
+
+    const V s1 = x[0] - x[1];
+    const V t1 = y[0] + y[1];
+
+    const V p1 = s1 * y[1];
+    const V d1 = x[1] * t1;
+
+    const V s2 = x[0] - x[2];
+    const V t2 = y[0] + y[2];
+
+    const V p2 = s2 * y[2];
+    const V d2 = x[2] * t2;
+
+    const V s3 = x[0] - x[3];
+    const V t3 = y[0] + y[3];
+
+    const V p3 = s3 * y[3];
+    const V d3 = x[3] * t3;
+
+    const V s4 = x[0] - x[4];
+    const V t4 = y[0] + y[4];
+
+    const V p4 = s4 * y[4];
+    const V d4 = x[4] * t4;
+
+    const V s5 = x[0] - x[5];
+    const V t5 = y[0] + y[5];
+
+    const V p5 = s5 * y[5];
+    const V d5 = x[5] * t5;
+
+    const V s6 = x[0] - x[6];
+    const V t6 = y[0] + y[6];
+
+    const V p6 = s6 * y[6];
+    const V d6 = x[6] * t6;
+    const V p7 = x[0] * y[7];
+    const V d7 = x[7] * y[0];
+
+    const V s8 = x[0] - x[8];
+    const V t8 = y[0] + y[8];
+
+    const V p8 = s8 * y[8];
+    const V d8 = x[8] * t8;
+
+    const V s9 = x[0] - x[9];
+    const V t9 = y[0] + y[9];
+
+    const V p9 = s9 * y[9];
+    const V d9 = x[9] * t9;
+
+    const V s10 = x[0] - x[10];
+    const V t10 = y[0] + y[10];
+
+    const V p10 = s10 * y[10];
+    const V d10 = x[10] * t10;
+    const V p11 = x[0] * y[11];
+    const V d11 = x[11] * y[0];
+
+    const V s12 = x[0] - x[12];
+    const V t12 = y[0] + y[12];
+
+    const V p12 = s12 * y[12];
+    const V d12 = x[12] * t12;
+    const V p13 = x[0] * y[13];
+    const V d13 = x[13] * y[0];
+    const V p14 = x[0] * y[14];
+    const V d14 = x[14] * y[0];
+
+    const V x1_2 = x[2] - s1;
+    const V y1_2 = y[1] - y[2];
+
+    const V p1_2 = x1_2 * y1_2;
+
+    const V x1_4 = x[4] - s1;
+    const V y1_4 = y[1] - y[4];
+
+    const V p1_4 = x1_4 * y1_4;
+
+    const V x1_6 = x[6] - s1;
+    const V y1_6 = y[1] + y[6];
+
+    const V p1_6 = x1_6 * y1_6;
+
+    const V x1_8 = x[8] - s1;
+    const V y1_8 = y[1] - y[8];
+
+    const V p1_8 = x1_8 * y1_8;
+
+    const V x1_10 = x[10] - s1;
+    const V y1_10 = y[1] + y[10];
+
+    const V p1_10 = x1_10 * y1_10;
+
+    const V x1_12 = x[12] - s1;
+    const V y1_12 = y[1] + y[12];
+
+    const V p1_12 = x1_12 * y1_12;
+
+    const V x2_4 = x[4] - s2;
+    const V y2_4 = y[2] - y[4];
+
+    const V p2_4 = x2_4 * y2_4;
+
+    const V x2_5 = x[5] - s2;
+    const V y2_5 = y[2] + y[5];
+
+    const V p2_5 = x2_5 * y2_5;
+
+    const V x2_8 = x[8] - s2;
+    const V y2_8 = y[2] - y[8];
+
+    const V p2_8 = x2_8 * y2_8;
+
+    const V x2_9 = x[9] - s2;
+    const V y2_9 = y[2] + y[9];
+
+    const V p2_9 = x2_9 * y2_9;
+
+    const V x2_12 = x[12] - s2;
+    const V y2_12 = y[2] + y[12];
+
+    const V p2_12 = x2_12 * y2_12;
+
+    const V x3_4 = x[4] - s3;
+    const V y3_4 = y[3] + y[4];
+
+    const V p3_4 = x3_4 * y3_4;
+
+    const V x3_8 = x[8] - s3;
+    const V y3_8 = y[3] + y[8];
+
+    const V p3_8 = x3_8 * y3_8;
+
+    const V x3_12 = x[12] - s3;
+    const V y3_12 = y[3] + y[12];
+
+    const V p3_12 = x3_12 * y3_12;
+
+    const V x4_8 = x[8] - s4;
+    const V y4_8 = y[4] - y[8];
+
+    const V p4_8 = x4_8 * y4_8;
+
+    const V x4_9 = x[9] - s4;
+    const V y4_9 = y[4] + y[9];
+
+    const V p4_9 = x4_9 * y4_9;
+
+    const V x4_10 = x[10] - s4;
+    const V y4_10 = y[4] + y[10];
+
+    const V p4_10 = x4_10 * y4_10;
+
+    const V x5_8 = x[8] - s5;
+    const V y5_8 = y[5] + y[8];
+
+    const V p5_8 = x5_8 * y5_8;
+
+    const V x5_10 = x[10] - s5;
+    const V y5_10 = y[5] + y[10];
+
+    const V p5_10 = x5_10 * y5_10;
+
+    const V x6_8 = x[8] - s6;
+    const V y6_8 = y[6] + y[8];
+
+    const V p6_8 = x6_8 * y6_8;
+
+    const V x6_9 = x[9] - s6;
+    const V y6_9 = y[6] + y[9];
+
+    const V p6_9 = x6_9 * y6_9;
+
+    out[1] = d1 + p1;
+    out[2] = d2 + p2;
+    out[4] = d4 + p4;
+    out[8] = d8 + p8;
+    const V v0 = p3 - p1;
+    const V v1 = p2 - p1_2;
+    out[3] = d3 + v0 + v1;
+    const V v2 = p5 - p1;
+    const V v3 = p4 - p1_4;
+    out[5] = d5 + v2 + v3;
+    const V v4 = p6 - p2;
+    const V v5 = v4 + p4;
+    out[6] = d6 + v5 - p2_4;
+    const V v6 = p9 - p1;
+    const V v7 = p8 - p1_8;
+    out[9] = d9 + v6 + v7;
+    const V v8 = p10 - p2;
+    const V v9 = v8 + p8;
+    out[10] = d10 + v9 - p2_8;
+    const V v10 = p12 - p4;
+    const V v11 = v10 + p8;
+    out[12] = d12 + v11 - p4_8;
+    const V v12 = p3_4 - p2_5;
+    const V v13 = p3 + v5;
+    const V v14 = v13 - v2;
+    const V v15 = v12 + p1_6;
+    const V v16 = v14 + p7;
+    const V v17 = v15 + d7;
+    out[7] = v16 + v17;
+    const V v18 = p3_8 - p2_9;
+    const V v19 = p3 + p11;
+    const V v20 = v9 - v6;
+    const V v21 = p1_10 + v18;
+    const V v22 = v19 + v20;
+    const V v23 = d11 + v21;
+    out[11] = v22 + v23;
+    const V v24 = p5_8 - p4_9;
+    const V v25 = p13 + p5;
+    const V v26 = v11 - v6;
+    const V v27 = p1_12 + v24;
+    const V v28 = v25 + v26;
+    const V v29 = d13 + v27;
+    out[13] = v28 + v29;
+    const V v30 = p6_8 - p4_10;
+    const V v31 = p14 + p6;
+    const V v32 = v11 - v8;
+    const V v33 = p2_12 + v30;
+    const V v34 = v31 + v32;
+    const V v35 = d14 + v33;
+    out[14] = v34 + v35;
+
+    const V l1 = x[1] * y[14];
+    const V r1 = x[14] * y[1];
+    const V l2 = x[2] * y[13];
+    const V r2 = x[13] * y[2];
+    const V l4 = x[4] * y[11];
+    const V r4 = x[11] * y[4];
+    const V l8 = x[8] * y[7];
+    const V r8 = x[7] * y[8];
+
+    const V v36 = v11 - v20;
+    const V v37 = v36 + v14;
+    const V v38 = l1 - r1;
+    const V v39 = r2 - l2;
+    const V v40 = l4 - r4;
+    const V v41 = r8 - l8;
+    const V v42 = v38 + v39;
+    const V v43 = v40 + v41;
+    const V v44 = v42 + v43;
+    const V v45 = p3_12 - p5_10;
+    const V v46 = p0_15 + p15_0;
+    const V v47 = p6_9 + v46;
+    const V v48 = v45 + v47;
+    const V v49 = v44 + v48;
+    out[15] = v37 + v49;

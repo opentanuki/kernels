@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002849
+name: Dihedral multiplication at order four with eight integral products
+algorithm_slug: dihedral-multiplication-at-order-four-with-eight-integral-products
+placeholder_references: false
+map: M001007
+algorithm: A003777
+circuit: C004191
+abi_version: 3
+parameters: {N: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_dihedral_group_algebra_multiplication_n2_8_products_f32
+  float64: ot_dihedral_group_algebra_multiplication_n2_8_products_f64
+variants:
+  scalar: {kernel: K014241, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014242, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014243, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K014244, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K014245, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

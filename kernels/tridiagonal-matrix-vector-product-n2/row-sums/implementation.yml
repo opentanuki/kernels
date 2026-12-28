@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003552
+name: Tridiagonal matrix-vector product of order two using row sums
+algorithm_slug: tridiagonal-matrix-vector-product-of-order-two-using-row-sums
+placeholder_references: false
+map: M001110
+algorithm: A005502
+circuit: C006063
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4, 2]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_tridiagonal_matrix_vector_product_n2_row_sums_f32
+  float64: ot_tridiagonal_matrix_vector_product_n2_row_sums_f64
+variants:
+  scalar: {kernel: K017756, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K017757, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K017758, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K017759, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K017760, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

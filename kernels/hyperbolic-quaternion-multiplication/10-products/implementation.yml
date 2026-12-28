@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002960
+name: Hyperbolic quaternion multiplication with ten products
+algorithm_slug: hyperbolic-quaternion-multiplication-with-two-sums-and-a-shifted-difference
+placeholder_references: false
+map: M001065
+algorithm: A003927
+circuit: C004350
+abi_version: 3
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hyperbolic_quaternion_multiplication_10_products_f32
+  float64: ot_hyperbolic_quaternion_multiplication_10_products_f64
+variants:
+  scalar: {kernel: K014796, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014797, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014798, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014799, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014800, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

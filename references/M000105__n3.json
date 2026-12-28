@@ -1,0 +1,29 @@
+{
+ "map": "M000105",
+ "slug": "symmetric-matrix-vector-product",
+ "name": "Symmetric matrix-vector product",
+ "instance": {"n": 3},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [6, 3], "output": 3},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.SymmetricMatrixVectorProduct"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]],
+   ["1", ["a1", "b1"]],
+   ["1", ["a2", "b2"]]
+  ],
+  [
+   ["1", ["a1", "b0"]],
+   ["1", ["a3", "b1"]],
+   ["1", ["a4", "b2"]]
+  ],
+  [
+   ["1", ["a2", "b0"]],
+   ["1", ["a4", "b1"]],
+   ["1", ["a5", "b2"]]
+  ]
+ ]
+}

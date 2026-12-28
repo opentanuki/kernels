@@ -1,0 +1,69 @@
+/* Generated from circuit C003811,
+ * matrix-multiplication-winograd-blocks-29-m2-n4-p4.txt by
+ * tools/circuit_body.py: 29 products and 49 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V s0 = x[6] + x[7];
+    const V s1 = x[4] + x[5];
+    const V s2 = x[2] - x[6];
+    const V s3 = x[0] - x[4];
+    const V s4 = x[2] - s0;
+    const V s5 = x[0] - s1;
+    const V s6 = x[3] + s4;
+    const V s7 = x[1] + s5;
+    const V t0 = y[9] - y[13];
+    const V t1 = y[8] - y[9];
+    const V t2 = y[3] - y[7];
+    const V t3 = y[2] - y[3];
+    const V t4 = y[1] - y[5];
+    const V t5 = y[0] - y[1];
+    const V t6 = y[8] - t0;
+    const V t7 = y[2] - t2;
+    const V t8 = y[0] - t4;
+    const V t9 = t6 - y[12];
+    const V t10 = t7 - y[6];
+    const V t11 = t8 - y[4];
+
+    const V p0 = x[0] * y[0];
+    const V p1 = x[1] * y[4];
+    const V p2 = s1 * t5;
+    const V p3 = s5 * t8;
+    const V p4 = s3 * t4;
+    const V p5 = s7 * y[5];
+    const V p6 = x[5] * t11;
+    const V p7 = x[0] * y[2];
+    const V p8 = x[1] * y[6];
+    const V p9 = s1 * t3;
+    const V p10 = s5 * t7;
+    const V p11 = s3 * t2;
+    const V p12 = s7 * y[7];
+    const V p13 = x[5] * t10;
+    const V p14 = x[2] * y[8];
+    const V p15 = x[3] * y[12];
+    const V p16 = s0 * t1;
+    const V p17 = s4 * t6;
+    const V p18 = s2 * t0;
+    const V p19 = s6 * y[13];
+    const V p20 = x[7] * t9;
+    const V p21 = x[2] * y[10];
+    const V p22 = x[2] * y[11];
+    const V p23 = x[3] * y[14];
+    const V p24 = x[3] * y[15];
+    const V p25 = x[6] * y[10];
+    const V p26 = x[6] * y[11];
+    const V p27 = x[7] * y[14];
+    const V p28 = x[7] * y[15];
+
+    const V h0 = p0 + p14;
+    const V h2 = h0 - p17 - p3;
+    const V h3 = p7 - p10;
+    const V h4 = p16 + p2;
+    const V h6 = h2 - p18 - p4;
+    const V h7 = h3 - p11;
+    out[0] = h0 + p1 + p15;
+    out[1] = h2 + p19 + p5 - h4;
+    out[2] = p21 + p23 + p7 + p8;
+    out[3] = h3 + p12 + p22 + p24 - p9;
+    out[4] = h6 - p20 - p6;
+    out[5] = h6 - h4;
+    out[6] = h7 + p25 + p27 - p13;
+    out[7] = h7 + p26 + p28 - p9;

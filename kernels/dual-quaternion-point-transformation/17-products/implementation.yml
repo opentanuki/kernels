@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002938
+name: Dual quaternion point transformation with shared factors in two stages
+algorithm_slug: dual-quaternion-point-transformation-with-shared-factors-in-two-stages
+placeholder_references: false
+map: M001064
+algorithm: A003898
+circuit: C004318
+abi_version: 3
+input_dimensions: [8, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_dual_quaternion_point_transformation_17_products_f32
+  float64: ot_dual_quaternion_point_transformation_17_products_f64
+variants:
+  scalar: {kernel: K014686, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014687, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014688, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014689, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014690, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

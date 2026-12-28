@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003462
+name: Clifford squared norm from paired differences of squares
+algorithm_slug: clifford-squared-norm-in-signature-0-3-by-four-differences-of-squares
+placeholder_references: false
+map: M001604
+algorithm: A001164
+circuit: C005832
+abi_version: 3
+parameters: {p: 0, q: 3}
+input_dimensions: [8]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_squared_norm_p0_q3_4_products_f32
+  float64: ot_clifford_squared_norm_p0_q3_4_products_f64
+variants:
+  scalar: {kernel: K017306, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K017307, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K017308, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K017309, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K017310, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

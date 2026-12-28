@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I003301
+name: Trionion multiplication with six products and two successive differences
+algorithm_slug: trionion-multiplication-with-six-products-and-two-successive-differences
+placeholder_references: false
+map: M000028
+algorithm: A004904
+circuit: C005412
+abi_version: 3
+input_dimensions: [3, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_trionion_multiplication_6_products_3_f32
+  float64: ot_trionion_multiplication_6_products_3_f64
+variants:
+  scalar: {kernel: K016501, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K016502, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K016503, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K016504, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K016505, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002885
+name: Four-point type I sine transform with two weighted input pairs
+algorithm_slug: a-normalized-difference-of-two-weighted-pairs-in-the-four-point-type-i-sine-transform
+placeholder_references: false
+map: M001267
+algorithm: A003823
+circuit: C004239
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_discrete_sine_transform_i_n4_nested_sums_f32
+  float64: ot_discrete_sine_transform_i_n4_nested_sums_f64
+variants:
+  scalar: {kernel: K014421, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014422, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014423, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K014424, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K014425, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

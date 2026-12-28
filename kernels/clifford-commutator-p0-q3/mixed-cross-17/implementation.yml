@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002859
+name: Clifford commutator in signature (0,3) with 17 products
+algorithm_slug: clifford-commutator-in-signature-0-3-with-17-products
+placeholder_references: false
+map: M000692
+algorithm: A003791
+circuit: C004206
+abi_version: 3
+parameters: {p: 0, q: 3}
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_commutator_p0_q3_mixed_cross_17_f32
+  float64: ot_clifford_commutator_p0_q3_mixed_cross_17_f64
+variants:
+  scalar: {kernel: K014291, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K014292, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K014293, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K014294, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K014295, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

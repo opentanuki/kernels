@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I002410
+name: Spin group multiplication in signature $(0,2)$ with eleven products of linear forms
+algorithm_slug: spin-group-multiplication-in-signature-0-2-with-eleven-products-of-linear-forms
+placeholder_references: false
+map: M002831
+algorithm: A003141
+circuit: C003524
+abi_version: 3
+parameters: {p: 0, q: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_spin_group_multiplication_p0_q2_mixed_difference_eleven_f32
+  float64: ot_spin_group_multiplication_p0_q2_mixed_difference_eleven_f64
+variants:
+  scalar: {kernel: K012046, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K012047, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K012048, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K012049, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K012050, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}
