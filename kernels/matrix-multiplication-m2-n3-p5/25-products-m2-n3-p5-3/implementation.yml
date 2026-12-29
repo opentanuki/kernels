@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005371
+name: Matrix multiplication with 25 products for m = 2, n = 3, p = 5
+algorithm_slug: 2-by-3-by-5-matrix-multiplication-with-25-products-and-202-additions
+placeholder_references: false
+map: M000100
+algorithm: A009063
+circuit: C009878
+abi_version: 3
+parameters: {m: 2, n: 3, p: 5}
+input_dimensions: [6, 15]
+output_dimension: 10
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n3_p5_25_products_m2_n3_p5_3_f32
+  float64: ot_matrix_multiplication_m2_n3_p5_25_products_m2_n3_p5_3_f64
+variants:
+  scalar: {kernel: K026851, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K026852, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K026853, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K026854, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K026855, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

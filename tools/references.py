@@ -478,6 +478,22 @@ def structure_map(description, sphere=False):
     reason = structures.scope(description)
     if reason:
         raise structures.OutOfScope(f"{structures.directory_slug(description)}: {reason}")
+    if __package__:
+        from .loop_tables import Routed, routed
+    else:
+        from loop_tables import Routed, routed
+    if __package__:
+        from .triangular import TriangularInverse, triangular
+    else:
+        from triangular import TriangularInverse, triangular
+    if triangular(description):
+        if sphere:
+            raise ValueError("the triangular inverse is defined on the nonzero scalar locus")
+        return TriangularInverse(description)
+    if routed(description):
+        if sphere:
+            raise ValueError("the loop description applies on the full coordinate space")
+        return Routed(description)
     numerators, denominators = structures.polynomials(description)
     numerators = [Poly(p) for p in numerators]
     factors, powers = [], []
@@ -658,7 +674,33 @@ def render(slug, arrays, output, spec=None):
     """The text of the reference definition of a map, with the given input arrays and output array, from its
     entry in MAPS or from the given Map."""
     spec = spec or MAPS[slug]
+    if __package__:
+        from .loop_tables import Routed, reference
+    else:
+        from loop_tables import Routed, reference
+    if __package__:
+        from .triangular import TriangularInverse
+    else:
+        from triangular import TriangularInverse
+    if isinstance(spec, TriangularInverse):
+        return spec.render(arrays, output)
+    if isinstance(spec, Routed):
+        if list(arrays) != list("xyz"[:len(spec.dimensions)]) or output != "out":
+            raise ValueError("the indexed reference requires the standard header")
+        return reference(spec.table, spec.op)
     result = spec.evaluate()
+    if slug in ("group-algebra-inverse-for-the-quaternion-group", "group-algebra-inverse-for-the-dihedral-groups-n4"):
+        if __package__:
+            from .inverse_arithmetic import central_reference
+        else:
+            from inverse_arithmetic import central_reference
+        return central_reference(result, arrays, output, inputs, "quaternion" in slug)
+    if slug == "elementary-abelian-2-group-algebra-inverse-n3":
+        if __package__:
+            from .inverse_arithmetic import walsh_reference
+        else:
+            from inverse_arithmetic import walsh_reference
+        return walsh_reference(result, arrays, output, inputs)
     if len(result.numerators) != spec.output:
         raise ValueError(f"{slug}: the formula has {len(result.numerators)} coordinates, expected {spec.output}")
     text = f"Reference definition. {spec.description} {spec.note}"

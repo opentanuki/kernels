@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005874
+name: Matrix multiplication with 97 products for m = 5, n = 5, p = 5
+algorithm_slug: 5-by-5-by-5-matrix-multiplication-with-97-products
+placeholder_references: false
+map: M000100
+algorithm: A009378
+circuit: C010198
+abi_version: 3
+parameters: {m: 5, n: 5, p: 5}
+input_dimensions: [25, 25]
+output_dimension: 25
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m5_n5_p5_97_products_f32
+  float64: ot_matrix_multiplication_m5_n5_p5_97_products_f64
+variants:
+  scalar: {kernel: K029366, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029367, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029368, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K029369, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K029370, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

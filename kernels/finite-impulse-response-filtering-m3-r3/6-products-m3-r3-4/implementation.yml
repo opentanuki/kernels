@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005489
+name: Finite impulse response filtering with six products for m = 3, r = 3
+algorithm_slug: three-output-three-tap-filtering-by-confluent-interpolation-with-a-derivative-at-zero-at-m-3-r-3
+placeholder_references: false
+map: M001276
+algorithm: A009312
+circuit: C010130
+abi_version: 3
+parameters: {m: 3, r: 3}
+input_dimensions: [3, 5]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_finite_impulse_response_filtering_m3_r3_6_products_m3_r3_4_f32
+  float64: ot_finite_impulse_response_filtering_m3_r3_6_products_m3_r3_4_f64
+variants:
+  scalar: {kernel: K027441, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027442, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027443, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K027444, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K027445, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

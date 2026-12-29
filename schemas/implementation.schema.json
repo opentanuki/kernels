@@ -66,9 +66,21 @@
     "batched": {"const": true, "description": "Every entry point accepts a batch of independent evaluations, one for each row of every input."},
     "symbols": {
       "type": "object", "minProperties": 1,
-      "propertyNames": {"enum": ["float32", "float64"]},
+      "propertyNames": {"enum": ["float32", "float64", "uint64", "complex64", "complex128"]},
       "additionalProperties": {"type": "string", "pattern": "^ot_[a-z0-9_]+$"},
       "description": "Exported C function for each coefficient type."
+    },
+    "residue": {
+      "type": "object", "additionalProperties": false, "required": ["modulus"],
+      "description": "Coefficient domain of a uint64 kernel.",
+      "properties": {
+        "modulus": {"type": "integer", "minimum": 2, "maximum": 4294967296},
+        "polynomial": {
+          "type": "array", "minItems": 3, "maxItems": 33,
+          "description": "Coefficients of the monic modulus in ascending degree order.",
+          "items": {"type": "integer", "minimum": 0}
+        }
+      }
     },
     "variants": {
       "type": "object", "required": ["scalar"],

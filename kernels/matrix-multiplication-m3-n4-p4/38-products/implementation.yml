@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005366
+name: Matrix multiplication with 38 products for m = 3, n = 4, p = 4
+algorithm_slug: 3-by-4-by-4-matrix-multiplication-with-38-products-and-216-additions
+placeholder_references: false
+map: M000100
+algorithm: A009058
+circuit: C009873
+abi_version: 3
+parameters: {m: 3, n: 4, p: 4}
+input_dimensions: [12, 16]
+output_dimension: 12
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n4_p4_38_products_f32
+  float64: ot_matrix_multiplication_m3_n4_p4_38_products_f64
+variants:
+  scalar: {kernel: K026826, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K026827, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K026828, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K026829, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K026830, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

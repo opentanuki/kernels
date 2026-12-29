@@ -114,6 +114,41 @@ def unit(rows):
             row /= norm
 
 
+def _representable_wide_samples(info, batches, dtype, rng):
+    """Retain the full exponent distribution on the domain of finite outputs.
+
+    Evaluate any suspected overflow in rational arithmetic, independently of the
+    implementations. Only a vector with a coordinate outside the finite range
+    may be replaced. A nonfinite evaluation of a representable exact result
+    still fails the stability run. Each replacement uses an independent draw
+    from the original distribution and does not change any other row.
+    """
+    from fractions import Fraction
+    limit = Fraction(float(np.finfo(dtype).max))
+
+    def impossible(indices):
+        with np.errstate(over="ignore", invalid="ignore"):
+            y = info.definition.evaluate(*(x[indices] for x in batches))
+        for j in np.flatnonzero(~np.isfinite(y).all(axis=1)):
+            row = indices[j]
+            exact = info.definition.exact(*[[Fraction(float(x)) for x in b[row]] for b in batches])
+            if any(not np.isfinite(v) and abs(q) <= limit for v, q in zip(y[j], exact, strict=True)):
+                raise ArithmeticError("Nonfinite baseline at a representable coordinate")
+            if not any(abs(q) > limit for q in exact):
+                raise ArithmeticError("Nonfinite baseline at a representable point")
+            yield row
+
+    pending = np.arange(len(batches[0]))
+    for _ in range(32):
+        pending = list(impossible(pending))
+        if not pending:
+            return batches
+        for b in batches:
+            shape = (len(pending), b.shape[1])
+            b[pending] = rng.uniform(-1, 1, shape) * np.exp2(rng.integers(-24, 25, size=shape))
+    raise ArithmeticError("Cannot draw enough inputs with representable output")
+
+
 def profile(map_slug, root=ROOT):
     info = read_map(map_slug, root)
     dims = info.dimensions
@@ -177,7 +212,11 @@ def profile(map_slug, root=ROOT):
                 for b in batches:
                     unit(b)
                 batches = [b * np.exp2(rng.integers(-20, 21, size=(samples, 1))) for b in batches]
-            yield (name, *finish(batches, dtype))
+            inputs = finish(batches, dtype)
+            if name == "wide-exponents" and (info.slug.startswith("power-series-composition-")
+                                               or info.slug == "tetrahedral-nichols-inverse"):
+                inputs = _representable_wide_samples(info, inputs, dtype, rng)
+            yield (name, *inputs)
 
     def direct(*batches):
         return info.definition.evaluate(*batches)

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005574
+name: Matrix multiplication with 63 products for m = 7, n = 3, p = 4
+algorithm_slug: 7-by-3-by-4-matrix-multiplication-with-63-products-and-581-additions-over-rings-in-which-2-is-invertible-2
+placeholder_references: false
+map: M000100
+algorithm: A009584
+circuit: C010415
+abi_version: 3
+parameters: {m: 7, n: 3, p: 4}
+input_dimensions: [21, 12]
+output_dimension: 28
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m7_n3_p4_63_products_m7_n3_p4_2_f32
+  float64: ot_matrix_multiplication_m7_n3_p4_63_products_m7_n3_p4_2_f64
+variants:
+  scalar: {kernel: K027866, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027867, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027868, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K027869, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K027870, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

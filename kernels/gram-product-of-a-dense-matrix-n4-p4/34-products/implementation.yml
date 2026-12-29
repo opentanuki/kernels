@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005823
+name: Gram product of a dense matrix with 34 products for n = 4, p = 4
+algorithm_slug: gram-product-of-a-4-by-4-matrix-with-34-products-rxtx
+placeholder_references: false
+map: M000213
+algorithm: A010936
+circuit: C011810
+abi_version: 3
+parameters: {n: 4, p: 4}
+input_dimensions: [16]
+output_dimension: 10
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_gram_product_of_a_dense_matrix_n4_p4_34_products_f32
+  float64: ot_gram_product_of_a_dense_matrix_n4_p4_34_products_f64
+variants:
+  scalar: {kernel: K029111, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029112, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029113, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K029114, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K029115, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

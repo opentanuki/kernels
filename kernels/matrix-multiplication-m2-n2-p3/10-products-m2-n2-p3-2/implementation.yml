@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005379
+name: Matrix multiplication with ten products for m = 2, n = 2, p = 3
+algorithm_slug: 3-by-4-by-4-matrix-multiplication-with-36-products-and-a-reference-column-at-m-2-n-2-p-3
+placeholder_references: false
+map: M000100
+algorithm: A009070
+circuit: C009886
+abi_version: 3
+parameters: {m: 2, n: 2, p: 3}
+input_dimensions: [4, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n2_p3_10_products_m2_n2_p3_2_f32
+  float64: ot_matrix_multiplication_m2_n2_p3_10_products_m2_n2_p3_2_f64
+variants:
+  scalar: {kernel: K026891, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K026892, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K026893, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K026894, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K026895, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

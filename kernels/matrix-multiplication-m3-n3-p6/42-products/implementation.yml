@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005630
+name: Matrix multiplication with 42 products for m = 3, n = 3, p = 6
+algorithm_slug: 3-by-3-by-6-matrix-multiplication-with-42-products
+placeholder_references: false
+map: M000100
+algorithm: A009835
+circuit: C010680
+abi_version: 3
+parameters: {m: 3, n: 3, p: 6}
+input_dimensions: [9, 18]
+output_dimension: 18
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n3_p6_42_products_f32
+  float64: ot_matrix_multiplication_m3_n3_p6_42_products_f64
+variants:
+  scalar: {kernel: K028146, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K028147, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K028148, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K028149, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K028150, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

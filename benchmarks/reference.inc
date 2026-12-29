@@ -2,6 +2,8 @@
  * reference definition. The including file defines OT_REFERENCE, the name
  * of the function, OT_INPUTS(X) and OT_OUTPUT as in the map header, and
  * OT_DEFINITION, the definition file relative to this directory. */
+#include <stddef.h>
+
 #define OT_SPLAT(c) ((long double)(c))
 #define OT_RATIO(p, q) ((long double)(p) / (long double)(q))
 /* An algebraic constant takes its float64 rounding d. */

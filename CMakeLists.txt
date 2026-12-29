@@ -16,7 +16,8 @@ endif()
 find_package(Python 3.10 REQUIRED COMPONENTS Interpreter)
 file(GLOB_RECURSE manifests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/kernels/implementation.yml")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${manifests} tools/registry.py schemas/implementation.schema.json)
+    ${manifests} tools/registry.py tools/residue_registry.py tools/complex_registry.py
+    schemas/implementation.schema.json)
 set(backends scalar)
 set(architecture_definitions)
 if(OT_SIMD AND NOT MSVC AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -34,6 +35,12 @@ set(selection_args)
 if(OT_IMPLEMENTATION_SELECTION)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${OT_IMPLEMENTATION_SELECTION}")
     list(APPEND selection_args --selection "${OT_IMPLEMENTATION_SELECTION}")
+endif()
+
+if(OT_BENCHMARKS)
+    list(APPEND selection_args --benchmarks)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        tools/benchmark_inputs.py tools/complex_reference.py)
 endif()
 
 # Generate the registry of one library target from a directory of manifests.
@@ -105,7 +112,23 @@ endif()
 if(BUILD_TESTING)
     add_executable(test_kernel tests/test_kernel.c)
     target_link_libraries(test_kernel PRIVATE otkernels)
+    if(OT_IMPLEMENTATION_SELECTION)
+        file(STRINGS "${OT_IMPLEMENTATION_SELECTION}" selected_ids)
+        list(LENGTH selected_ids selected_count)
+        target_compile_definitions(test_kernel PRIVATE OT_TEST_COUNT=${selected_count})
+        foreach(iid I000001 I000002 I000003)
+            if(iid IN_LIST selected_ids)
+                target_compile_definitions(test_kernel PRIVATE OT_TEST_${iid})
+            endif()
+        endforeach()
+    endif()
     add_test(NAME kernels COMMAND test_kernel)
+    file(STRINGS "${generated}/typed-manifests.txt" typed_manifests)
+    if(typed_manifests)
+        add_test(NAME typed_kernels COMMAND "${Python_EXECUTABLE}"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/typed_selection.py"
+                 "$<TARGET_FILE:otkernels>" "${generated}/typed-manifests.txt")
+    endif()
 
     # Fixture implementations of other arities form a separate library that
     # is never installed. A copy of the Python module beside it loads it.
@@ -135,6 +158,17 @@ if(BUILD_TESTING)
 endif()
 if(OT_BENCHMARKS)
     add_executable(ot_bench benchmarks/bench.c)
+    # One independent table of regular inputs and exact answers per packed map.
+    function(ot_residue_cases directory iid)
+        set(record "${CMAKE_CURRENT_SOURCE_DIR}/${directory}/implementation.yml")
+        set(cases "${generated}/cases_${iid}.c")
+        add_custom_command(OUTPUT "${cases}"
+            COMMAND "${Python_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/benchmark_inputs.py"
+                    "${record}" "${cases}"
+            DEPENDS "${record}" tools/benchmark_inputs.py tools/residue_reference.py VERBATIM)
+        target_sources(ot_bench PRIVATE "${cases}")
+    endfunction()
+    include("${generated}/typed_sources.cmake")
     target_link_libraries(ot_bench PRIVATE otkernels)
     if(UNIX AND NOT APPLE)
         target_link_libraries(ot_bench PRIVATE m)

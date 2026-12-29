@@ -4,7 +4,7 @@ A fingerprint is a SHA-256 over the paths and contents of every file a suite rea
 
 - for every suite, the implementation's own directory, the files of its map directory outside the other
   implementation directories, the files directly in kernels/, the build and dispatch sources (CMakeLists.txt,
-  pyproject.toml, include/, src/, tools/registry.py) and the map's reference definitions references/<map>*.json;
+  pyproject.toml, include/, src/, and the registry tools) and the map's reference definitions references/<map>*.json;
 - for tests, also the native test harness (tests/test_kernel.c, tests/layouts.h);
 - for stability, also the stability package (stability/, with only this map's file of stability/maps/), the Python
   wrapper (python/), the reference readers (tools/body.py, tools/structures.py, tools/references.py) and the CI
@@ -32,7 +32,8 @@ SUITES = ("tests", "stability", "timing")
 FORMAT = "1"
 FIXTURES = "fixtures"
 
-COMMON = ("CMakeLists.txt", "pyproject.toml", "tools/registry.py", "include", "src")
+COMMON = ("CMakeLists.txt", "pyproject.toml", "tools/registry.py", "tools/residue_registry.py",
+          "tools/complex_registry.py", "include", "src")
 HARNESS = {
     "tests": ("tests/test_kernel.c", "tests/layouts.h"),
     "stability": ("stability", "python", "tools/body.py", "tools/structures.py", "tools/references.py",
@@ -119,6 +120,16 @@ class Fingerprints:
         if per_map:
             name = per_map[1].format(family=record["family"], underscored=record["family"].replace("-", "_"))
             paths += self.files(f"{per_map[0]}/{name}")
+        symbols = record.get("symbols", {})
+        kind = ("residue" if record.get("residue") else
+                "complex" if any(t.startswith("complex") for t in symbols) else None)
+        if kind:
+            paths += self.files(f"tools/{kind}_reference.py")
+            if suite == "tests":
+                for entry in ("tests/typed_selection.py", f"tests/test_{kind}.py", "python"):
+                    paths += self.files(entry)
+            elif suite == "timing":
+                paths += self.files("tools/benchmark_inputs.py")
         return paths
 
     def inputs(self, record, suite):

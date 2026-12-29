@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005593
+name: Matrix multiplication with nineteen products for m = 2, n = 2, p = 6
+algorithm_slug: 3-by-4-by-4-matrix-multiplication-with-36-products-and-a-reference-column-at-m-2-n-2-p-6
+placeholder_references: false
+map: M000100
+algorithm: A009716
+circuit: C010550
+abi_version: 3
+parameters: {m: 2, n: 2, p: 6}
+input_dimensions: [4, 12]
+output_dimension: 12
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n2_p6_19_products_f32
+  float64: ot_matrix_multiplication_m2_n2_p6_19_products_f64
+variants:
+  scalar: {kernel: K027961, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027962, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027963, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K027964, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K027965, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

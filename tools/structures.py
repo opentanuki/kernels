@@ -276,7 +276,20 @@ def scope(description):
     if reason:
         return reason
     try:
-        polynomials(description)
+        if __package__:
+            from .loop_tables import Routed, routed
+        else:
+            from loop_tables import Routed, routed
+        if __package__:
+            from .triangular import TriangularInverse, triangular
+        else:
+            from triangular import TriangularInverse, triangular
+        if triangular(description):
+            TriangularInverse(description)
+        elif routed(description):
+            Routed(description)
+        else:
+            polynomials(description)
     except OutOfScope as error:
         return str(error)
     return None
@@ -350,6 +363,16 @@ def polynomials(description):
     constants = Constants(description["constants"]) if description.get("constants") else None
     structure = description.get("structure") or {}
     outputs = description.get("outputs")
+    if __package__:
+        from .loop_tables import Routed, routed
+        from .triangular import TriangularInverse, triangular
+    else:
+        from loop_tables import Routed, routed
+        from triangular import TriangularInverse, triangular
+    if triangular(description):
+        return TriangularInverse(description).polynomials()
+    if routed(description):
+        return Routed(description).polynomials()
     one = {(): Fraction(1)}
     numerators, denominators = None, [one] * output
     if outputs is not None:
@@ -450,7 +473,20 @@ def normalize(export):
     out.setdefault("instance", {})
     out.setdefault("arity", len(export["dimensions"]["inputs"]))
     try:
-        polynomials(out)
+        if __package__:
+            from .loop_tables import Routed, routed
+        else:
+            from loop_tables import Routed, routed
+        if __package__:
+            from .triangular import TriangularInverse, triangular
+        else:
+            from triangular import TriangularInverse, triangular
+        if triangular(out):
+            TriangularInverse(out)
+        elif routed(out):
+            Routed(out)
+        else:
+            polynomials(out)
     except OutOfScope:
         pass
     text = json.dumps(out, ensure_ascii=False)

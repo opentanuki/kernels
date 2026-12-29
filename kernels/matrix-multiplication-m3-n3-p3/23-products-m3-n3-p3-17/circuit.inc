@@ -1,0 +1,85 @@
+/* Generated from circuit C010115,
+ * matrix-multiplication-23-products-m3-n3-p3-17.txt by
+ * tools/circuit_body.py: 23 products and 55 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w), with 0 separate scalings and 2 negations.
+ * Inputs x, y and output out. */
+    const V u1 = x[2] - x[5];
+    const V u2 = x[0] - u1;
+    const V u3 = u2 + x[1];
+    const V u4 = u3 - x[5];
+    const V u5 = u4 - x[8];
+    const V u6 = u5 - x[1];
+    const V u7 = u5 + x[7];
+    const V u8 = u3 - x[4];
+    const V u9 = u8 - x[3];
+    const V u10 = u9 - x[6];
+    const V u11 = u10 - x[7];
+    const V u12 = x[1] - x[4];
+    const V u13 = u10 - u12;
+    const V v1 = y[8] + y[2];
+    const V v2 = y[8] + y[5];
+    const V v3 = y[2] + y[0];
+    const V v4 = v3 - y[3];
+    const V v5 = y[6] + y[0];
+    const V v6 = y[0] - y[3];
+    const V v7 = v6 - v2;
+    const V v8 = v4 - y[5];
+    const V v9 = v5 + y[7];
+    const V v10 = v9 - v7;
+    const V v11 = v9 + y[1];
+    const V v12 = v10 - y[3];
+    const V v13 = v12 - y[5];
+    const V v14 = v10 + y[4];
+
+    const V M0 = u3 * v10;
+    const V M1 = u10 * v4;
+    const V M2 = x[0] * v1;
+    const V M3 = x[7] * y[4];
+    const V M4 = x[0] * v11;
+    const V M5 = u6 * v2;
+    const V M6 = u7 * y[5];
+    const V M7 = x[8] * y[6];
+    const V M8 = u11 * y[3];
+    const V M9 = u2 * v7;
+    const V M10 = x[8] * y[7];
+    const V M11 = u4 * v13;
+    const V M12 = x[5] * y[7];
+    const V M13 = u9 * v3;
+    const V M14 = x[3] * y[1];
+    const V M15 = x[6] * y[1];
+    const V M16 = x[6] * y[2];
+    const V M17 = u1 * v5;
+    const V M18 = u5 * v12;
+    const V M19 = u13 * v6;
+    const V M20 = x[1] * v14;
+    const V M21 = x[4] * y[4];
+    const V M22 = u8 * v8;
+
+    const V w1 = -M18 - M10;
+    const V w2 = w1 + M5;
+    const V w3 = w2 - M7;
+    const V w4 = M11 + w3;
+    const V w5 = M0 - M12;
+    const V w6 = w5 + M9;
+    const V w7 = M17 + w6;
+    const V w8 = M16 + w4;
+    const V w9 = M1 + w8;
+    const V w10 = -M13 - M11;
+    const V w11 = w10 + w9;
+    out[0] = w3 + w7;
+    const V w13 = w6 - M19;
+    out[3] = w13 + w11;
+    const V w15 = w2 - M8;
+    out[6] = w15 - w11;
+    const V w17 = M4 + M20;
+    out[1] = w17 - w7;
+    const V w19 = M14 + M21;
+    out[4] = w19 + M12;
+    const V w21 = M3 + M15;
+    out[7] = w21 + M10;
+    out[2] = M2 - w4;
+    const V w24 = M22 + M19;
+    const V w25 = w24 - M9;
+    out[5] = w25 - w9;
+    const V w27 = M6 - M5;
+    out[8] = w27 + w8;

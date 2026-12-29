@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005668
+name: Truncated polynomial multiplication with 42 products for n = 11
+algorithm_slug: short-polynomial-product-by-parity-splitting-with-schoolbook-base-cases-at-n-11
+placeholder_references: false
+map: M000310
+algorithm: A010218
+circuit: C011078
+abi_version: 3
+parameters: {n: 11}
+input_dimensions: [11, 11]
+output_dimension: 11
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n11_42_products_f32
+  float64: ot_truncated_polynomial_multiplication_n11_42_products_f64
+variants:
+  scalar: {kernel: K028336, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K028337, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K028338, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K028339, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K028340, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

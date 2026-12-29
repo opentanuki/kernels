@@ -1,6 +1,7 @@
 #ifndef OPENTANUKI_KERNEL_H
 #define OPENTANUKI_KERNEL_H
 #include <stddef.h>
+#include <stdint.h>
 
 #ifdef _WIN32
 # ifdef OT_BUILD
@@ -73,6 +74,53 @@ OT_API int ot_implementation_select(size_t index, size_t count, size_t itemsize)
  * element size, or a null pointer for an invalid index, an invalid element
  * size or an unsupported precision. */
 OT_API const char *ot_implementation_kernel(size_t index, size_t count, size_t itemsize);
+
+/* A packed residue is the base-modulus encoding of the polynomial
+ * coefficients, starting with the constant coordinate. A zero degree
+ * denotes the ordinary residue ring. Each input and output coordinate
+ * belongs to [0, order). An out-of-range input returns OT_INVALID and a
+ * divisor outside the group of units returns OT_NONUNIT. On failure the
+ * output is unspecified, since earlier blocks may already have been written. */
+typedef struct {
+    const char *id, *map, *slug, *algorithm, *circuit;
+    size_t arity;
+    const size_t *input_dimensions;
+    size_t output_dimension;
+    int is_default;
+    uint64_t modulus, order;
+    const uint64_t *polynomial;
+    size_t degree;
+    ot_rows rows;
+    ot_planar planar;
+    const char *kernels[OT_NEON + 1];
+} ot_residue_implementation_info;
+
+enum { OT_NONUNIT = 3 };
+OT_API size_t ot_residue_implementation_count(void);
+OT_API const ot_residue_implementation_info *ot_residue_implementation_at(size_t index);
+OT_API int ot_residue_implementation_available(size_t index, int backend);
+OT_API int ot_residue_implementation_select(size_t index, size_t count);
+
+/* Each complex coefficient occupies two adjacent components, real first.
+ * The components are float for c64 and double for c128. Dimensions and
+ * planar strides count complex coefficients. The item size passed to the
+ * selector is 8 for c64 and 16 for c128, including both components. */
+typedef struct {
+    const char *id, *map, *slug, *algorithm, *circuit;
+    size_t arity;
+    const size_t *input_dimensions;
+    size_t output_dimension;
+    int is_default;
+    ot_rows c64, c128;
+    ot_planar planar_c64, planar_c128;
+    const char *kernels[OT_NEON + 1];
+} ot_complex_implementation_info;
+
+OT_API size_t ot_complex_implementation_count(void);
+OT_API const ot_complex_implementation_info *ot_complex_implementation_at(size_t index);
+OT_API int ot_complex_implementation_available(size_t index, int backend);
+OT_API int ot_complex_implementation_select(size_t index, size_t count, size_t itemsize);
+OT_API const char *ot_complex_implementation_kernel(size_t index, size_t count, size_t itemsize);
 
 /* Each declared row function of an implementation with k inputs takes the
  * k input buffers in argument order, a disjoint output buffer, a row count

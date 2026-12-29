@@ -25,6 +25,8 @@ T95 = (
 )
 FULL_BATCHES = [1, 2, 4, 8, 16, 17, 256, 257, 4096, 65536]
 WIDTHS = {"scalar": 0, "sse2": 128, "neon": 128, "avx2": 256, "avx512": 512}
+# Each complex vector holds the real or imaginary components of its lanes.
+LANE_BITS = {"float32": 32, "float64": 64, "uint64": 64, "complex64": 32, "complex128": 64}
 
 
 def pin_cpu():
@@ -100,7 +102,7 @@ def benchmark(exe, batch, blocks, ms, info):
         # The kernel that ran belongs to the selected backend, including for auto
         if row["kernel"] != info["implementations"][slug]["kernels"][selected]:
             raise ValueError(f"Kernel {row['kernel']} does not match {slug}/{selected}")
-        lanes = max(1, WIDTHS[selected] // int(dtype[5:]))
+        lanes = max(1, WIDTHS[selected] // LANE_BITS[dtype])
         record = data.setdefault((dtype, backend, slug, layout), {
             "implementation": slug, "implementation_id": info["implementations"][slug]["id"],
             "kernel": row["kernel"], "batch": batch, "dtype": dtype, "backend": backend,
@@ -175,10 +177,15 @@ def markdown(doc):
                          f"{r['median_ns']:.3f} | {r['paired_speedup']:.3f}× | "
                          f"{ci} | {r['faster_blocks']}/{doc['blocks']} |")
         lines.append("")
-    lines += ["## Accuracy", "",
-              f"Absolute coefficient errors against direct multiplication in C `long double` "
-              f"({doc['long_double_bits']} significand bits). These are observed errors on the "
-              "test corpus. All kernels and layouts of an implementation share the same values.", "",
+    if doc.get("arithmetic") == "residue":
+        accuracy = ("Every output coordinate agrees with the exact residue reference. "
+                    "Batches use a repeating corpus of 256 regular rows generated with seed 44.")
+    else:
+        reference = "the defining complex transform" if doc.get("arithmetic") == "complex" else "direct multiplication"
+        accuracy = (f"Absolute coefficient errors against {reference} in C `long double` "
+                    f"({doc['long_double_bits']} significand bits). These are observed errors on the "
+                    "test corpus. All kernels and layouts of an implementation share the same values.")
+    lines += ["## Accuracy", "", accuracy, "",
               "| Precision | Batch | Implementation | Mean absolute error | Maximum absolute error | Output checksum |",
               "|---|---:|---|---:|---:|---|"]
     for r in rows:

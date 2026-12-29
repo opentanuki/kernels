@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005278
+name: Quaternion sandwich product with fourteen products
+algorithm_slug: quaternion-sandwich-product-with-two-seven-product-walsh-hadamard-passes
+placeholder_references: false
+map: M000036
+algorithm: A008945
+circuit: C009750
+abi_version: 3
+input_dimensions: [4, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_quaternion_sandwich_product_14_products_2_f32
+  float64: ot_quaternion_sandwich_product_14_products_2_f64
+variants:
+  scalar: {kernel: K026386, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K026387, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K026388, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K026389, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K026390, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

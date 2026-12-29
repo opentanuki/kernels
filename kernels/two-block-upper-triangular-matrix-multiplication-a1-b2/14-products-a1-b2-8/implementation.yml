@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005411
+name: Two-block upper triangular matrix multiplication with fourteen products for a = 1, b = 2
+algorithm_slug: two-block-upper-triangular-matrix-multiplication-by-strassen-blocks
+placeholder_references: false
+map: M000302
+algorithm: A009130
+circuit: C009947
+abi_version: 3
+parameters: {a: 1, b: 2}
+input_dimensions: [7, 7]
+output_dimension: 7
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_two_block_upper_triangular_matrix_multiplication_a1_b2_14_products_a1_b2_8_f32
+  float64: ot_two_block_upper_triangular_matrix_multiplication_a1_b2_14_products_a1_b2_8_f64
+variants:
+  scalar: {kernel: K027051, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027052, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027053, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K027054, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K027055, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

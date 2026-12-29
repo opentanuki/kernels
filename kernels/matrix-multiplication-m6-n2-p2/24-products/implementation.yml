@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005637
+name: Matrix multiplication with 24 products for m = 6, n = 2, p = 2
+algorithm_slug: 2-by-3-by-3-matrix-multiplication-with-18-products-over-the-real-numbers-at-m-6-n-2-p-2
+placeholder_references: false
+map: M000100
+algorithm: A009851
+circuit: C010696
+abi_version: 3
+parameters: {m: 6, n: 2, p: 2}
+input_dimensions: [12, 4]
+output_dimension: 12
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m6_n2_p2_24_products_f32
+  float64: ot_matrix_multiplication_m6_n2_p2_24_products_f64
+variants:
+  scalar: {kernel: K028181, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K028182, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K028183, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K028184, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K028185, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

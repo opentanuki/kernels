@@ -38,6 +38,29 @@ class _Info(ct.Structure):
     ]
 
 
+class _ResidueInfo(ct.Structure):
+    _fields_ = [
+        ("id", ct.c_char_p), ("map", ct.c_char_p), ("slug", ct.c_char_p),
+        ("algorithm", ct.c_char_p), ("circuit", ct.c_char_p),
+        ("arity", ct.c_size_t), ("input_dimensions", ct.POINTER(ct.c_size_t)),
+        ("output_dimension", ct.c_size_t), ("is_default", ct.c_int),
+        ("modulus", ct.c_uint64), ("order", ct.c_uint64),
+        ("polynomial", ct.POINTER(ct.c_uint64)), ("degree", ct.c_size_t),
+        ("rows", _rows), ("planar", _planar), ("kernels", ct.c_char_p * len(_names)),
+    ]
+
+
+class _ComplexInfo(ct.Structure):
+    _fields_ = [
+        ("id", ct.c_char_p), ("map", ct.c_char_p), ("slug", ct.c_char_p),
+        ("algorithm", ct.c_char_p), ("circuit", ct.c_char_p),
+        ("arity", ct.c_size_t), ("input_dimensions", ct.POINTER(ct.c_size_t)),
+        ("output_dimension", ct.c_size_t), ("is_default", ct.c_int),
+        ("c64", _rows), ("c128", _rows), ("planar_c64", _planar), ("planar_c128", _planar),
+        ("kernels", ct.c_char_p * len(_names)),
+    ]
+
+
 _lib.ot_implementation_count.argtypes = []
 _lib.ot_implementation_count.restype = ct.c_size_t
 _lib.ot_implementation_at.argtypes = [ct.c_size_t]
@@ -48,6 +71,24 @@ _lib.ot_implementation_kernel.argtypes = [ct.c_size_t, ct.c_size_t, ct.c_size_t]
 _lib.ot_implementation_kernel.restype = ct.c_char_p
 _lib.ot_available.argtypes = [ct.c_int]
 _lib.ot_select.argtypes = [ct.c_size_t, ct.c_size_t]
+_has_residues = hasattr(_lib, "ot_residue_implementation_count")
+if _has_residues:
+    _lib.ot_residue_implementation_count.argtypes = []
+    _lib.ot_residue_implementation_count.restype = ct.c_size_t
+    _lib.ot_residue_implementation_at.argtypes = [ct.c_size_t]
+    _lib.ot_residue_implementation_at.restype = ct.POINTER(_ResidueInfo)
+    _lib.ot_residue_implementation_available.argtypes = [ct.c_size_t, ct.c_int]
+    _lib.ot_residue_implementation_select.argtypes = [ct.c_size_t, ct.c_size_t]
+_has_complex = hasattr(_lib, "ot_complex_implementation_count")
+if _has_complex:
+    _lib.ot_complex_implementation_count.argtypes = []
+    _lib.ot_complex_implementation_count.restype = ct.c_size_t
+    _lib.ot_complex_implementation_at.argtypes = [ct.c_size_t]
+    _lib.ot_complex_implementation_at.restype = ct.POINTER(_ComplexInfo)
+    _lib.ot_complex_implementation_available.argtypes = [ct.c_size_t, ct.c_int]
+    _lib.ot_complex_implementation_select.argtypes = [ct.c_size_t, ct.c_size_t, ct.c_size_t]
+    _lib.ot_complex_implementation_kernel.argtypes = [ct.c_size_t, ct.c_size_t, ct.c_size_t]
+    _lib.ot_complex_implementation_kernel.restype = ct.c_char_p
 
 
 @dataclass(frozen=True)
@@ -79,6 +120,8 @@ class Implementation:
     output_dimension: int
     arity: int
     fused_multiply_add: Mapping[str, bool] = field(hash=False)
+    residue_modulus: int | None = None
+    residue_polynomial: tuple[int, ...] = ()
 
 
 class _Entry(NamedTuple):
@@ -107,7 +150,50 @@ def _read_registry():
     return entries
 
 
-_entries = _read_registry()
+def _read_residue_registry():
+    entries = []
+    if not _has_residues:
+        return entries
+    for index in range(_lib.ot_residue_implementation_count()):
+        info = _lib.ot_residue_implementation_at(index).contents
+        kernels = {name: info.kernels[k].decode() for k, name in enumerate(_names) if info.kernels[k]}
+        backends = tuple(name for k, name in enumerate(_names)
+                         if k and _lib.ot_residue_implementation_available(index, k))
+        dims = tuple(info.input_dimensions[k] for k in range(info.arity))
+        polynomial = tuple(info.polynomial[k] for k in range(info.degree + 1)) if info.degree else ()
+        impl = Implementation(
+            info.id.decode(), info.slug.decode(), info.map.decode(), info.algorithm.decode(), info.circuit.decode(),
+            MappingProxyType(kernels), ("uint64",), backends, ("rows", "planar") if info.planar else ("rows",),
+            bool(info.is_default), dims, info.output_dimension, info.arity,
+            MappingProxyType(dict.fromkeys(kernels, False)), info.modulus, polynomial)
+        entries.append(_Entry(impl, index, {"uint64": info.rows}, {"uint64": info.planar} if info.planar else {}))
+    return entries
+
+
+def _read_complex_registry():
+    entries = []
+    if not _has_complex:
+        return entries
+    for index in range(_lib.ot_complex_implementation_count()):
+        info = _lib.ot_complex_implementation_at(index).contents
+        funcs = {name: fn for name, fn in (("complex64", info.c64), ("complex128", info.c128)) if fn}
+        planar = {name: fn for name, fn in (("complex64", info.planar_c64), ("complex128", info.planar_c128))
+                  if fn}
+        kernels = {name: info.kernels[k].decode() for k, name in enumerate(_names) if info.kernels[k]}
+        backends = tuple(name for k, name in enumerate(_names)
+                         if k and _lib.ot_complex_implementation_available(index, k))
+        dims = tuple(info.input_dimensions[k] for k in range(info.arity))
+        impl = Implementation(
+            info.id.decode(), info.slug.decode(), info.map.decode(), info.algorithm.decode(), info.circuit.decode(),
+            MappingProxyType(kernels), tuple(funcs), backends, ("rows", "planar") if planar else ("rows",),
+            bool(info.is_default), dims, info.output_dimension, info.arity,
+            MappingProxyType(dict.fromkeys(kernels, False)))
+        entries.append(_Entry(impl, index, funcs, planar))
+    return entries
+
+
+_entries = sorted([*_read_registry(), *_read_residue_registry(), *_read_complex_registry()],
+                  key=lambda entry: entry.implementation.id)
 _registry = {}
 for _entry in _entries:
     _registry.setdefault(_entry.implementation.map, {})[_entry.implementation.slug] = _entry
@@ -197,8 +283,9 @@ def available_backends(*, map=None, implementation=None, algorithm=None):
 
 def _batch(count, dtype):
     dtype = np.dtype(dtype)
-    if dtype not in (np.dtype("float32"), np.dtype("float64")):
-        raise TypeError("expected native float32 or float64")
+    if dtype not in (np.dtype("float32"), np.dtype("float64"), np.dtype("uint64"),
+                     np.dtype("complex64"), np.dtype("complex128")):
+        raise TypeError("expected native float32, float64, uint64, complex64, or complex128")
     if not isinstance(count, (int, np.integer)) or not 0 <= int(count) <= sys.maxsize:
         raise ValueError("count must be a nonnegative machine integer")
     return int(count), dtype
@@ -208,9 +295,17 @@ def select_backend(count, dtype=np.float64, *, map=None, implementation=None, al
     """Predict automatic dispatch for a batch, optionally for one implementation."""
     count, dtype = _batch(count, dtype)
     if map is None and implementation is None and algorithm is None:
-        return _names[_lib.ot_select(count, dtype.itemsize)]
+        itemsize = dtype.itemsize // 2 if dtype.kind == "c" else dtype.itemsize
+        return _names[_lib.ot_select(count, itemsize)]
     entry = _resolve(map, implementation, algorithm)
-    selected = _lib.ot_implementation_select(entry.index, count, dtype.itemsize)
+    if dtype.name not in entry.functions:
+        raise TypeError(f"{entry.implementation.slug} does not support {dtype}")
+    if dtype.name == "uint64":
+        selected = _lib.ot_residue_implementation_select(entry.index, count)
+    elif dtype.kind == "c":
+        selected = _lib.ot_complex_implementation_select(entry.index, count, dtype.itemsize)
+    else:
+        selected = _lib.ot_implementation_select(entry.index, count, dtype.itemsize)
     if selected < 0:
         raise TypeError(f"{entry.implementation.slug} does not support {dtype}")
     return _names[selected]
@@ -224,7 +319,13 @@ def select_kernel(count, dtype=np.float64, *, map=None, implementation=None, alg
     """
     count, dtype = _batch(count, dtype)
     entry = _resolve(map, implementation, algorithm)
-    kernel = _lib.ot_implementation_kernel(entry.index, count, dtype.itemsize)
+    if dtype.name not in entry.functions:
+        raise TypeError(f"{entry.implementation.slug} does not support {dtype}")
+    if dtype.name == "uint64":
+        backend = _names[_lib.ot_residue_implementation_select(entry.index, count)]
+        return entry.implementation.kernels[backend]
+    lookup = _lib.ot_complex_implementation_kernel if dtype.kind == "c" else _lib.ot_implementation_kernel
+    kernel = lookup(entry.index, count, dtype.itemsize)
     if kernel is None:
         raise TypeError(f"{entry.implementation.slug} does not support {dtype}")
     return kernel.decode()
@@ -260,9 +361,14 @@ def apply(map, *inputs, implementation=None, algorithm=None, backend="auto"):
         raise ValueError(f"unknown backend {backend!r}, expected one of {_names}")
     count = first.size // first.shape[-1]
     shape = (*first.shape[:-1], impl.output_dimension)
+    # Singleton coefficient axes can have both flags. For the typed
+    # registries the last stride distinguishes an explicit planar allocation
+    # from row storage even for a batch of one-coefficient inputs.
+    single_column = (dtype.kind in ("u", "c") and count > 1 and
+                     all(x.shape[-1] == 1 and x.strides[-1] == count * dtype.itemsize for x in arrays))
     if (dtype.name in planar and first.ndim > 1
             and all(x.flags.f_contiguous and x.flags.aligned for x in arrays)
-            and not all(x.flags.c_contiguous for x in arrays)):
+            and (single_column or not all(x.flags.c_contiguous for x in arrays))):
         out = np.empty(shape, dtype=dtype, order="F")
         pointers = (ct.c_void_p * len(arrays))(*(x.ctypes.data for x in arrays))
         status = planar[dtype.name](pointers, out.ctypes.data, count, count, _names.index(backend))
@@ -273,6 +379,8 @@ def apply(map, *inputs, implementation=None, algorithm=None, backend="auto"):
         status = functions[dtype.name](pointers, out.ctypes.data, count, _names.index(backend))
     if status == 2:
         raise RuntimeError(f"{backend} is unavailable for {impl.slug} on this CPU")
+    if status == 3:
+        raise ZeroDivisionError("a packed residue divisor is not a unit")
     if status:
         raise ValueError(f"invalid kernel call (status {status})")
     return out

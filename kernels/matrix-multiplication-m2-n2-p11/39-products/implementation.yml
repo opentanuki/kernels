@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005896
+name: Matrix multiplication with 39 products for m = 2, n = 2, p = 11
+algorithm_slug: 2-by-3-by-4-matrix-multiplication-with-20-products-at-m-2-n-2-p-11
+placeholder_references: false
+map: M000100
+algorithm: A009433
+circuit: C010263
+abi_version: 3
+parameters: {m: 2, n: 2, p: 11}
+input_dimensions: [4, 22]
+output_dimension: 22
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n2_p11_39_products_f32
+  float64: ot_matrix_multiplication_m2_n2_p11_39_products_f64
+variants:
+  scalar: {kernel: K029476, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029477, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029478, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K029479, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K029480, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005928
+name: Matrix multiplication with 58 products for m = 3, n = 5, p = 5
+algorithm_slug: 3-by-5-by-5-matrix-multiplication-with-58-products-and-358-additions
+placeholder_references: false
+map: M000100
+algorithm: A009511
+circuit: C010341
+abi_version: 3
+parameters: {m: 3, n: 5, p: 5}
+input_dimensions: [15, 25]
+output_dimension: 15
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n5_p5_58_products_f32
+  float64: ot_matrix_multiplication_m3_n5_p5_58_products_f64
+variants:
+  scalar: {kernel: K029636, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029637, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029638, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K029639, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K029640, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

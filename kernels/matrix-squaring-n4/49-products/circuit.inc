@@ -1,0 +1,187 @@
+/* Generated from circuit C011630, matrix-squaring-49-products-n4.txt by
+ * tools/circuit_body.py: 49 products and 121 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w). Inputs x and output out. */
+    const V w1 = x[10] + x[2];
+    const V w2 = x[11] + x[3];
+    const V w3 = x[14] + x[6];
+    const V w4 = x[15] + x[7];
+    const V w5 = x[10] - x[8];
+    const V w6 = x[11] - x[9];
+    const V w7 = x[14] - x[12];
+    const V w8 = x[15] - x[13];
+    const V w9 = w5 + x[2];
+    const V w10 = w6 + x[3];
+    const V w11 = w7 + x[6];
+    const V w12 = w8 + x[7];
+    const V w13 = w9 - x[0];
+    const V w14 = w10 - x[1];
+    const V w15 = w11 - x[4];
+    const V w16 = w12 - x[5];
+    const V w17 = w4 + w2;
+    const V w18 = w4 - w3;
+    const V w19 = w18 + w2;
+    const V w20 = w19 - w1;
+
+    const V w21 = w17 * w17;
+    const V w22 = w18 * w18;
+    const V w23 = w19 * w19;
+    const V w24 = w1 * w1;
+    const V w25 = w2 * w3;
+    const V w26 = w20 * w2;
+    const V w27 = w3 * w20;
+
+    const V w28 = w23 + w25;
+    const V w29 = w21 - w28;
+    const V w30 = w28 - w22;
+    const V w31 = w24 + w25;
+    const V w32 = w30 - w26;
+    const V w33 = w29 - w27;
+    const V w34 = w22 + w29;
+    const V w35 = w8 + w6;
+    const V w36 = w8 - w7;
+    const V w37 = w36 + w6;
+    const V w38 = w37 - w5;
+
+    const V w39 = w35 * w35;
+    const V w40 = w36 * w36;
+    const V w41 = w37 * w37;
+    const V w42 = w5 * w5;
+    const V w43 = w6 * w7;
+    const V w44 = w38 * w6;
+    const V w45 = w7 * w38;
+
+    const V w46 = w41 + w43;
+    const V w47 = w39 - w46;
+    const V w48 = w46 - w40;
+    const V w49 = w42 + w43;
+    const V w50 = w48 - w44;
+    const V w51 = w47 - w45;
+    const V w52 = w40 + w47;
+    const V w53 = w12 + w10;
+    const V w54 = w12 - w11;
+    const V w55 = w54 + w10;
+    const V w56 = w55 - w9;
+
+    const V w57 = w53 * w53;
+    const V w58 = w54 * w54;
+    const V w59 = w55 * w55;
+    const V w60 = w9 * w9;
+    const V w61 = w10 * w11;
+    const V w62 = w56 * w10;
+    const V w63 = w11 * w56;
+
+    const V w64 = w59 + w61;
+    const V w65 = w57 - w64;
+    const V w66 = w64 - w58;
+    const V w67 = w60 + w61;
+    const V w68 = w66 - w62;
+    const V w69 = w65 - w63;
+    const V w70 = w58 + w65;
+    const V w71 = x[5] + x[1];
+    const V w72 = x[5] - x[4];
+    const V w73 = w72 + x[1];
+    const V w74 = w73 - x[0];
+
+    const V w75 = w71 * w71;
+    const V w76 = w72 * w72;
+    const V w77 = w73 * w73;
+    const V w78 = x[0] * x[0];
+    const V w79 = x[1] * x[4];
+    const V w80 = w74 * x[1];
+    const V w81 = x[4] * w74;
+
+    const V w82 = w77 + w79;
+    const V w83 = w75 - w82;
+    const V w84 = w82 - w76;
+    const V w85 = w78 + w79;
+    const V w86 = w84 - w80;
+    const V w87 = w83 - w81;
+    const V w88 = w76 + w83;
+    const V w89 = x[7] + x[3];
+    const V w90 = x[7] - x[6];
+    const V w91 = w90 + x[3];
+    const V w92 = w91 - x[2];
+    const V w93 = x[13] + x[9];
+    const V w94 = x[13] - x[12];
+    const V w95 = w94 + x[9];
+    const V w96 = w95 - x[8];
+
+    const V w97 = w89 * w93;
+    const V w98 = w90 * w94;
+    const V w99 = w91 * w95;
+    const V w100 = x[2] * x[8];
+    const V w101 = x[3] * x[12];
+    const V w102 = w92 * x[9];
+    const V w103 = x[6] * w96;
+
+    const V w104 = w99 + w101;
+    const V w105 = w97 - w104;
+    const V w106 = w104 - w98;
+    const V w107 = w100 + w101;
+    const V w108 = w106 - w102;
+    const V w109 = w105 - w103;
+    const V w110 = w98 + w105;
+    const V w111 = w16 + w14;
+    const V w112 = w16 - w15;
+    const V w113 = w112 + w14;
+    const V w114 = w113 - w13;
+
+    const V w115 = w111 * w89;
+    const V w116 = w112 * w90;
+    const V w117 = w113 * w91;
+    const V w118 = w13 * x[2];
+    const V w119 = w14 * x[6];
+    const V w120 = w114 * x[3];
+    const V w121 = w15 * w92;
+
+    const V w122 = w117 + w119;
+    const V w123 = w115 - w122;
+    const V w124 = w122 - w116;
+    const V w125 = w118 + w119;
+    const V w126 = w124 - w120;
+    const V w127 = w123 - w121;
+    const V w128 = w116 + w123;
+
+    const V w129 = w93 * w111;
+    const V w130 = w94 * w112;
+    const V w131 = w95 * w113;
+    const V w132 = x[8] * w13;
+    const V w133 = x[9] * w15;
+    const V w134 = w96 * w14;
+    const V w135 = x[12] * w114;
+
+    const V w136 = w131 + w133;
+    const V w137 = w129 - w136;
+    const V w138 = w136 - w130;
+    const V w139 = w132 + w133;
+    const V w140 = w138 - w134;
+    const V w141 = w137 - w135;
+    const V w142 = w130 + w137;
+    const V w143 = w67 + w107;
+    const V w144 = w68 + w108;
+    const V w145 = w69 + w109;
+    const V w146 = w70 + w110;
+    const V w147 = w31 - w143;
+    const V w148 = w32 - w144;
+    const V w149 = w33 - w145;
+    const V w150 = w34 - w146;
+    const V w151 = w143 - w49;
+    const V w152 = w144 - w50;
+    const V w153 = w145 - w51;
+    const V w154 = w146 - w52;
+    out[0] = w85 + w107;
+    out[1] = w86 + w108;
+    out[4] = w87 + w109;
+    out[5] = w88 + w110;
+    out[2] = w151 - w125;
+    out[3] = w152 - w126;
+    out[6] = w153 - w127;
+    out[7] = w154 - w128;
+    out[8] = w147 - w139;
+    out[9] = w148 - w140;
+    out[12] = w149 - w141;
+    out[13] = w150 - w142;
+    out[10] = w49 + w147;
+    out[11] = w50 + w148;
+    out[14] = w51 + w149;
+    out[15] = w52 + w150;

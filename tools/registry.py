@@ -13,6 +13,13 @@ from tempfile import TemporaryDirectory
 from jsonschema import Draft202012Validator
 import yaml
 
+if __package__:
+    from .residue_registry import check_residue, emit_residue
+    from .complex_registry import COMPLEX_TYPES, check_complex, emit_complex, is_complex
+else:
+    from residue_registry import check_residue, emit_residue
+    from complex_registry import COMPLEX_TYPES, check_complex, emit_complex, is_complex
+
 
 ROOT = Path(__file__).resolve().parents[1]
 # Architecture and required instruction sets of each backend, and whether
@@ -28,7 +35,12 @@ TYPES = {"float32": ("float", "f32"), "float64": ("double", "f64")}
 RESERVED = {"ot_implementation_info", "ot_rows", "ot_planar",
             "ot_abi_version", "ot_available", "ot_select", "ot_implementation_count",
             "ot_implementation_at", "ot_implementation_available", "ot_implementation_select",
-            "ot_implementation_kernel"}
+            "ot_implementation_kernel", "ot_residue_implementation_at",
+            "ot_residue_implementation_count", "ot_residue_implementation_available",
+            "ot_residue_implementation_select", "ot_residue_implementation_info",
+            "ot_complex_implementation_info", "ot_complex_implementation_count",
+            "ot_complex_implementation_at", "ot_complex_implementation_available",
+            "ot_complex_implementation_select", "ot_complex_implementation_kernel"}
 SLUG = r"[a-z0-9]+(?:-[a-z0-9]+)*"
 
 
@@ -80,7 +92,10 @@ def discover(root=ROOT, directory=None):
         if "basis" in record and any(n != len(record["basis"]) for n in dims):
             raise ValueError(f"{path}: basis length must match all dimensions")
         domain = record.get("input_domain", {}).get("equations")
-        signature = (record["map"], dims, record.get("basis"), record.get("parameters", {}), domain)
+        check_residue(path, record)
+        check_complex(path, record)
+        signature = (record["map"], dims, record.get("basis"), record.get("parameters", {}), domain,
+                     record.get("residue"), is_complex(record))
         if signatures.setdefault(family, signature) != signature:
             raise ValueError(f"{path}: incompatible map, dimensions, basis, parameters or input domain in {family}")
         check_thresholds(path, record)
@@ -216,12 +231,18 @@ def definitions(record, variant):
             *(f"OT_INPUT_DIMENSION_{i}={n}" for i, n in enumerate(dims)),
             f"OT_OUTPUT_DIMENSION={record['output_dimension']}",
             *(f"OT_{suffix.upper()}={int(dtype in record['symbols'])}" for dtype, (_, suffix) in TYPES.items()),
+            *(f"OT_{suffix.upper()}={int(dtype in record['symbols'])}"
+              for dtype, (_, suffix) in COMPLEX_TYPES.items() if is_complex(record)),
             f"OT_PLANAR={int(bool(record.get('planar')))}"]
 
 
 def generate(records, output, backends, target="otkernels"):
     """Write the registry, the public declarations and the CMake sources of one library target."""
     sources, public, private, adapters, entries, wrappers = [], [], [], [], [], []
+    residues = [record for record in records if "residue" in record]
+    complexes = [record for record in records if is_complex(record)]
+    records = [record for record in records if "residue" not in record and not is_complex(record)]
+    write(output / "typed-manifests.txt", [r["directory"] + "/implementation.yml" for r in residues + complexes])
     families = sorted({r["family"] for r in records})
     for index, record in enumerate(records):
         iid, family, slug, directory = record["id"], record["family"], record["slug"], record["directory"]
@@ -293,10 +314,20 @@ def generate(records, output, backends, target="otkernels"):
                                  f"    const void *const inputs[] = {{{names}}};",
                                  f"    return {call}({index}, inputs, out, n{stride}, sizeof({ctype}), backend);",
                                  "}"])
-    write(output / "sources.cmake", sources + [f"ot_map({target} {f})" for f in families])
-    write(output / "opentanuki/registered.h", public)
-    write(output / "registry.inc", private + adapters + ["static const entry registry[] = {",
-                                                         *entries, "};", *wrappers])
+    residue_sources, residue_public, residue_code = emit_residue(residues, backends, target, definitions)
+    complex_sources, complex_public, complex_code = emit_complex(complexes, backends, target, definitions)
+    write(output / "sources.cmake", sources + residue_sources + complex_sources +
+          [f"ot_map({target} {f})" for f in families])
+    write(output / "opentanuki/registered.h", public + residue_public + complex_public)
+    write(output / "registry_flags.h", [
+        f"#define OT_HAS_REAL {int(bool(records))}",
+        f"#define OT_HAS_REAL_PLANAR {int(any(r.get('planar') for r in records))}",
+        f"#define OT_HAS_RESIDUE {int(bool(residues))}",
+        f"#define OT_HAS_COMPLEX {int(bool(complexes))}",
+    ])
+    write(output / "registry.inc", private + adapters + [f"static const size_t real_registry_count = {len(records)};",
+          "static const entry registry[] = {", *(entries or ["    {{0}, {{NULL}}, {{NULL}}},"]), "};", *wrappers,
+          *residue_code, *complex_code])
     # A map whose input domain is the unit sphere of its first input receives unit rows there.
     sphere = {r["family"] for r in records if r.get("input_domain")}
     write(output / "maps.inc", [f'OT_MAP("{f}", ot_reference_{f.replace("-", "_")}, {int(f in sphere)})'
@@ -308,8 +339,16 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("backends", nargs="+", choices=BACKENDS)
     parser.add_argument("--selection", type=Path)
+    parser.add_argument("--benchmarks", action="store_true")
     parser.add_argument("--kernels", type=Path, help="directory of <map>/<implementation> manifests")
     parser.add_argument("--target", default="otkernels", help="CMake library target")
     args = parser.parse_args()
     records = discover(ROOT, args.kernels.resolve() if args.kernels else None)
-    generate(selected(records, args.selection), args.output, args.backends, args.target)
+    chosen = selected(records, args.selection)
+    generate(chosen, args.output, args.backends, args.target)
+    if args.benchmarks:
+        if __package__:
+            from . import benchmark_inputs
+        else:
+            import benchmark_inputs
+        benchmark_inputs.generate(chosen, args.output, write)

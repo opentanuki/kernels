@@ -100,7 +100,8 @@ def unit_sphere(module, program, record):
 def instance_of(record):
     """The parameter values that a circuit or algorithm record fixes, without the bindings of the base ring to a
     domain such as D000001."""
-    return {k: v for k, v in (record.get("parameters") or {}).items()
+    return {k: v["literal"] if isinstance(v, dict) and v.keys() == {"literal"} else v
+            for k, v in (record.get("parameters") or {}).items()
             if not (isinstance(v, str) and re.fullmatch(r"D[0-9]+", v))}
 
 
@@ -169,8 +170,9 @@ def lower_first(text):
 
 
 def manifests(root):
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
     for path in sorted((root / "kernels").glob("*/*/implementation.yml")):
-        yield path, load(path)
+        yield path, yaml.load(path.read_text(encoding="utf-8"), Loader=loader)
 
 
 def next_ids(root):
@@ -268,8 +270,12 @@ def _scalar(text):
     return json.dumps(text, ensure_ascii=False) if dumped[:1] in "'\"" else dumped
 
 
-def stub(width, slug, padded=False):
+def stub(width, slug, padded=False, compensated=False, expanded=False):
     """A variant source. A vector variant of a body with multiply-adds pads its last rows to a whole vector."""
+    if compensated:
+        prelude = "expansion.h" if expanded else "compensated.h"
+        return (f'#define OT_BYTES {width}\n#define OT_PRELUDE "{prelude}"\n'
+                f'#define OT_EVALUATE "{slug}/compensated.inc"\n#include "../instantiate.h"\n')
     tail = "#define OT_VECTOR_TAIL\n" if padded and width else ""
     return f'#define OT_BYTES {width}\n{tail}#define OT_EVALUATE "{slug}/circuit.inc"\n#include "../instantiate.h"\n'
 
@@ -314,12 +320,21 @@ def check(db, program, record, directory, slug, names, output, sphere, seed=44):
     if manifest_path.is_file():
         structures.register(load(manifest_path).get("map"), bodies.EXACT_CONSTANTS, directory.parents[1])
     definition = Body.read(directory / "definition.inc", names, output, output_dimension)
-    generated = Body.read(directory / slug / "circuit.inc", names, output, output_dimension)
+    target = directory / slug
+    source = target / "compensated.inc" if (target / "compensated.inc").is_file() else target / "circuit.inc"
+    generated = Body.read(source, names, output, output_dimension)
     approximate = bool(constants) or "OT_CONSTANT" in (directory / "definition.inc").read_text(encoding="utf-8")
-    try:
-        values = module.evaluate_rational(program)
-    except module.TooLarge:
+    routed = hasattr(generated, "routing")
+    if routed:
+        from loop_tables import database_value
+        if not hasattr(definition, "routing") or definition.routing[:2] != generated.routing[:2]:
+            raise ValueError("the reference and generated body do not share the checked route table")
         values = None
+    else:
+        try:
+            values = module.evaluate_rational(program)
+        except module.TooLarge:
+            values = None
     rng = random.Random(f"{seed}-{record['id']}")
     compared = 0
     for _ in range(50):
@@ -334,6 +349,8 @@ def check(db, program, record, directory, slug, names, output, sphere, seed=44):
             magnitude = definition.magnitude(*point) if approximate else None
         except ZeroDivisionError:
             continue
+        if routed and tuple(ours) != database_value(program, point):
+            raise ArithmeticError("the table reference differs from exact gate evaluation")
         if values is not None:
             exact = []
             for num, den in values:
@@ -350,7 +367,7 @@ def check(db, program, record, directory, slug, names, output, sphere, seed=44):
         compared += 1
     if compared < POINTS:
         raise ArithmeticError(f"{record['id']}: too few points where every division is defined")
-    return compared, values is not None
+    return compared, routed or values is not None
 
 
 def _monomial(m, flat, constants=None):
@@ -360,6 +377,53 @@ def _monomial(m, flat, constants=None):
     for i in m:
         out *= flat[i] if i < len(flat) else constants[i]
     return out
+
+
+def typed_files(db, reference, root, ids, kind, prime=None, *, previous=None):
+    """Plan all the files of a non-real implementation from the registered circuit.
+
+    The caller supplies every ID, either from the transaction or from the
+    existing implementation. No directory is written until the arithmetic
+    has been checked and all sources have been rendered.
+    """
+    import typed_body
+    folder, record = db.circuit(reference)
+    program = db.module.parse((folder / record["file"]).read_text(encoding="utf-8"))
+    algorithm = db.get(record["algorithm"])
+    if not algorithm:
+        raise LookupError(f"{record['id']}: unknown algorithm")
+    mapping = db.get(algorithm["map"])
+    if not mapping:
+        raise LookupError(f"{record['id']}: unknown map")
+    ring = typed_body.select(db, program, record, mapping, kind, prime)
+    instance = instance_of(record)
+    family = typed_body.family_name(root, map_directory(mapping, instance), ring)
+    slug = record["slug"]
+    if previous is not None:
+        family, slug = previous.parent.name, previous.name
+    if not all(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name) for name in (family, slug)):
+        raise ValueError("invalid map or implementation slug")
+    sources = typed_body.files(program, record, mapping, algorithm, instance, family, slug, ring, ids, BACKENDS)
+    return root / "kernels" / family / slug, sources
+
+
+def refresh_typed(db, reference, root, path, previous):
+    """Reconstruct an existing complex or residue implementation, preserving its domain and IDs."""
+    ids = {"id": previous["id"], **{b: previous["variants"][b]["kernel"] for b in BACKENDS}}
+    domain = previous.get("residue")
+    kind = "residue" if domain else "complex"
+    try:
+        target, files = typed_files(db, reference, root, ids, kind, previous=path.parent)
+    except ValueError:
+        if not domain:
+            raise
+        target, files = typed_files(db, reference, root, ids, kind, domain["modulus"], previous=path.parent)
+    regenerated = yaml.safe_load(files["implementation.yml"])
+    if target != path.parent or previous != regenerated:
+        raise ValueError(f"{path}: the record and the generated manifest disagree")
+    for name, data in files.items():
+        write(target / name, data)
+    return f"{previous['circuit']} -> {target.relative_to(root)} ({previous['id']}), {kind} arithmetic"
 
 
 def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
@@ -379,10 +443,15 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
     dims = [len(g) for g in program.inputs]
     arity, output_dimension = len(dims), len(program.outputs)
     directory = root / "kernels" / map_slug
-    existing = {r["circuit"]: (p, r) for p, r in manifests(root)}
+    installed = list(manifests(root))
+    existing = {r["circuit"]: (p, r) for p, r in installed}
     if record["id"] in existing and not force:
         path, old = existing[record["id"]]
         return f"{record['id']} already has {path.parent.relative_to(root)}"
+    if record["id"] in existing:
+        path, old = existing[record["id"]]
+        if old.get("residue") or {"complex64", "complex128"}.intersection(old["symbols"]):
+            return refresh_typed(db, reference, root, path, old)
     if not (directory / "definition.inc").exists():
         words = structures.instance_words(instance)
         title = map_record["name"] + (f" for {words}" if words else "") + (" on the unit sphere" if sphere else "")
@@ -400,7 +469,13 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
             raise FileExistsError(f"{directory / slug} already holds the implementation of another circuit")
         number, kernel = numbering if numbering else next_ids(root)
         ids = {"id": f"I{number:06d}", **{b: f"K{kernel + i:06d}" for i, b in enumerate(BACKENDS)}}
-    body = circuit_body.render(program, names, output, source=f"circuit {record['id']}, {record['file']}")
+    from loop_tables import Routed, matches, render
+    indexed = (references.lookup(map_slug, map_record["id"], instance, root, sphere)
+               if 2231 <= int(map_record["id"][1:]) <= 2242 else None)
+    if isinstance(indexed, Routed) and matches(program, indexed.table, indexed.op, "abc"[:arity]):
+        body = render(indexed.table, indexed.op)
+    else:
+        body = circuit_body.render(program, names, output, source=f"circuit {record['id']}, {record['file']}")
     fused = circuit_body.weighted_gates(body) > 0
     algorithm_ok = re.fullmatch(r"A[0-9]{6}", algorithm.get("id", "")) is not None
     fields = {
@@ -410,7 +485,7 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
         "symbol": f"ot_{snake(map_slug)}_{snake(slug)}",
         "variants": {b: {"kernel": ids[b], "fused_multiply_add": spec[3] and fused} for b, spec in BACKENDS.items()},
     }
-    siblings = [r for p, r in manifests(root) if p.parent.parent == directory and r["circuit"] != record["id"]]
+    siblings = [r for p, r in installed if p.parent.parent == directory and r["circuit"] != record["id"]]
     try:
         spec = references.lookup(map_slug, map_record["id"], instance, root, sphere)
     except (LookupError, ValueError):
@@ -434,8 +509,22 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
     target = directory / slug
     write(target / "circuit.inc", body)
     padded = "OT_MULADD" in body
+    paired = ((map_record["id"], instance.get("n")) in {("M003610", 3), ("M003631", 2)}
+              and not fused and not padded and record.get("nonvanishing") is not None
+              and not program.constants and all(
+                  (g.is_product and abs(g.coefficient) == 1) or g.divides or
+                  (g.kind == "combination" and all(abs(c) == 1 for c, _ in g.terms)) for g in program.lines))
+    if map_record["id"] == "M003675" and record.get("nonvanishing") and fused and not padded:
+        paired = True
+    if paired:
+        from inverse_arithmetic import compensated
+        parsed = Body.parse(body, names, output, output_dimension)
+        write(target / "compensated.inc", compensated(parsed, names, output, output_dimension))
+    wide = (map_slug in {"partial-rotation-monoid-inverse-n2", "group-algebra-inverse-for-the-dihedral-groups-n4",
+                         "tetrahedral-nichols-inverse"} and record.get("nonvanishing") and not padded)
     for backend, (_, _, width, _) in BACKENDS.items():
-        write(target / f"{backend}.c", stub(width, slug, padded))
+        prefix = "#define OT_WIDE_INVERSE\n" if wide else ""
+        write(target / f"{backend}.c", prefix + stub(width, slug, padded, paired, paired and fused))
     write(target / "implementation.yml", manifest(fields))
     compared, exact = check(db, program, record, directory, slug, names, output, sphere)
     how = "the database's exact evaluation" if exact else "the definition only, beyond the database's limits"

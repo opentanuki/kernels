@@ -25,6 +25,7 @@ division.
 
 from dataclasses import dataclass
 from fractions import Fraction
+from functools import cached_property
 from pathlib import Path
 import re
 
@@ -39,6 +40,18 @@ def read_source(path, seen=()):
     path = Path(path)
     if path in seen:
         raise ValueError(f"{path} includes itself")
+    if path.name == "compensated.inc":
+        if __package__:
+            from .inverse_arithmetic import compensated
+        else:
+            from inverse_arithmetic import compensated
+        # Recover the rational formula only after checking every wire and its exponent.
+        inputs, output = header_names(path.parent.parent / "instantiate.h")
+        text = read_source(path.with_name("circuit.inc"), (*seen, path))
+        body = Body.parse(text, inputs, output)
+        if path.read_text(encoding="utf-8") != compensated(body, inputs, output, len(body.outputs)):
+            raise ValueError("compensated wires do not match the original circuit")
+        return text
     text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", path.read_text(encoding="utf-8"), flags=re.S)
     out = []
     for line in text.splitlines():
@@ -191,9 +204,21 @@ class Body:
 
     @classmethod
     def parse(cls, text, inputs, output, dimension=None):
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+        if text.lstrip().startswith("static const short inverse_terms["):
+            if __package__:
+                from .triangular import parse
+            else:
+                from triangular import parse
+            return parse(text, inputs, output, dimension, cls)
+        if text.lstrip().startswith(("static const unsigned char route[", "static const unsigned char column[")):
+            if __package__:
+                from .loop_tables import parse
+            else:
+                from loop_tables import parse
+            return parse(text, inputs, output, dimension, cls)
         arrays = {name: k for k, name in enumerate(inputs)}
         statements, outputs, scope = [], {}, set()
-        text = re.sub(r"/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
         for statement in _split(text, ";"):
             statement = " ".join(statement.split())
             if not statement:
@@ -224,50 +249,102 @@ class Body:
     def read(cls, path, inputs, output, dimension=None):
         return cls.parse(read_source(path), inputs, output, dimension)
 
+    @staticmethod
+    def _postfix(node):
+        """Visit each operator after its operands, in their written order."""
+        stack = [(node, False)]
+        while stack:
+            term, ready = stack.pop()
+            op = term[0]
+            if ready or op in ("var", "in", "num", "ratio", "constant"):
+                yield term
+            else:
+                stack.append((term, True))
+                # A weighted gate passes the weight to ops.fma as an exact number.
+                for child in reversed(term[1:3] if op == "fma" else term[1:]):
+                    stack.append((child, False))
+
+    @cached_property
+    def _instructions(self):
+        assignments = [(name, tuple(self._postfix(expr))) for name, expr in self.statements]
+        results = [tuple(self._postfix(self.outputs[j])) for j in range(len(self.outputs))]
+        return assignments, results
+
+    def _operations(self):
+        assignments, results = self._instructions
+        for _, code in assignments:
+            yield from code
+        for code in results:
+            yield from code
+
     def divides(self):
-        def walk(node):
-            return node[0] == "div" or any(walk(a) for a in node[1:] if isinstance(a, tuple))
-        return any(walk(n) for _, n in self.statements) or any(walk(n) for n in self.outputs.values())
+        return any(node[0] == "div" for node in self._operations())
 
     def gates(self):
         """The number of weighted gates and multiply-adds."""
-        def walk(node):
-            own = node[0] in ("fma", "muladd")
-            return own + sum(walk(a) for a in node[1:] if isinstance(a, tuple))
-        return sum(walk(n) for _, n in self.statements) + sum(walk(n) for n in self.outputs.values())
+        return sum(node[0] in ("fma", "muladd") for node in self._operations())
 
     def run(self, ops, inputs, env=None):
         """Evaluate with the operations of ops on the given inputs, one sequence per input. The values of the
         named statements are left in env when a dictionary is passed."""
         env = {} if env is None else env
 
-        def value(node):
-            kind = node[0]
-            if kind == "var":
-                return env[node[1]]
-            if kind == "in":
-                return ops.input(inputs[node[1]][node[2]])
-            if kind == "num":
-                return ops.number(node[1])
-            if kind == "ratio":
-                return ops.ratio(node[1], node[2])
-            if kind == "constant":
-                return ops.constant(node[1], node[2])
-            if kind == "neg":
-                return ops.neg(value(node[1]))
-            if kind == "fma":
-                return ops.fma(value(node[1]), value(node[2]), node[3][1])
-            if kind == "muladd":
-                return ops.muladd(value(node[1]), value(node[2]), value(node[3]))
-            return getattr(ops, kind)(value(node[1]), value(node[2]))
+        def value(code):
+            stack = []
+            for term in code:
+                kind = term[0]
+                if kind == "var":
+                    stack.append(env[term[1]])
+                elif kind == "in":
+                    stack.append(ops.input(inputs[term[1]][term[2]]))
+                elif kind == "num":
+                    stack.append(ops.number(term[1]))
+                elif kind == "ratio":
+                    stack.append(ops.ratio(term[1], term[2]))
+                elif kind == "constant":
+                    stack.append(ops.constant(term[1], term[2]))
+                elif kind == "neg":
+                    stack[-1] = ops.neg(stack[-1])
+                elif kind == "muladd":
+                    w, v = stack.pop(), stack.pop()
+                    stack[-1] = ops.muladd(stack[-1], v, w)
+                else:
+                    v = stack.pop()
+                    if kind == "fma":
+                        stack[-1] = ops.fma(stack[-1], v, term[3][1])
+                    else:
+                        stack[-1] = getattr(ops, kind)(stack[-1], v)
+            result, = stack
+            return result
 
-        for name, node in self.statements:
-            env[name] = value(node)
-        return [value(self.outputs[j]) for j in range(len(self.outputs))]
+        assignments, results = self._instructions
+        for name, code in assignments:
+            env[name] = value(code)
+        return [value(code) for code in results]
 
     def exact(self, *rows):
         """The outputs at rational inputs, one sequence of coefficients per input."""
         return tuple(self.run(_Exact, rows))
+
+    @property
+    def divisor_label(self):
+        """A common denominator's name, or the selection rule if a map uses several."""
+        divisors = [op[2] for op in self._operations() if op[0] == "div"]
+        names = {op[1] for op in divisors if op[0] == "var"}
+        if len(names) == 1 and all(op[0] == "var" for op in divisors):
+            return next(iter(names))
+        return "minimum over all divisors"
+
+    def exact_and_divisors(self, *rows):
+        """Evaluate once in rational arithmetic and collect each divisor with its magnitude."""
+        trace = _DivisorTrace()
+        try:
+            values = tuple(value for value, _ in self.run(trace, rows))
+        except ZeroDivisionError:
+            if not trace.divisors or trace.divisors[-1][0]:
+                raise
+            values = None
+        return values, trace.divisors
 
     def magnitude(self, *rows):
         """The outputs at rational inputs evaluated with absolute values: every input, constant and divisor by
@@ -342,6 +419,15 @@ class _Magnitude:
     div = staticmethod(lambda a, b: (a[0] / b[0], a[1] / abs(b[0])))
     fma = staticmethod(lambda v, u, w: (v[0] + w * u[0], v[1] + abs(w) * u[1]))
     muladd = staticmethod(lambda x, y, w: (x[0] * y[0] + w[0], x[1] * y[1] + w[1]))
+
+
+class _DivisorTrace(_Magnitude):
+    def __init__(self):
+        self.divisors = []
+
+    def div(self, numerator, denominator):
+        self.divisors.append(denominator)
+        return _Magnitude.div(numerator, denominator)
 
 
 def round_to(value, dtype):

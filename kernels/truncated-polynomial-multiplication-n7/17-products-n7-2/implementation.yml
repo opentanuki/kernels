@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005690
+name: Truncated polynomial multiplication with seventeen products for n = 7
+algorithm_slug: short-polynomial-product-by-exponent-residues-modulo-three-and-toom-3-at-n-7
+placeholder_references: false
+map: M000310
+algorithm: A010264
+circuit: C011124
+abi_version: 3
+parameters: {n: 7}
+input_dimensions: [7, 7]
+output_dimension: 7
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n7_17_products_n7_2_f32
+  float64: ot_truncated_polynomial_multiplication_n7_17_products_n7_2_f64
+variants:
+  scalar: {kernel: K028446, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K028447, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K028448, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K028449, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K028450, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

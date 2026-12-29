@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005430
+name: Elementary abelian 2-group algebra squaring with eight products for n = 3
+algorithm_slug: squaring-in-the-group-algebra-of-mathbb-z-2-2-by-two-walsh-transforms-at-n-3
+placeholder_references: false
+map: M000615
+algorithm: A009160
+circuit: C009977
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_elementary_abelian_2_group_algebra_squaring_n3_8_products_n3_2_f32
+  float64: ot_elementary_abelian_2_group_algebra_squaring_n3_8_products_n3_2_f64
+variants:
+  scalar: {kernel: K027146, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027147, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027148, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K027149, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K027150, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

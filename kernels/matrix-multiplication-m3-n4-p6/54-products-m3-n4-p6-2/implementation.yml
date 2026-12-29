@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005562
+name: Matrix multiplication with 54 products for m = 3, n = 4, p = 6
+algorithm_slug: 3-by-4-by-6-matrix-multiplication-with-54-products-over-rings-in-which-2-is-invertible
+placeholder_references: false
+map: M000100
+algorithm: A009533
+circuit: C010364
+abi_version: 3
+parameters: {m: 3, n: 4, p: 6}
+input_dimensions: [12, 24]
+output_dimension: 18
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n4_p6_54_products_m3_n4_p6_2_f32
+  float64: ot_matrix_multiplication_m3_n4_p6_54_products_m3_n4_p6_2_f64
+variants:
+  scalar: {kernel: K027806, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027807, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027808, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K027809, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K027810, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

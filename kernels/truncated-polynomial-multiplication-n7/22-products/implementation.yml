@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005666
+name: Truncated polynomial multiplication with 22 products for n = 7
+algorithm_slug: short-polynomial-product-by-parity-splitting-with-schoolbook-base-cases-at-n-7
+placeholder_references: false
+map: M000310
+algorithm: A010213
+circuit: C011073
+abi_version: 3
+parameters: {n: 7}
+input_dimensions: [7, 7]
+output_dimension: 7
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n7_22_products_f32
+  float64: ot_truncated_polynomial_multiplication_n7_22_products_f64
+variants:
+  scalar: {kernel: K028326, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K028327, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K028328, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K028329, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K028330, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

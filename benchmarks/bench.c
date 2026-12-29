@@ -59,15 +59,28 @@ static const char *names[] = {"auto", "scalar", "sse2", "avx2", "avx512", "neon"
 #define OT_MAP(slug, fn, sphere) void fn(const long double *const *, long double *);
 #include "maps.inc"
 #undef OT_MAP
+#define OT_RESIDUE_MAP(slug, cases) extern const uint32_t cases[];
+#define OT_COMPLEX_MAP(slug, kind)
+#include "typed_maps.inc"
+#undef OT_RESIDUE_MAP
+#undef OT_COMPLEX_MAP
+typedef enum { REAL_MAP, PACKED_MAP, FOURIER, FUSION, ZERO_COUPLING } reference_kind;
 typedef struct {
     const char *slug;
     void (*reference)(const long double *const *, long double *);
     int sphere;
+    reference_kind kind;
+    const uint32_t *cases;
 } study;
 static const study studies[] = {
-#define OT_MAP(slug, fn, sphere) {slug, fn, sphere},
+#define OT_MAP(slug, fn, sphere) {slug, fn, sphere, REAL_MAP, NULL},
 #include "maps.inc"
 #undef OT_MAP
+#define OT_RESIDUE_MAP(slug, cases) {slug, NULL, 0, PACKED_MAP, cases},
+#define OT_COMPLEX_MAP(slug, kind) {slug, NULL, 0, kind, NULL},
+#include "typed_maps.inc"
+#undef OT_RESIDUE_MAP
+#undef OT_COMPLEX_MAP
 };
 #define MAP_COUNT (sizeof studies / sizeof *studies)
 
@@ -78,6 +91,8 @@ static void *allocate(size_t count, size_t width, size_t bytes) {
     return p;
 }
 
+#define REGISTRY(name) ot_implementation_##name
+#define DTYPE "float64"
 #define REAL double
 #define FIELD f64
 #define PLANAR_FIELD planar_f64
@@ -85,6 +100,7 @@ static void *allocate(size_t count, size_t width, size_t bytes) {
 #define BENCH bench64
 #define OBSERVE observe64
 #include "timing.inc"
+#define DTYPE "float32"
 #define REAL float
 #define FIELD f32
 #define PLANAR_FIELD planar_f32
@@ -93,6 +109,97 @@ static void *allocate(size_t count, size_t width, size_t bytes) {
 #define OBSERVE observe32
 #include "timing.inc"
 
+#undef REGISTRY
+
+#define REGISTRY(name) ot_residue_implementation_##name
+#define TIMING_RESIDUE
+#define DTYPE "uint64"
+#define REAL uint64_t
+#define FIELD rows
+#define PLANAR_FIELD planar
+#define PLANARIZE planarize_u64
+#define BENCH bench_u64
+#define OBSERVE observe_u64
+#include "timing.inc"
+#undef TIMING_RESIDUE
+#undef REGISTRY
+
+/* A pair is one coefficient in either layout. Compute each matrix entry
+ * independently of the circuit, using the transform's defining angles. */
+typedef float pair32[2];
+typedef double pair64[2];
+
+static void complex_weight(reference_kind kind, size_t n, size_t j, size_t k,
+                           long double *real, long double *imag) {
+    const long double pi = acosl(-1.0L);
+    if (kind == FOURIER) {
+        const long double angle = -2 * pi * ((j * k) % n) / n;
+        *real = cosl(angle);
+        *imag = sinl(angle);
+    } else if (kind == FUSION) {
+        const long double angle = pi * (j + 1) / (n + 1);
+        *real = sinl((k + 1) * angle) / sinl(angle);
+        *imag = 0;
+    } else {
+        if (kind != ZERO_COUPLING) exit(2);
+        *real = *imag = 0;
+    }
+}
+
+#define REGISTRY(name) ot_complex_implementation_##name
+#define TIMING_COMPLEX
+#define DTYPE "complex64"
+#define REAL pair32
+#define FIELD c64
+#define PLANAR_FIELD planar_c64
+#define PLANARIZE planarize_c64
+#define BENCH bench_c64
+#define OBSERVE observe_c64
+#include "timing.inc"
+#define DTYPE "complex128"
+#define REAL pair64
+#define FIELD c128
+#define PLANAR_FIELD planar_c128
+#define PLANARIZE planarize_c128
+#define BENCH bench_c128
+#define OBSERVE observe_c128
+#include "timing.inc"
+#undef TIMING_COMPLEX
+#undef REGISTRY
+
+static void typed_metadata(const study *map) {
+    int packed = map->kind == PACKED_MAP;
+    size_t count = packed ? ot_residue_implementation_count() : ot_complex_implementation_count();
+    int (*available)(size_t, int) = packed ? ot_residue_implementation_available
+                                          : ot_complex_implementation_available;
+    int first = 1;
+    for (size_t i = 0; i < count; ++i) {
+        const ot_residue_implementation_info *r = packed ? ot_residue_implementation_at(i) : NULL;
+        const ot_complex_implementation_info *c = packed ? NULL : ot_complex_implementation_at(i);
+        if (strcmp(packed ? r->map : c->map, map->slug)) continue;
+        const char *const *kernels = packed ? r->kernels : c->kernels;
+        printf("%s\"%s\":{\"id\":\"%s\",\"algorithm\":\"%s\",\"kernels\":{",
+               first ? "" : ",", packed ? r->slug : c->slug, packed ? r->id : c->id,
+               packed ? r->algorithm : c->algorithm);
+        for (int k = OT_SCALAR; k <= OT_NEON; ++k)
+            if (kernels[k]) printf("%s\"%s\":\"%s\"", k == OT_SCALAR ? "" : ",", names[k], kernels[k]);
+        printf("},\"fused_multiply_add\":{");
+        for (int k = OT_SCALAR; k <= OT_NEON; ++k)
+            if (kernels[k]) printf("%s\"%s\":false", k == OT_SCALAR ? "" : ",", names[k]);
+        printf("},\"precisions\":[");
+        if (packed) printf("\"uint64\"");
+        else printf("%s%s%s", c->c64 ? "\"complex64\"" : "", c->c64 && c->c128 ? "," : "",
+                    c->c128 ? "\"complex128\"" : "");
+        printf("],\"backends\":[");
+        for (int k = OT_AUTO; k <= OT_NEON; ++k)
+            if (available(i, k)) printf("%s\"%s\"", k ? "," : "", names[k]);
+        int planar = packed ? !!r->planar : !!(c->planar_c64 || c->planar_c128);
+        printf("],\"layouts\":[\"rows\"%s]}", planar ? ",\"planar\"" : "");
+        first = 0;
+    }
+    printf("},\"arithmetic\":\"%s\"}\n", packed ? "residue" : "complex");
+}
+
 static void metadata(const study *map) {
     printf("{\"compiler\":\"%s\",\"build_type\":\"%s\","
            "\"long_double_bits\":%d,\"map\":\"%s\",\"backends\":[",
@@ -100,6 +207,10 @@ static void metadata(const study *map) {
     for (int k = OT_AUTO; k <= OT_NEON; ++k)
         if (ot_available(k)) printf("%s\"%s\"", k ? "," : "", names[k]);
     printf("],\"implementations\":{");
+    if (map->kind != REAL_MAP) {
+        typed_metadata(map);
+        return;
+    }
     int first = 1;
     for (size_t i = 0; i < ot_implementation_count(); ++i) {
         const ot_implementation_info *info = ot_implementation_at(i);
@@ -157,7 +268,14 @@ int main(int argc, char **argv) {
         !(ms >= 0.1 && ms <= 60000)) return 2;
     puts("implementation,dtype,backend,layout,selected,kernel,block,position,stack_offset,passes,"
          "products,elapsed_ns,mean_abs_error,max_abs_error,checksum");
-    bench32(map, (size_t)n, (int)blocks, ms/1000);
-    bench64(map, (size_t)n, (int)blocks, ms/1000);
+    if (map->kind == REAL_MAP) {
+        bench32(map, (size_t)n, (int)blocks, ms/1000);
+        bench64(map, (size_t)n, (int)blocks, ms/1000);
+    } else if (map->kind == PACKED_MAP) {
+        bench_u64(map, (size_t)n, (int)blocks, ms/1000);
+    } else {
+        bench_c64(map, (size_t)n, (int)blocks, ms/1000);
+        bench_c128(map, (size_t)n, (int)blocks, ms/1000);
+    }
     return 0;
 }

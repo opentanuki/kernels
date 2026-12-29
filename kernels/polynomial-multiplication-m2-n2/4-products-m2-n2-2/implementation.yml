@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005718
+name: Polynomial multiplication with four products for m = 2, n = 2
+algorithm_slug: polynomial-multiplication-by-recursive-hankel-matrix-vector-products-at-m-2-n-2
+placeholder_references: false
+map: M000020
+algorithm: A010643
+circuit: C011509
+abi_version: 3
+parameters: {m: 2, n: 2}
+input_dimensions: [2, 2]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m2_n2_4_products_m2_n2_2_f32
+  float64: ot_polynomial_multiplication_m2_n2_4_products_m2_n2_2_f64
+variants:
+  scalar: {kernel: K028586, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K028587, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K028588, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K028589, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K028590, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

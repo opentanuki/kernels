@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005467
+name: Cyclic convolution with eight products for n = 6
+algorithm_slug: cyclic-convolution-of-length-five-over-cyclotomic-factors-with-8-products-at-n-6
+placeholder_references: false
+map: M001250
+algorithm: A009273
+circuit: C010091
+abi_version: 3
+parameters: {n: 6}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cyclic_convolution_n6_8_products_n6_2_f32
+  float64: ot_cyclic_convolution_n6_8_products_n6_2_f64
+variants:
+  scalar: {kernel: K027331, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027332, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027333, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K027334, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K027335, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

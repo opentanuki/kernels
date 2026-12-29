@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005508
+name: Discrete sine transform of type IV with zero products for n = 8
+algorithm_slug: eight-point-type-iv-sine-transform-by-a-structural-sparse-factorization-at-n-8
+placeholder_references: false
+map: M001270
+algorithm: A009351
+circuit: C010169
+abi_version: 3
+parameters: {n: 8}
+input_dimensions: [8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_discrete_sine_transform_iv_n8_0_products_n8_2_f32
+  float64: ot_discrete_sine_transform_iv_n8_0_products_n8_2_f64
+variants:
+  scalar: {kernel: K027536, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027537, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027538, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K027539, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K027540, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -63,9 +63,13 @@ def run(output, samples, seed, map_slug=None):
         map_slug = maps[0]
     if map_slug not in maps:
         raise ValueError(f"choose --map from {maps}")
+    implementations = ot.implementations(map_slug)
+    if any(m.residue_modulus is not None or any(t.startswith("complex") for t in m.precisions)
+           for m in implementations):
+        from . import typed
+        return typed.run(output, samples, seed, map_slug, implementations)
     profile = import_module(".maps." + map_slug.replace("-", "_"), package=__package__)
     scale = getattr(profile, "scale", None)
-    implementations = ot.implementations(map_slug)
     bodies = {k.slug: implementation_body(map_slug, k.slug) for k in implementations}
     domain = any(record.get("input_domain") for _, record in manifests(map_slug))
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -78,8 +82,11 @@ def run(output, samples, seed, map_slug=None):
             methods = [k for k in implementations if dtype.__name__ in k.precisions]
             if not methods:
                 continue
+            start = len(groups)
             for family, *inputs in profile.corpus(dtype, samples, seed):
                 count = len(inputs[0])
+                if count == 0:
+                    continue
                 baseline = profile.direct(*inputs)
                 if (baseline.shape != (count, methods[0].output_dimension)
                         or baseline.dtype != dtype or not np.isfinite(baseline).all()):
@@ -128,6 +135,8 @@ def run(output, samples, seed, map_slug=None):
                     rows.append(case)
                     archive.write(json.dumps(case, allow_nan=False, separators=(",", ":")) + "\n")
                 groups.append(summarize(dtype.__name__, family, rows))
+            if len(groups) == start:
+                raise ArithmeticError(f"No in-domain samples for {map_slug}/{dtype.__name__}")
 
     doc = dict(
         schema="opentanuki-stability-6", map=map_slug,

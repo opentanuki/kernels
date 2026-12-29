@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005938
+name: Matrix multiplication with 103 products for m = 3, n = 4, p = 11
+algorithm_slug: 3-by-4-by-11-matrix-multiplication-with-103-products-over-rings-in-which-2-is-invertible
+placeholder_references: false
+map: M000100
+algorithm: A009605
+circuit: C010437
+abi_version: 3
+parameters: {m: 3, n: 4, p: 11}
+input_dimensions: [12, 44]
+output_dimension: 33
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n4_p11_103_products_f32
+  float64: ot_matrix_multiplication_m3_n4_p11_103_products_f64
+variants:
+  scalar: {kernel: K029686, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029687, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029688, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K029689, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K029690, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

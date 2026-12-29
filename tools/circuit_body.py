@@ -280,8 +280,17 @@ def render(program, inputs=None, output=None, separate=False, source="the circui
         else:
             value = f"{literal(w)}*{x.text}"
             counts["scalings"] += 1
+        # Name an intermediate value when nesting many weighted gates.
+        # The next gate still takes the running partial sum as its first input.
+        depth = value.count("OT_FMA(")
         for w, u in rest:
+            if depth >= 48:
+                name = local(f"partial_sum_{len(body)}")
+                body.append(f"    const V {name} = {value};")
+                value, depth = name, 0
+            previous = counts["weighted"]
             value = gate(value, w, u)
+            depth += counts["weighted"] - previous
         return value
 
     body, assigned, phase = [], set(), None

@@ -3,7 +3,7 @@
  * takes rows i to i + batch of planar buffers with the given stride. */
 static NOINLINE double OBSERVE(REAL *const *inputs, REAL *out,
                                size_t batch, size_t rows, size_t passes, int backend,
-                               size_t offset, const ot_implementation_info *info, int planar, size_t stride) {
+                               size_t offset, const REGISTRY(info) *info, int planar, size_t stride) {
     volatile unsigned char *pad = STACK_BYTES(offset + 1);
     pad[0] = 0;
     ot_rows evaluate = info->FIELD;
@@ -34,23 +34,28 @@ static NOINLINE double OBSERVE(REAL *const *inputs, REAL *out,
 static void PLANARIZE(REAL *to, const REAL *from, size_t n, size_t stride, size_t width, int back) {
     for (size_t i = 0; i < n; ++i)
         for (size_t j = 0; j < width; ++j) {
+#ifdef TIMING_COMPLEX
+            if (back) memcpy(to[width*i + j], from[stride*j + i], sizeof(REAL));
+            else memcpy(to[stride*j + i], from[width*i + j], sizeof(REAL));
+#else
             if (back) to[width*i + j] = from[stride*j + i];
             else to[stride*j + i] = from[width*i + j];
+#endif
         }
 }
 
 static void BENCH(const study *map, size_t batch, int blocks, double target) {
     struct method {
         size_t index;
-        const ot_implementation_info *info;
+        const REGISTRY(info) *info;
         REAL *ref;
         long double sum, worst;
         uint64_t digest;
     };
-    struct method *methods = allocate(ot_implementation_count(), 1, sizeof *methods);
+    struct method *methods = allocate(REGISTRY(count)(), 1, sizeof *methods);
     size_t count = 0;
-    for (size_t i = 0; i < ot_implementation_count(); ++i) {
-        const ot_implementation_info *info = ot_implementation_at(i);
+    for (size_t i = 0; i < REGISTRY(count)(); ++i) {
+        const REGISTRY(info) *info = REGISTRY(at)(i);
         if (strcmp(map->slug, info->map) || !info->FIELD) continue;
         methods[count].index = i;
         methods[count++].info = info;
@@ -77,11 +82,27 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
     REAL *out = allocate(n, output, sizeof(REAL));
     REAL *pout = allocate(stride, output, sizeof(REAL));
     size_t bytes = n * output * sizeof(REAL);
+#ifdef TIMING_RESIDUE
+    size_t width = output;
+    for (size_t k = 0; k < arity; ++k) width += dims[k];
+    for (size_t i = 0; i < n; ++i) {
+        const uint32_t *cursor = map->cases + (i % 256) * width;
+        for (size_t k = 0; k < arity; ++k)
+            for (size_t j = 0; j < dims[k]; ++j)
+                rows[k][i*dims[k]+j] = *cursor++;
+    }
+#else
     /* Coefficient j of every input of row i precedes coefficient j + 1. */
     uint64_t state = 44;
     for (size_t i = 0; i < n; ++i)
         for (size_t j = 0; j < widest; ++j)
             for (size_t k = 0; k < arity; ++k)
+#ifdef TIMING_COMPLEX
+                if (j < dims[k]) {
+                    rows[k][i*dims[k]+j][0] = operand(&state);
+                    rows[k][i*dims[k]+j][1] = operand(&state);
+                }
+#else
                 if (j < dims[k]) rows[k][i*dims[k]+j] = (REAL)operand(&state);
     /* Rows of a map on the unit sphere are scaled to unit length in long double. */
     if (map->sphere)
@@ -91,6 +112,8 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
             s = sqrtl(s);
             for (size_t j = 0; j < dims[0] && s > 0; ++j) rows[0][i*dims[0]+j] = (REAL)(rows[0][i*dims[0]+j] / s);
         }
+#endif
+#endif
     for (size_t k = 0; k < arity; ++k) PLANARIZE(planes[k], rows[k], n, stride, dims[k], 0);
     for (size_t m = 0; m < count; ++m) {
         struct method *method = &methods[m];
@@ -98,6 +121,50 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
         if (method->info->FIELD(in, method->ref, n, OT_SCALAR)) exit(2);
         method->digest = checksum(method->ref, bytes);
     }
+#ifdef TIMING_RESIDUE
+    for (size_t i = 0; i < n; ++i) {
+        const uint32_t *expected = map->cases + (i % 256 + 1) * width - output;
+        for (size_t m = 0; m < count; ++m)
+            for (size_t j = 0; j < output; ++j)
+                if (methods[m].ref[output*i+j] != expected[j]) {
+                    fprintf(stderr, "Incorrect residue for %s at row %zu, coordinate %zu\n",
+                            methods[m].info->id, i, j);
+                    exit(1);
+                }
+    }
+#elif defined(TIMING_COMPLEX)
+    /* Store the defining matrix once, then apply it to each rounded input. */
+    long double *wr = allocate(output, dims[0], sizeof *wr);
+    long double *wi = allocate(output, dims[0], sizeof *wi);
+    for (size_t j = 0; j < output; ++j)
+        for (size_t k = 0; k < dims[0]; ++k)
+            complex_weight(map->kind, dims[0], j, k, wr+j*dims[0]+k, wi+j*dims[0]+k);
+    for (size_t i = 0; i < n; ++i)
+        for (size_t j = 0; j < output; ++j) {
+            long double re = 0, im = 0, scale = 0;
+            for (size_t k = 0; k < dims[0]; ++k) {
+                long double a = rows[0][i*dims[0]+k][0], b = rows[0][i*dims[0]+k][1];
+                long double u = wr[j*dims[0]+k], v = wi[j*dims[0]+k];
+                re += a*u - b*v;
+                im += a*v + b*u;
+                scale += hypotl(a, b) * hypotl(u, v);
+            }
+            long double eps = sizeof(REAL) == 2*sizeof(float) ? FLT_EPSILON : DBL_EPSILON;
+            for (size_t m = 0; m < count; ++m) {
+                struct method *method = &methods[m];
+                long double e = hypotl(re - method->ref[output*i+j][0], im - method->ref[output*i+j][1]);
+                if (!isfinite(e) || e > (8 + dims[0]) * eps * scale) {
+                    fprintf(stderr, "Incorrect complex result for %s at row %zu, coordinate %zu\n",
+                            method->info->id, i, j);
+                    exit(1);
+                }
+                if (e > method->worst) method->worst = e;
+                method->sum += e;
+            }
+        }
+    free(wr);
+    free(wi);
+#else
     long double *x[OT_MAX_ARITY];
     for (size_t k = 0; k < arity; ++k) x[k] = allocate(1, dims[k], sizeof **x);
     long double *z = allocate(1, output, sizeof *z);
@@ -117,6 +184,7 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
     }
     for (size_t k = 0; k < arity; ++k) free(x[k]);
     free(z);
+#endif
 
     struct task { struct method *method; int backend, planar; size_t passes; };
     struct task *order = allocate(count, 2*(OT_NEON+1), sizeof *order);
@@ -129,7 +197,7 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
     for (int k = OT_AUTO; k <= OT_NEON; ++k) {
         for (size_t m = 0; m < count; ++m) {
             struct method *method = &methods[m];
-            if (!ot_implementation_available(method->index, k)) continue;
+            if (!REGISTRY(available)(method->index, k)) continue;
             for (int planar = 0; planar <= !!method->info->PLANAR_FIELD; ++planar) {
                 struct task t = {method, k, planar, 2};
                 RUN(t, 2, 0);
@@ -150,13 +218,19 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
             struct method *m = t.method;
             int k = t.backend;
             /* Automatic selection runs the kernel of the selected backend. */
-            int selected = k == OT_AUTO ? ot_implementation_select(m->index, batch, sizeof(REAL)) : k;
-            const char *kernel = k == OT_AUTO ? ot_implementation_kernel(m->index, batch, sizeof(REAL))
+#ifdef TIMING_RESIDUE
+            int selected = k == OT_AUTO ? REGISTRY(select)(m->index, batch) : k;
+            const char *kernel = selected > OT_AUTO ? m->info->kernels[selected] : NULL;
+#else
+            int selected = k == OT_AUTO ? REGISTRY(select)(m->index, batch, sizeof(REAL)) : k;
+            const char *kernel = k == OT_AUTO ? REGISTRY(kernel)(m->index, batch, sizeof(REAL))
                                               : m->info->kernels[k];
+#endif
+            if (!kernel) exit(2);
             double elapsed = RUN(t, t.passes, offset);
             VERIFY(t, "Scalar mismatch for %s/%s in block %d\n", m->info->slug, names[k], block);
-            printf("%s,float%zu,%s,%s,%s,%s,%d,%zu,%zu,%zu,%zu,%.0f,%.12g,%.12g,%016" PRIx64 "\n",
-                   m->info->slug, 8*sizeof(REAL), names[k], t.planar ? "planar" : "rows",
+            printf("%s,%s,%s,%s,%s,%s,%d,%zu,%zu,%zu,%zu,%.0f,%.12g,%.12g,%016" PRIx64 "\n",
+                   m->info->slug, DTYPE, names[k], t.planar ? "planar" : "rows",
                    names[selected], kernel, block, i, offset,
                    t.passes, t.passes*n, elapsed*1e9,
                    (double)(m->sum/(output*n)), (double)m->worst, m->digest);
@@ -171,6 +245,7 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
     }
     free(order); free(methods); free(pout); free(out);
 }
+#undef DTYPE
 #undef REAL
 #undef FIELD
 #undef PLANAR_FIELD

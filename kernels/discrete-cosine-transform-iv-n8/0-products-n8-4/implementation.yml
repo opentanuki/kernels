@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005476
+name: Discrete cosine transform of type IV with zero products for n = 8
+algorithm_slug: eight-point-type-iv-cosine-transform-by-unscaled-split-radix-recursion
+placeholder_references: false
+map: M001266
+algorithm: A009294
+circuit: C010112
+abi_version: 3
+parameters: {n: 8}
+input_dimensions: [8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_discrete_cosine_transform_iv_n8_0_products_n8_4_f32
+  float64: ot_discrete_cosine_transform_iv_n8_0_products_n8_4_f64
+variants:
+  scalar: {kernel: K027376, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027377, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027378, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K027379, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K027380, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

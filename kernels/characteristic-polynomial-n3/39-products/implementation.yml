@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005810
+name: Characteristic polynomial with 39 products for n = 3
+algorithm_slug: three-by-three-characteristic-polynomial-by-csankys-method-with-grouped-traces-at-n-3
+placeholder_references: false
+map: M001104
+algorithm: A010875
+circuit: C011747
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [9]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_characteristic_polynomial_n3_39_products_f32
+  float64: ot_characteristic_polynomial_n3_39_products_f64
+variants:
+  scalar: {kernel: K029046, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029047, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029048, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K029049, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K029050, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

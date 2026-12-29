@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005714
+name: Cayley-Dickson multiplication with 148 products for n = 4
+algorithm_slug: quasilinear-cayley-dickson-multiplication-with-a-20-term-octonion-base-case
+placeholder_references: false
+map: M000013
+algorithm: A010632
+circuit: C011498
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cayley_dickson_multiplication_n4_148_products_f32
+  float64: ot_cayley_dickson_multiplication_n4_148_products_f64
+variants:
+  scalar: {kernel: K028566, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K028567, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K028568, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K028569, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K028570, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

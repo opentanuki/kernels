@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005404
+name: Product of two diagonal-plus-skew matrices with six products for n = 2
+algorithm_slug: product-of-two-diagonal-plus-skew-2-by-2-matrices-with-six-integral-products
+placeholder_references: false
+map: M000212
+algorithm: A009116
+circuit: C009933
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [3, 3]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_product_of_two_diagonal_plus_skew_matrices_n2_6_products_f32
+  float64: ot_product_of_two_diagonal_plus_skew_matrices_n2_6_products_f64
+variants:
+  scalar: {kernel: K027016, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027017, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027018, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K027019, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K027020, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

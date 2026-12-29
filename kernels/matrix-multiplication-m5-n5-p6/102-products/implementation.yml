@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005921
+name: Matrix multiplication with 102 products for m = 5, n = 5, p = 6
+algorithm_slug: 2-by-3-by-3-matrix-multiplication-with-15-products-shared-by-column-pairs-at-m-5-n-5-p-6
+placeholder_references: false
+map: M000100
+algorithm: A009490
+circuit: C010320
+abi_version: 3
+parameters: {m: 5, n: 5, p: 6}
+input_dimensions: [25, 30]
+output_dimension: 30
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m5_n5_p6_102_products_f32
+  float64: ot_matrix_multiplication_m5_n5_p6_102_products_f64
+variants:
+  scalar: {kernel: K029601, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029602, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029603, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K029604, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K029605, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

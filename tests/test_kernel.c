@@ -90,7 +90,12 @@ static int check_kernels(size_t index, const ot_implementation_info *info) {
 }
 
 int main(void) {
+#ifdef OT_TEST_COUNT
+    CHECK(ot_implementation_count() + ot_residue_implementation_count() +
+          ot_complex_implementation_count() == OT_TEST_COUNT);
+#else
     CHECK(ot_implementation_count() >= 3);
+#endif
     CHECK(!ot_implementation_at(ot_implementation_count()));
     CHECK(!ot_implementation_available(SIZE_MAX, OT_SCALAR));
     CHECK(ot_implementation_select(SIZE_MAX, 1, 4) == -1);
@@ -121,9 +126,15 @@ int main(void) {
                     CHECK(!info->kernels[k] || !other->kernels[m] || strcmp(info->kernels[k], other->kernels[m]));
         }
     }
+#if !defined(OT_TEST_COUNT) || defined(OT_TEST_I000001)
     CHECK(check_kernel(ot_pentarnion_mul_f32, ot_pentarnion_mul_f64) == 0);
+#endif
+#if !defined(OT_TEST_COUNT) || defined(OT_TEST_I000002)
     CHECK(check_kernel(ot_pentarnion_mul_guarded44_f32, ot_pentarnion_mul_guarded44_f64) == 0);
+#endif
+#if !defined(OT_TEST_COUNT) || defined(OT_TEST_I000003)
     CHECK(check_kernel(ot_pentarnion_mul_direct_f32, ot_pentarnion_mul_direct_f64) == 0);
+#endif
     /* The Studio circuit fuses its weighted gates where the instruction set
      * allows. The direct formula has no weighted gates. */
     for (size_t i = 0; i < ot_implementation_count(); ++i) {

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005675
+name: Truncated polynomial multiplication with 92 products for n = 17
+algorithm_slug: short-polynomial-product-by-parity-splitting-with-schoolbook-base-cases-at-n-17
+placeholder_references: false
+map: M000310
+algorithm: A010235
+circuit: C011095
+abi_version: 3
+parameters: {n: 17}
+input_dimensions: [17, 17]
+output_dimension: 17
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n17_92_products_f32
+  float64: ot_truncated_polynomial_multiplication_n17_92_products_f64
+variants:
+  scalar: {kernel: K028371, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K028372, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K028373, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K028374, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K028375, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

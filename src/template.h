@@ -132,7 +132,7 @@ _Static_assert((0 OT_INPUTS(OT_MASK_)) == (~0ull >> (64 - OT_ARITY)),
 #define OT_STORE5_F64(p, v) ((void)0)
 #endif
 
-#if OT_F32
+#if OT_F32 && !defined(OT_WIDE_INVERSE)
 #define OT_REAL float
 #define OT_UINT uint32_t
 #define OT_SUFFIX f32
@@ -164,4 +164,8 @@ _Static_assert((0 OT_INPUTS(OT_MASK_)) == (~0ull >> (64 - OT_ARITY)),
 #define OT_PLANAR_FUNCTION OT_PLANAR_IMPL(f64)
 #define OT_PLANAR_TAIL OT_SCALAR_PLANAR_IMPL(f64)
 #include "batch.inc"
+#endif
+
+#if OT_F32 && defined(OT_WIDE_INVERSE)
+#include "wide_inverse.inc"
 #endif

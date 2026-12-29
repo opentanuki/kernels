@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005862
+name: Constacyclic convolution with four products for c = 1, n = 3
+algorithm_slug: winograds-four-product-cyclic-convolution-of-length-3
+placeholder_references: false
+map: M000311
+algorithm: A008925
+circuit: C009719
+abi_version: 3
+parameters: {n: 3, c: 1}
+input_dimensions: [3, 3]
+output_dimension: 3
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_constacyclic_convolution_c1_n3_4_products_f32
+  float64: ot_constacyclic_convolution_c1_n3_4_products_f64
+variants:
+  scalar: {kernel: K029306, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029307, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029308, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K029309, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K029310, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

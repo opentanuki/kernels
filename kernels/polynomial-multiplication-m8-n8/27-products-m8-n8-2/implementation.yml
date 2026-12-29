@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005652
+name: Polynomial multiplication with 27 products for m = 8, n = 8
+algorithm_slug: polynomial-multiplication-by-nested-karatsuba-transforms-with-overlap-add-at-m-8-n-8
+placeholder_references: false
+map: M000020
+algorithm: A010055
+circuit: C010923
+abi_version: 3
+parameters: {m: 8, n: 8}
+input_dimensions: [8, 8]
+output_dimension: 15
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m8_n8_27_products_m8_n8_2_f32
+  float64: ot_polynomial_multiplication_m8_n8_27_products_m8_n8_2_f64
+variants:
+  scalar: {kernel: K028256, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K028257, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K028258, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K028259, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K028260, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

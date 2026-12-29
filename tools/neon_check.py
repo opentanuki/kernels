@@ -38,6 +38,9 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from body import header_names  # noqa: E402
+from complex_registry import COMPLEX_TYPES, is_complex  # noqa: E402
+import complex_reference  # noqa: E402
+import residue_reference  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZES = (1, 2, 3, 4, 5, 7, 8, 9, 16, 17, 67)
@@ -97,6 +100,8 @@ def definitions(record, variant):
             *(f"OT_INPUT_DIMENSION_{i}={n}" for i, n in enumerate(dims)),
             f"OT_OUTPUT_DIMENSION={record['output_dimension']}",
             f"OT_F32={int('float32' in record['symbols'])}", f"OT_F64={int('float64' in record['symbols'])}",
+            *(f"OT_{suffix.upper()}={int(dtype in record['symbols'])}"
+              for dtype, (_, suffix) in COMPLEX_TYPES.items() if is_complex(record)),
             f"OT_PLANAR={int(bool(record.get('planar')))}"]
 
 
@@ -220,7 +225,7 @@ static float in32[ARITY][{max_in}];
 static double out_s64[{max_out}], out_v64[{max_out}];
 static float out_s32[{max_out}], out_v32[{max_out}];
 
-#if HAS_REFERENCE
+#if HAS_REFERENCE && !defined(OT_COMPLEX_REFERENCE)
 static void reference(const double *const *inputs, double *{out_name}) {{
     typedef double V;
 {bindings}
@@ -397,6 +402,10 @@ def body_text(directory):
 
 def harness(record, directory, vector):
     """The C text of the harness for one implementation, with the given vector kernel or none."""
+    if record.get("residue"):
+        return RUNTIME + residue_reference.harness(record, vector, SIZES)
+    if is_complex(record):
+        return RUNTIME + complex_reference.harness(record, vector, SIZES, HARNESS)
     dims = record["input_dimensions"]
     output = record["output_dimension"]
     map_directory = Path(directory).parent
@@ -460,7 +469,7 @@ def compile_program(clang, arch, record, directory, backends, work, harness_text
     _run([*common, "-fno-builtin", "-fno-math-errno", "-c", str(source), "-o", str(obj)],
          f"compiling the harness for {arch}")
     program = work / f"check-{arch}"
-    _run([clang, f"--target={target}", "-fuse-ld=lld", "-nostdlib", "-static", "-Wl,-e,_start",
+    _run([clang, f"--target={target}", "-fuse-ld=lld", "-nostdlib", "-static", "-Wl,--threads=1", "-Wl,-e,_start",
           *map(str, objects), str(obj), "-o", str(program)], f"linking for {arch}")
     return program
 
@@ -511,11 +520,14 @@ def check(directory, keep=None):
                                    harness(record, directory, host_vector["kernel"] if host_vector else None))
             on_arm = _execute([qemu, str(arm)])
             on_host = _execute([str(host)])
-        except (RuntimeError, subprocess.TimeoutExpired) as error:
+        except (RuntimeError, ValueError, ArithmeticError, subprocess.TimeoutExpired) as error:
             return Result(record["id"], name, False, str(error))
     problems = []
     if on_arm["reference"] != "0":
-        problems.append(f"{on_arm['reference']} double-precision outputs differ from the reference definition")
+        if record.get("residue"):
+            problems.append(f"{on_arm['reference']} errors against the exact residue reference")
+        else:
+            problems.append(f"{on_arm['reference']} double-precision outputs differ from the reference definition")
     if on_arm["scalar"] != on_host["scalar"]:
         problems.append("the AArch64 scalar kernel differs from the x86-64 scalar kernel")
     if muladd:
@@ -533,8 +545,10 @@ def check(directory, keep=None):
         how = "equal to the scalar kernel byte for byte"
     if problems:
         return Result(record["id"], name, False, "; ".join(problems))
-    reference = ("reference within tolerance" if (Path(directory).parent / "definition.inc").is_file()
+    reference = ("reference within tolerance" if is_complex(record) or (Path(directory).parent / "definition.inc").is_file()
                  else "no reference definition")
+    if record.get("residue"):
+        reference = "equal to the exact residue reference"
     detail = f"NEON {how} on {on_arm['values']} values, scalar equal across architectures, {reference}"
     return Result(record["id"], name, True, detail)
 

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005442
+name: Group algebra multiplication for the dihedral groups with two products for N = 1
+algorithm_slug: dihedral-group-algebra-multiplication-for-order-2-by-its-two-characters
+placeholder_references: false
+map: M001007
+algorithm: A009188
+circuit: C010005
+abi_version: 3
+parameters: {N: 1}
+input_dimensions: [2, 2]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_dihedral_group_algebra_multiplication_n1_2_products_n1_2_f32
+  float64: ot_dihedral_group_algebra_multiplication_n1_2_products_n1_2_f64
+variants:
+  scalar: {kernel: K027206, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027207, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027208, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K027209, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K027210, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005831
+name: Polynomial multiplication with six products for m = 3, n = 3
+algorithm_slug: polynomial-multiplication-by-recursive-splitting-into-two-or-three-blocks-at-m-3-n-3
+placeholder_references: false
+map: M000020
+algorithm: A010981
+circuit: C011852
+abi_version: 3
+parameters: {m: 3, n: 3}
+input_dimensions: [3, 3]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m3_n3_6_products_m3_n3_4_f32
+  float64: ot_polynomial_multiplication_m3_n3_6_products_m3_n3_4_f64
+variants:
+  scalar: {kernel: K029151, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029152, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029153, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K029154, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K029155, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

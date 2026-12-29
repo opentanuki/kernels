@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005304
+name: Dyadic convolution with eight products for n = 3
+algorithm_slug: dyadic-convolution-by-fast-walsh-hadamard-transforms-at-n-3
+placeholder_references: false
+map: M000015
+algorithm: A008976
+circuit: C009786
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [8, 8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_dyadic_convolution_n3_8_products_f32
+  float64: ot_dyadic_convolution_n3_8_products_f64
+variants:
+  scalar: {kernel: K026516, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K026517, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K026518, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K026519, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K026520, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005435
+name: Elementary abelian 2-group algebra squaring with sixteen products for n = 4
+algorithm_slug: squaring-in-the-group-algebra-of-mathbb-z-2-2-by-two-walsh-transforms-at-n-4
+placeholder_references: false
+map: M000615
+algorithm: A009167
+circuit: C009984
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_elementary_abelian_2_group_algebra_squaring_n4_16_products_n4_2_f32
+  float64: ot_elementary_abelian_2_group_algebra_squaring_n4_16_products_n4_2_f64
+variants:
+  scalar: {kernel: K027171, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027172, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027173, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K027174, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K027175, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

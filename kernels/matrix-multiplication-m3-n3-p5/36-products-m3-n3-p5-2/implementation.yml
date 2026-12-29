@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005578
+name: Matrix multiplication with 36 products for m = 3, n = 3, p = 5
+algorithm_slug: 3-by-3-by-5-matrix-multiplication-with-36-products-and-185-additions
+placeholder_references: false
+map: M000100
+algorithm: A009602
+circuit: C010434
+abi_version: 3
+parameters: {m: 3, n: 3, p: 5}
+input_dimensions: [9, 15]
+output_dimension: 15
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n3_p5_36_products_m3_n3_p5_2_f32
+  float64: ot_matrix_multiplication_m3_n3_p5_36_products_m3_n3_p5_2_f64
+variants:
+  scalar: {kernel: K027886, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K027887, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K027888, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K027889, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K027890, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

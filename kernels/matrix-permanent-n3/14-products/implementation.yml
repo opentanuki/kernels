@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005827
+name: Matrix permanent with fourteen products for n = 3
+algorithm_slug: rysers-inclusion-exclusion-formula-for-the-3-by-3-permanent
+placeholder_references: false
+map: M001100
+algorithm: A010965
+circuit: C011836
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [9]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_permanent_n3_14_products_f32
+  float64: ot_matrix_permanent_n3_14_products_f64
+variants:
+  scalar: {kernel: K029131, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029132, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029133, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K029134, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K029135, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}
