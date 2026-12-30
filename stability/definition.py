@@ -213,8 +213,9 @@ def profile(map_slug, root=ROOT):
                     unit(b)
                 batches = [b * np.exp2(rng.integers(-20, 21, size=(samples, 1))) for b in batches]
             inputs = finish(batches, dtype)
-            if name == "wide-exponents" and (info.slug.startswith("power-series-composition-")
-                                               or info.slug == "tetrahedral-nichols-inverse"):
+            # a row whose exact value overflows the format is redrawn; a map without such rows keeps its inputs
+            # and draws nothing more from the generator, so its corpus does not change
+            if name == "wide-exponents":
                 inputs = _representable_wide_samples(info, inputs, dtype, rng)
             yield (name, *inputs)
 

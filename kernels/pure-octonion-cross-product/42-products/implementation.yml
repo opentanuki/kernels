@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006223
+name: Direct cross product of pure octonions
+algorithm_slug: pure-octonion-cross-product-direct-method
+placeholder_references: false
+map: M003705
+algorithm: A011289
+circuit: C012168
+abi_version: 3
+input_dimensions: [7, 7]
+output_dimension: 7
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pure_octonion_cross_product_42_products_f32
+  float64: ot_pure_octonion_cross_product_42_products_f64
+variants:
+  scalar: {kernel: K031111, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031112, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031113, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031114, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031115, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

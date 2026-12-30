@@ -1,0 +1,22 @@
+{
+ "map": "M003403",
+ "slug": "su2-clebsch-gordan-tensor",
+ "name": "Clebsch-Gordan tensor of SU(2)",
+ "instance": {"a": 1, "b": 1, "c": 3},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [2, 2], "output": 4},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "Fields of characteristic 0", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Su2IrreducibleRepresentations"},
+ "variables": [["a0", "a1"], ["b0", "b1"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ]
+}

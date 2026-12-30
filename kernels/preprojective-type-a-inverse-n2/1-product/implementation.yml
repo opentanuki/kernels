@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006177
+name: Direct inverse in the preprojective algebra of type A2
+algorithm_slug: preprojective-type-a-inverse-direct-method
+placeholder_references: false
+map: M003671
+algorithm: A011167
+circuit: C012044
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0, x3]
+  description: Both vertex coordinates are nonzero.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_preprojective_type_a_inverse_n2_1_product_f32
+  float64: ot_preprojective_type_a_inverse_n2_1_product_f64
+variants:
+  scalar: {kernel: K030881, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030882, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030883, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030884, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030885, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

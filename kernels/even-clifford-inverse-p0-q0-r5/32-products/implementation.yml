@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006379
+name: Even Clifford inverse with 32 products for p = 0, q = 0, r = 5
+algorithm_slug: even-clifford-inverse-direct-method
+placeholder_references: false
+map: M001609
+algorithm: A000420
+circuit: C012677
+abi_version: 3
+parameters: {p: 0, q: 0, r: 5}
+input_dimensions: [16]
+output_dimension: 16
+nonvanishing:
+  polynomials: [x0]
+  description: The scalar coordinate is nonzero. The matrix of left multiplication in the ordered blade basis is triangular, and its determinant is the sixteenth power of that coordinate.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_even_clifford_inverse_p0_q0_r5_32_products_f32
+  float64: ot_even_clifford_inverse_p0_q0_r5_32_products_f64
+variants:
+  scalar: {kernel: K031891, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031892, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031893, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031894, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031895, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

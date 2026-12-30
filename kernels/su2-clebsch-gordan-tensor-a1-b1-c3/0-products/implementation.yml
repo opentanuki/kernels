@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006496
+name: Vanishing degree-three coupling of two linear binary forms
+algorithm_slug: su2-clebsch-gordan-tensor-direct-method
+placeholder_references: false
+map: M003403
+algorithm: A011274
+circuit: C012544
+abi_version: 3
+parameters: {a: 1, b: 1, c: 3}
+input_dimensions: [2, 2]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_su2_clebsch_gordan_tensor_a1_b1_c3_0_products_f32
+  float64: ot_su2_clebsch_gordan_tensor_a1_b1_c3_0_products_f64
+variants:
+  scalar: {kernel: K032476, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032477, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032478, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032479, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032480, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

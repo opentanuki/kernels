@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006372
+name: Sparse row product on the first two columns
+algorithm_slug: sparse-matrix-vector-product-direct-method
+placeholder_references: false
+map: M000104
+algorithm: A011732
+circuit: C012689
+abi_version: 3
+parameters: {N: 2, S: "11.12", m: 1, n: 4}
+input_dimensions: [2, 4]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_sparse_matrix_vector_product_n2_s11_12_m1_n4_2_products_f32
+  float64: ot_sparse_matrix_vector_product_n2_s11_12_m1_n4_2_products_f64
+variants:
+  scalar: {kernel: K031856, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031857, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031858, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031859, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031860, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006333
+name: Matrix commutator over field extensions with ten products for d = 1, g = x, n = 2
+algorithm_slug: matrix-commutator-over-field-extensions-direct-method
+placeholder_references: false
+map: M000652
+algorithm: A011629
+circuit: C012548
+abi_version: 3
+parameters: {d: 1, g: x, n: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_commutator_over_field_extensions_d1_gx_n2_10_products_f32
+  float64: ot_matrix_commutator_over_field_extensions_d1_gx_n2_10_products_f64
+variants:
+  scalar: {kernel: K031661, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031662, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031663, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031664, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031665, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

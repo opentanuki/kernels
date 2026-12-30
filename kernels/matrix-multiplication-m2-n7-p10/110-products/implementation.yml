@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005988
+name: Matrix multiplication with 110 products for m = 2, n = 7, p = 10
+algorithm_slug: 2-by-3-by-4-matrix-multiplication-with-20-products-at-m-2-n-7-p-10
+placeholder_references: false
+map: M000100
+algorithm: A009780
+circuit: C010625
+abi_version: 3
+parameters: {m: 2, n: 7, p: 10}
+input_dimensions: [14, 70]
+output_dimension: 20
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m2_n7_p10_110_products_f32
+  float64: ot_matrix_multiplication_m2_n7_p10_110_products_f64
+variants:
+  scalar: {kernel: K029936, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029937, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029938, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K029939, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K029940, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

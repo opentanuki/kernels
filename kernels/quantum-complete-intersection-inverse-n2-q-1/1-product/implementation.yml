@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006389
+name: Direct inversion in a quantum complete intersection with $n=2$ and $q=-1$
+algorithm_slug: quantum-complete-intersection-inverse-direct-method
+placeholder_references: false
+map: M003614
+algorithm: A011463
+circuit: C012347
+abi_version: 3
+parameters: {n: 2, q: -1}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0]
+  description: The scalar coordinate of the input is nonzero.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_quantum_complete_intersection_inverse_n2_q_1_1_product_f32
+  float64: ot_quantum_complete_intersection_inverse_n2_q_1_1_product_f64
+variants:
+  scalar: {kernel: K031941, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031942, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031943, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031944, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031945, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

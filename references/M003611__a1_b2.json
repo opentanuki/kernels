@@ -1,0 +1,21 @@
+{
+ "map": "M003611",
+ "slug": "two-block-upper-triangular-matrix-inverse",
+ "name": "Two-block upper triangular matrix inverse",
+ "instance": {"a": 1, "b": 2},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [7], "output": 7},
+ "base_ring": {"parameter": "R", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.InversesMatrices"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6"]],
+ "outputs": [
+  {"numerator": [["1", []]], "denominator": [["1", ["a0"]]]},
+  {"numerator": [["-1", ["a1", "a6"]], ["1", ["a2", "a5"]]], "denominator": [["1", ["a0", "a3", "a6"]], ["-1", ["a0", "a4", "a5"]]]},
+  {"numerator": [["1", ["a1", "a4"]], ["-1", ["a2", "a3"]]], "denominator": [["1", ["a0", "a3", "a6"]], ["-1", ["a0", "a4", "a5"]]]},
+  {"numerator": [["1", ["a6"]]], "denominator": [["1", ["a3", "a6"]], ["-1", ["a4", "a5"]]]},
+  {"numerator": [["-1", ["a4"]]], "denominator": [["1", ["a3", "a6"]], ["-1", ["a4", "a5"]]]},
+  {"numerator": [["-1", ["a5"]]], "denominator": [["1", ["a3", "a6"]], ["-1", ["a4", "a5"]]]},
+  {"numerator": [["1", ["a3"]]], "denominator": [["1", ["a3", "a6"]], ["-1", ["a4", "a5"]]]}
+ ]
+}

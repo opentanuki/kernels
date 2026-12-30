@@ -1,0 +1,24 @@
+{
+ "map": "M000781",
+ "slug": "two-step-nilpotent-squaring",
+ "name": "Two-step nilpotent algebra N(B) squaring",
+ "instance": {"B": "000.000.010", "d": 4},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.TwoStepNilpotentAlgebrasOneDimensionalSquare", "declaration": "Catalogue.twoStepNilpotentSquaring", "application": "twoStepNilpotentSquaring 4 R (!![0, 0, 0; 0, 0, 0; 0, 1, 0] : Matrix (Fin (4 - 1)) (Fin (4 - 1)) R)"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+   ["1", ["a1", "a2"]]
+  ]
+ ],
+ "structure": {"type": "polynomials", "degree": 2}
+}

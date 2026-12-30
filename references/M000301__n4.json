@@ -1,0 +1,30 @@
+{
+ "map": "M000301",
+ "slug": "strictly-upper-triangular-matrix-multiplication",
+ "name": "Strictly upper triangular matrix multiplication",
+ "instance": {"n": 4},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [6, 6], "output": 6},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.StrictlyUpperTriangularMatrixAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"], ["b0", "b1", "b2", "b3", "b4", "b5"]],
+ "outputs": [
+  [
+  ],
+  [
+   ["1", ["a0", "b3"]]
+  ],
+  [
+   ["1", ["a0", "b4"]],
+   ["1", ["a1", "b5"]]
+  ],
+  [
+  ],
+  [
+   ["1", ["a3", "b5"]]
+  ],
+  [
+  ]
+ ]
+}

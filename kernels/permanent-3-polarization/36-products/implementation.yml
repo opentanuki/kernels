@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006356
+name: Polarization of the 3×3 permanent with 36 products
+algorithm_slug: permanent-3-polarization-direct-method
+placeholder_references: false
+map: M000111
+algorithm: A011730
+circuit: C012686
+abi_version: 3
+input_dimensions: [9, 9]
+output_dimension: 9
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_permanent_3_polarization_36_products_f32
+  float64: ot_permanent_3_polarization_36_products_f64
+variants:
+  scalar: {kernel: K031776, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031777, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031778, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031779, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031780, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

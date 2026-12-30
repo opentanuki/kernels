@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006029
+name: Matrix multiplication with eighteen products for m = 6, n = 3, p = 1
+algorithm_slug: 2-by-3-by-3-matrix-multiplication-with-18-products-over-the-real-numbers-at-m-6-n-3-p-1
+placeholder_references: false
+map: M000100
+algorithm: A009872
+circuit: C010717
+abi_version: 3
+parameters: {m: 6, n: 3, p: 1}
+input_dimensions: [18, 3]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m6_n3_p1_18_products_f32
+  float64: ot_matrix_multiplication_m6_n3_p1_18_products_f64
+variants:
+  scalar: {kernel: K030141, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030142, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030143, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030144, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030145, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

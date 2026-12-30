@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006316
+name: Matrix inverse with 30 products for n = 3
+algorithm_slug: matrix-inverse-direct-method
+placeholder_references: false
+map: M000639
+algorithm: A011316
+circuit: C012412
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [9]
+output_dimension: 9
+nonvanishing:
+  polynomials: [x0*x4*x8 - x0*x5*x7 - x1*x3*x8 + x1*x5*x6 + x2*x3*x7 - x2*x4*x6]
+  description: The determinant of the input matrix is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_inverse_n3_30_products_f32
+  float64: ot_matrix_inverse_n3_30_products_f64
+variants:
+  scalar: {kernel: K031576, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031577, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031578, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031579, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031580, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006490
+name: Direct Clifford inverse in signature (0,4)
+algorithm_slug: clifford-inverse-direct-method
+placeholder_references: false
+map: M001605
+algorithm: A000410
+circuit: C012534
+abi_version: 3
+parameters: {p: 0, q: 4}
+input_dimensions: [16]
+output_dimension: 16
+nonvanishing:
+  polynomials: [(x0^2+x1^2+x2^2+x3^2+x4^2+x5^2+x6^2+x7^2+x8^2+x9^2+x10^2+x11^2+x12^2+x13^2+x14^2+x15^2)^2-(2*x0*x7-2*x1*x6+2*x2*x5-2*x3*x4+2*x8*x15-2*x9*x14+2*x10*x13-2*x11*x12)^2-(2*x0*x11-2*x1*x10+2*x2*x9-2*x3*x8-2*x4*x15+2*x5*x14-2*x6*x13+2*x7*x12)^2-(2*x0*x13-2*x1*x12+2*x2*x15-2*x3*x14+2*x4*x9-2*x5*x8+2*x6*x11-2*x7*x10)^2-(2*x0*x14-2*x1*x15-2*x2*x12+2*x3*x13+2*x4*x10-2*x5*x11-2*x6*x8+2*x7*x9)^2-(2*x0*x15+2*x1*x14-2*x2*x13-2*x3*x12+2*x4*x11+2*x5*x10-2*x6*x9-2*x7*x8)^2]
+  description: The common quartic denominator is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_inverse_p0_q4_reduced_cofactors_q4_f32
+  float64: ot_clifford_inverse_p0_q4_reduced_cofactors_q4_f64
+variants:
+  scalar: {kernel: K032446, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032447, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032448, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K032449, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K032450, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

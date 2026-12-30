@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006202
+name: Truncated Dirichlet convolution with thirteen products for n = 4
+algorithm_slug: truncated-dirichlet-convolution-of-length-4-from-a-four-product-degeneration
+placeholder_references: false
+map: M000315
+algorithm: A011268
+circuit: C012147
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_dirichlet_convolution_n4_13_products_f32
+  float64: ot_truncated_dirichlet_convolution_n4_13_products_f64
+variants:
+  scalar: {kernel: K031006, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031007, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031008, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031009, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031010, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

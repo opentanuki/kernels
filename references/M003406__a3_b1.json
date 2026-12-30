@@ -1,0 +1,44 @@
+{
+ "map": "M003406",
+ "slug": "su2-tensor-product-decomposition",
+ "name": "Clebsch-Gordan decomposition of binary forms",
+ "instance": {"a": 3, "b": 1},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 2], "output": 8},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "Fields of characteristic 0", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Su2IrreducibleRepresentations"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["1", ["a1", "b0"]]
+  ],
+  [
+   ["1", ["a1", "b1"]],
+   ["1", ["a2", "b0"]]
+  ],
+  [
+   ["1", ["a2", "b1"]],
+   ["1", ["a3", "b0"]]
+  ],
+  [
+   ["1", ["a3", "b1"]]
+  ],
+  [
+   ["-3", ["a0", "b1"]],
+   ["1", ["a1", "b0"]]
+  ],
+  [
+   ["-2", ["a1", "b1"]],
+   ["2", ["a2", "b0"]]
+  ],
+  [
+   ["-1", ["a2", "b1"]],
+   ["3", ["a3", "b0"]]
+  ]
+ ]
+}

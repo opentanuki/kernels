@@ -1,0 +1,22 @@
+{
+ "map": "M002253",
+ "slug": "truncated-free-magma-algebra-squaring",
+ "name": "Truncated free magma algebra squaring",
+ "instance": {"d": 1, "k": 4},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.TruncatedFreeMagmaAlgebraMaps"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "map": "M001005",
+ "slug": "bivariate-truncated-polynomial-multiplication",
+ "name": "Bivariate truncated polynomial multiplication",
+ "instance": {"a": 2, "b": 1},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [2, 2], "output": 2},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.MultivariateTruncatedPolynomialAlgebras"},
+ "variables": [["a0", "a1"], ["b0", "b1"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["1", ["a1", "b0"]]
+  ]
+ ]
+}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006429
+name: Direct one-layer boundary with unit weights
+algorithm_slug: matrix-weighted-one-layer-boundary-direct-method
+placeholder_references: false
+map: M000103
+algorithm: A011526
+circuit: C012423
+abi_version: 3
+parameters: {D_a: "1", D_b: "1", D_c: "1", a: 1, b: 1, c: 1, lambda: 1}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_weighted_one_layer_boundary_d_a1_d_b1_d_c1_a1_b1_c1_lambda1_7_products_f32
+  float64: ot_matrix_weighted_one_layer_boundary_d_a1_d_b1_d_c1_a1_b1_c1_lambda1_7_products_f64
+variants:
+  scalar: {kernel: K032141, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032142, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032143, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032144, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032145, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

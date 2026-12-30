@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006121
+name: Matrix multiplication with 35 products for m = 3, n = 2, p = 7
+algorithm_slug: 3-by-2-by-7-matrix-multiplication-with-35-products-over-rings-in-which-3-and-5-are-invertible
+placeholder_references: false
+map: M000100
+algorithm: A011063
+circuit: C011938
+abi_version: 3
+parameters: {m: 3, n: 2, p: 7}
+input_dimensions: [6, 14]
+output_dimension: 21
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m3_n2_p7_35_products_m3_n2_p7_3_f32
+  float64: ot_matrix_multiplication_m3_n2_p7_35_products_m3_n2_p7_3_f64
+variants:
+  scalar: {kernel: K030601, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030602, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030603, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K030604, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K030605, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,32 @@
+{
+ "map": "M000223",
+ "slug": "displacement-structured-matrix-times-dense-matrix",
+ "name": "Product of a displacement-structured matrix and a dense matrix",
+ "instance": {"L": "steinZ", "alpha": 1, "n": 2, "p": 2},
+ "kind": "multilinear",
+ "arity": 3,
+ "dimensions": {"inputs": [2, 2, 4], "output": 4},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "K", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.DisplacementStructuredMatrixTimesDenseMatrix"},
+ "variables": [["a0", "a1"], ["b0", "b1"], ["c0", "c1", "c2", "c3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0", "c0"]],
+   ["1", ["a0", "b1", "c2"]]
+  ],
+  [
+   ["1", ["a0", "b0", "c1"]],
+   ["1", ["a0", "b1", "c3"]]
+  ],
+  [
+   ["1", ["a0", "b0", "c2"]],
+   ["1", ["a1", "b0", "c0"]],
+   ["1", ["a1", "b1", "c2"]]
+  ],
+  [
+   ["1", ["a0", "b0", "c3"]],
+   ["1", ["a1", "b0", "c1"]],
+   ["1", ["a1", "b1", "c3"]]
+  ]
+ ]
+}

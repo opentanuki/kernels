@@ -1,0 +1,28 @@
+{
+ "map": "M000660",
+ "slug": "sandwich-matrix-commutator",
+ "name": "Sandwich matrix commutator",
+ "instance": {"P": "0.0.0.1", "a": 1, "b": 4},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.SandwichMatrixAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["-1", ["a0", "b3"]],
+   ["1", ["a3", "b0"]]
+  ],
+  [
+   ["-1", ["a1", "b3"]],
+   ["1", ["a3", "b1"]]
+  ],
+  [
+   ["-1", ["a2", "b3"]],
+   ["1", ["a3", "b2"]]
+  ],
+  [
+  ]
+ ]
+}

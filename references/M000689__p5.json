@@ -1,0 +1,46 @@
+{
+ "map": "M000689",
+ "slug": "green-algebra-squaring",
+ "name": "Green algebra squaring for cyclic groups of prime order",
+ "instance": {"p": 5},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [5], "output": 5},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.GreenAlgebrasCyclicPrimeOrder"},
+ "variables": [["a0", "a1", "a2", "a3", "a4"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a1", "a1"]],
+   ["1", ["a2", "a2"]],
+   ["1", ["a3", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a1"]],
+   ["2", ["a1", "a2"]],
+   ["2", ["a2", "a3"]]
+  ],
+  [
+   ["2", ["a0", "a2"]],
+   ["1", ["a1", "a1"]],
+   ["2", ["a1", "a3"]],
+   ["1", ["a2", "a2"]]
+  ],
+  [
+   ["2", ["a0", "a3"]],
+   ["2", ["a1", "a2"]]
+  ],
+  [
+   ["2", ["a0", "a4"]],
+   ["2", ["a1", "a3"]],
+   ["4", ["a1", "a4"]],
+   ["1", ["a2", "a2"]],
+   ["4", ["a2", "a3"]],
+   ["6", ["a2", "a4"]],
+   ["3", ["a3", "a3"]],
+   ["8", ["a3", "a4"]],
+   ["5", ["a4", "a4"]]
+  ]
+ ]
+}

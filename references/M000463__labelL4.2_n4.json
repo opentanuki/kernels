@@ -1,0 +1,24 @@
+{
+ "map": "M000463",
+ "slug": "nilpotent-lie-algdb-bracket",
+ "name": "Bracket of a classified nilpotent Lie algebra",
+ "instance": {"label": "L4.2", "n": 4},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NilpotentLieAlgebrasLieAlgdb"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["-1", ["a1", "b0"]]
+  ],
+  [
+  ]
+ ]
+}

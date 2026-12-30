@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006314
+name: Monomial with three products for exponents = 1111, n = 4
+algorithm_slug: monomial-direct-method
+placeholder_references: false
+map: M001470
+algorithm: A011550
+circuit: C012452
+abi_version: 3
+parameters: {exponents: "1111", n: 4}
+input_dimensions: [4]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_monomial_exponents1111_n4_3_products_f32
+  float64: ot_monomial_exponents1111_n4_3_products_f64
+variants:
+  scalar: {kernel: K031566, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031567, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031568, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031569, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031570, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

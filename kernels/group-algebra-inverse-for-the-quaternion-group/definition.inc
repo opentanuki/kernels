@@ -1,0 +1,31 @@
+/* Split at the central involution. The four characters diagonalize
+ * the quotient product, and conjugation inverts the other component. */
+    const V s0 = x[0] + x[4];
+    const V t0 = x[0] - x[4];
+    const V s1 = x[1] + x[5];
+    const V t1 = x[1] - x[5];
+    const V s2 = x[2] + x[6];
+    const V t2 = x[2] - x[6];
+    const V s3 = x[3] + x[7];
+    const V t3 = x[3] - x[7];
+    const V r0 = 1 / (s0 + s1 + s2 + s3);
+    const V r1 = 1 / (s0 - s1 + s2 - s3);
+    const V r2 = 1 / (s0 + s1 - s2 - s3);
+    const V r3 = 1 / (s0 - s1 - s2 + s3);
+    const V norm = t0*t0 + t1*t1 + t2*t2 + t3*t3;
+    const V u0 = (r0 + r1 + r2 + r3) / 4;
+    const V v0 = t0 / norm;
+    out[0] = (u0 + v0) / 2;
+    out[4] = (u0 - v0) / 2;
+    const V u1 = (r0 - r1 + r2 - r3) / 4;
+    const V v1 = -t1 / norm;
+    out[1] = (u1 + v1) / 2;
+    out[5] = (u1 - v1) / 2;
+    const V u2 = (r0 + r1 - r2 - r3) / 4;
+    const V v2 = -t2 / norm;
+    out[2] = (u2 + v2) / 2;
+    out[6] = (u2 - v2) / 2;
+    const V u3 = (r0 - r1 - r2 + r3) / 4;
+    const V v3 = -t3 / norm;
+    out[3] = (u3 + v3) / 2;
+    out[7] = (u3 - v3) / 2;

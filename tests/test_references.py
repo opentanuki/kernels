@@ -6,11 +6,18 @@ of its map at random rational points, chosen on the unit sphere for a map
 with that input domain. When a database checkout is available, the
 definitions are also compared with the database's exact evaluation of every
 circuit that a manifest names.
+
+With OT_TEST_IMPLEMENTATIONS naming a file of implementation IDs, one per
+line, the checks of bodies and of circuits cover only those implementations,
+and the checks of written definitions only their maps. CI passes the
+implementations of its shard, so a run checks only what changed.
 """
 
 from fractions import Fraction
+import os
 from pathlib import Path
 import random
+import re
 import unittest
 
 import yaml
@@ -42,9 +49,29 @@ def constants(values):
     return [Poly.constant(v) for v in values]
 
 
+def _selection():
+    path = os.environ.get("OT_TEST_IMPLEMENTATIONS")
+    if not path:
+        return None
+    return {line.strip() for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()}
+
+
+SELECTED = _selection()
+
+
+def selected(manifest):
+    """Whether the implementation of this manifest path is among those that the run checks."""
+    if SELECTED is None:
+        return True
+    found = re.search(r"^id: (\S+)$", Path(manifest).read_text(encoding="utf-8"), re.MULTILINE)
+    return bool(found) and found.group(1) in SELECTED
+
+
 def maps_with_directories():
     for directory in sorted((ROOT / "kernels").iterdir()):
-        if (directory / "definition.inc").is_file() and (directory / "instantiate.h").is_file():
+        if not ((directory / "definition.inc").is_file() and (directory / "instantiate.h").is_file()):
+            continue
+        if SELECTED is None or any(selected(m) for m in directory.glob("*/implementation.yml")):
             yield directory
 
 
@@ -114,6 +141,8 @@ class BodyTests(unittest.TestCase):
         for directory in maps_with_directories():
             inputs, output = header_names(directory / "instantiate.h")
             for path in sorted(directory.glob("*/circuit.inc")):
+                if not selected(path.parent / "implementation.yml"):
+                    continue
                 record = yaml.safe_load((path.parent / "implementation.yml").read_text(encoding="utf-8"))
                 dims, out = record["input_dimensions"], record["output_dimension"]
                 constants = "OT_CONSTANT" in (directory / "definition.inc").read_text(encoding="utf-8")
@@ -150,6 +179,8 @@ class DatabaseTests(unittest.TestCase):
             self.skipTest(f"no database checkout: {error}")
         for path in sorted((ROOT / "kernels").glob("*/*/circuit.inc")):
             record = yaml.safe_load((path.parent / "implementation.yml").read_text(encoding="utf-8"))
+            if SELECTED is not None and record["id"] not in SELECTED:
+                continue
             if record["circuit"] not in db.records:
                 continue
             circuit_dir, circuit = db.records[record["circuit"]]

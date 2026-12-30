@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006468
+name: Cayley transform with eight products for n = 2
+algorithm_slug: cayley-transform-direct-method
+placeholder_references: false
+map: M002814
+algorithm: A011590
+circuit: C012502
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [1 + x0 + x3 + x0*x3 - x1*x2]
+  description: The determinant of the sum of the identity matrix and the input matrix is nonzero.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cayley_transform_n2_8_products_f32
+  float64: ot_cayley_transform_n2_8_products_f64
+variants:
+  scalar: {kernel: K032336, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032337, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032338, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032339, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032340, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

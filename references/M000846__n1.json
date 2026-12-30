@@ -1,0 +1,52 @@
+{
+ "map": "M000846",
+ "slug": "exterior-bosonization-comultiplication",
+ "name": "Hopf algebra E(n) comultiplication",
+ "instance": {"n": 1},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 16},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.ExteriorBosonizationHopfAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]]
+  ],
+  [
+   ["1", ["a1"]]
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+   ["1", ["a1"]]
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+   ["1", ["a2"]]
+  ],
+  [
+   ["1", ["a3"]]
+  ],
+  [
+   ["1", ["a3"]]
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ]
+}

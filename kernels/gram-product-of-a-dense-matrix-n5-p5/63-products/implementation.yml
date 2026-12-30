@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006061
+name: Gram product of a dense matrix with 63 products for n = 5, p = 5
+algorithm_slug: gram-product-of-a-5-by-5-matrix-with-63-integral-products
+placeholder_references: false
+map: M000213
+algorithm: A010097
+circuit: C010957
+abi_version: 3
+parameters: {n: 5, p: 5}
+input_dimensions: [25]
+output_dimension: 15
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_gram_product_of_a_dense_matrix_n5_p5_63_products_f32
+  float64: ot_gram_product_of_a_dense_matrix_n5_p5_63_products_f64
+variants:
+  scalar: {kernel: K030301, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030302, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030303, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K030304, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K030305, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

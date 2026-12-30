@@ -1,0 +1,39 @@
+{
+ "map": "M001624",
+ "slug": "univariate-polynomial-quotient-norm",
+ "name": "Norm modulo a monic polynomial",
+ "instance": {"f": "x^4+x+1", "n": 4},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.UnivariatePolynomialQuotients"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0", "a0", "a0"]],
+   ["-3", ["a0", "a0", "a0", "a3"]],
+   ["3", ["a0", "a0", "a1", "a2"]],
+   ["4", ["a0", "a0", "a1", "a3"]],
+   ["2", ["a0", "a0", "a2", "a2"]],
+   ["3", ["a0", "a0", "a3", "a3"]],
+   ["-1", ["a0", "a1", "a1", "a1"]],
+   ["-4", ["a0", "a1", "a1", "a2"]],
+   ["-3", ["a0", "a1", "a2", "a3"]],
+   ["-5", ["a0", "a1", "a3", "a3"]],
+   ["1", ["a0", "a2", "a2", "a2"]],
+   ["1", ["a0", "a2", "a2", "a3"]],
+   ["4", ["a0", "a2", "a3", "a3"]],
+   ["-1", ["a0", "a3", "a3", "a3"]],
+   ["1", ["a1", "a1", "a1", "a1"]],
+   ["3", ["a1", "a1", "a2", "a3"]],
+   ["2", ["a1", "a1", "a3", "a3"]],
+   ["-1", ["a1", "a2", "a2", "a2"]],
+   ["-4", ["a1", "a2", "a2", "a3"]],
+   ["1", ["a1", "a3", "a3", "a3"]],
+   ["1", ["a2", "a2", "a2", "a2"]],
+   ["-1", ["a2", "a3", "a3", "a3"]],
+   ["1", ["a3", "a3", "a3", "a3"]]
+  ]
+ ]
+}

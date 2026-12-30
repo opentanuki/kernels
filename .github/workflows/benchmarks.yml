@@ -52,6 +52,12 @@ jobs:
           path: ledger
           key: kernel-measure-ledger-v1-${{ github.run_id }}
           restore-keys: kernel-measure-ledger-v1-
+      # The manifest index and include closures that the test workflow keeps; entries count only where digests match.
+      - uses: actions/cache/restore@v6
+        with:
+          path: index
+          key: kernel-index-v1-${{ github.run_id }}
+          restore-keys: kernel-index-v1-
       - id: plan
         shell: bash
         env:
@@ -65,12 +71,19 @@ jobs:
             workflow_dispatch) args=(--budget "$(python -c 'import sys; print(float(sys.argv[1]) * 3600)' "${DISPATCH_HOURS:-6}")") ;;
             *) args=(--budget "$PUSH_BUDGET") ;;
           esac
-          python tools/ci_plan.py plan --kind measure --ledgers ledger --output plan.json "${args[@]}"
+          python tools/ci_plan.py plan --kind measure --ledgers ledger --output plan.json "${args[@]}" \
+            --index index/manifests.json --closures index/closures.json
       - uses: actions/upload-artifact@v6
         with:
           name: measurement-plan
-          path: plan.json
+          path: |
+            plan.json
+            index/manifests.json
           if-no-files-found: error
+      - uses: actions/cache/save@v6
+        with:
+          path: index
+          key: kernel-index-v1-${{ hashFiles('index/manifests.json', 'index/closures.json') }}
 
   measure:
     name: Measure ${{ matrix.target }} shard ${{ matrix.shard }}
@@ -101,7 +114,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           python tools/ci_benchmarks.py run build/plan/plan.json --target "$TARGET" --shard "$SHARD" \
-            --results results --run "$GITHUB_RUN_ID"
+            --results results --run "$GITHUB_RUN_ID" --index build/plan/index/manifests.json
       # Uploaded even after a failure, so that every map measured before it is kept.
       - uses: actions/upload-artifact@v6
         if: always()

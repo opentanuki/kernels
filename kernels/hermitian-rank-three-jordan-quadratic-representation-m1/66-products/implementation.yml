@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006545
+name: Rank-three Hermitian Jordan algebra quadratic representation with 66 products for m = 1
+algorithm_slug: hermitian-rank-three-jordan-quadratic-representation-direct-method
+placeholder_references: false
+map: M000732
+algorithm: A011692
+circuit: C012635
+abi_version: 3
+parameters: {m: 1}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hermitian_rank_three_jordan_quadratic_representation_m1_66_products_f32
+  float64: ot_hermitian_rank_three_jordan_quadratic_representation_m1_66_products_f64
+variants:
+  scalar: {kernel: K032721, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032722, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032723, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K032724, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K032725, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

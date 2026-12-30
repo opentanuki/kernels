@@ -1,0 +1,41 @@
+{
+ "map": "M003119",
+ "slug": "octavian-conjugation",
+ "name": "Octavian conjugation",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [8], "output": 8},
+ "base_ring": {"parameter": "R", "type": "integral-domain", "lean": "Integers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.CayleyIntegralOctonions"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["a3"]],
+   ["1", ["a5"]],
+   ["1", ["a7"]]
+  ],
+  [
+   ["-1", ["a1"]]
+  ],
+  [
+   ["-1", ["a2"]]
+  ],
+  [
+   ["-1", ["a3"]]
+  ],
+  [
+   ["-1", ["a4"]]
+  ],
+  [
+   ["-1", ["a5"]]
+  ],
+  [
+   ["-1", ["a6"]]
+  ],
+  [
+   ["-1", ["a7"]]
+  ]
+ ]
+}

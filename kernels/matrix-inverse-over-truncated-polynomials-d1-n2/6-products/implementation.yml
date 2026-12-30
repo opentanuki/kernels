@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006281
+name: Direct two-by-two matrix inverse with truncation length one
+algorithm_slug: matrix-inverse-over-truncated-polynomials-direct-method
+placeholder_references: false
+map: M000650
+algorithm: A011423
+circuit: C012304
+abi_version: 3
+parameters: {d: 1, n: 2}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0*x3 - x1*x2]
+  description: The determinant of the matrix of constant coefficients is nonzero.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_inverse_over_truncated_polynomials_d1_n2_6_products_f32
+  float64: ot_matrix_inverse_over_truncated_polynomials_d1_n2_6_products_f64
+variants:
+  scalar: {kernel: K031401, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031402, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031403, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031404, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031405, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

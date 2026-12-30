@@ -1,0 +1,18 @@
+{
+ "map": "M000104",
+ "slug": "sparse-matrix-vector-product",
+ "name": "Sparse matrix-vector product",
+ "instance": {"N": 2, "S": "11.12", "m": 1, "n": 4},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [2, 4], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.SparseMatrixVectorProduct"},
+ "variables": [["a0", "a1"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]],
+   ["1", ["a1", "b1"]]
+  ]
+ ]
+}

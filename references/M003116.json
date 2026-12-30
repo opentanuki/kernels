@@ -1,0 +1,18 @@
+{
+ "map": "M003116",
+ "slug": "hurwitz-quaternion-trace",
+ "name": "Hurwitz quaternion trace",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 1},
+ "base_ring": {"parameter": "R", "type": "integral-domain", "lean": "Integers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.HurwitzQuaternions"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["2", ["a0"]],
+   ["1", ["a3"]]
+  ]
+ ]
+}

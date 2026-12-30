@@ -1,0 +1,44 @@
+{
+ "map": "M000718",
+ "slug": "symmetric-matrix-jordan-squaring",
+ "name": "Symmetric matrix Jordan algebra squaring",
+ "instance": {"n": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [6], "output": 6},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.JordanAlgebrasSymmetricMatrices"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]],
+   ["1", ["a3", "a3"]],
+   ["1", ["a4", "a4"]]
+  ],
+  [
+   ["1", ["a1", "a1"]],
+   ["1", ["a3", "a3"]],
+   ["1", ["a5", "a5"]]
+  ],
+  [
+   ["1", ["a2", "a2"]],
+   ["1", ["a4", "a4"]],
+   ["1", ["a5", "a5"]]
+  ],
+  [
+   ["1", ["a0", "a3"]],
+   ["1", ["a1", "a3"]],
+   ["1", ["a4", "a5"]]
+  ],
+  [
+   ["1", ["a0", "a4"]],
+   ["1", ["a2", "a4"]],
+   ["1", ["a3", "a5"]]
+  ],
+  [
+   ["1", ["a1", "a5"]],
+   ["1", ["a2", "a5"]],
+   ["1", ["a3", "a4"]]
+  ]
+ ]
+}

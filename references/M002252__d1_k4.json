@@ -1,0 +1,22 @@
+{
+ "map": "M002252",
+ "slug": "truncated-free-magma-algebra-multiplication",
+ "name": "Truncated free magma algebra multiplication",
+ "instance": {"d": 1, "k": 4},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.TruncatedFreeMagmaAlgebraMaps"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ]
+}

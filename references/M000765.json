@@ -1,0 +1,23 @@
+{
+ "map": "M000765",
+ "slug": "zinbiel-z4-2-associator",
+ "name": "Zinbiel algebra Z^4_2 associator",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 3,
+ "dimensions": {"inputs": [4, 4, 4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.ZinbielAlgebraZ42"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"], ["c0", "c1", "c2", "c3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+   ["1", ["a0", "b0", "c0"]]
+  ]
+ ]
+}

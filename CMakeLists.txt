@@ -43,10 +43,16 @@ if(OT_BENCHMARKS)
         tools/benchmark_inputs.py tools/complex_reference.py)
 endif()
 
+# Manifests validated by an earlier configure, by content digest, so that a reconfigure parses only what changed.
+# CI passes the index of its plan job.
+set(OT_MANIFEST_INDEX "${CMAKE_CURRENT_BINARY_DIR}/manifest-index.json" CACHE FILEPATH
+    "Validated manifests, read and updated by every configure")
+
 # Generate the registry of one library target from a directory of manifests.
 function(ot_registry target generated)
     execute_process(COMMAND "${Python_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/registry.py"
-        "${generated}" ${backends} --target ${target} ${ARGN} RESULT_VARIABLE registry_result)
+        "${generated}" ${backends} --target ${target} --index "${OT_MANIFEST_INDEX}" ${ARGN}
+        RESULT_VARIABLE registry_result)
     if(NOT registry_result EQUAL 0)
         message(FATAL_ERROR "Implementation registration failed. Check the manifests and Python build dependencies.")
     endif()

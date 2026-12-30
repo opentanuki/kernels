@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006301
+name: Lemley's quasilinear sedenion multiplication
+algorithm_slug: lemleys-quasilinear-sedenion-multiplication
+placeholder_references: false
+map: M000013
+algorithm: A011439
+circuit: C012321
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [16, 16]
+output_dimension: 16
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cayley_dickson_multiplication_n4_lemley_fastcd_16_f32
+  float64: ot_cayley_dickson_multiplication_n4_lemley_fastcd_16_f64
+variants:
+  scalar: {kernel: K031501, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031502, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031503, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031504, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031505, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

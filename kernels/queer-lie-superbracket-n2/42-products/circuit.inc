@@ -1,0 +1,54 @@
+/* Generated from circuit C012674, queer-lie-superbracket-42-products-n2.txt
+ * by tools/circuit_body.py: 42 products and 42 linear gates, of which 2 are
+ * weighted gates OT_FMA(v, u, w). Inputs x, y and output out. */
+    const V u01 = x[0] * y[1];
+    const V u02 = x[0] * y[2];
+    const V u05 = x[0] * y[5];
+    const V u06 = x[0] * y[6];
+    const V u10 = x[1] * y[0];
+    const V u12 = x[1] * y[2];
+    const V u13 = x[1] * y[3];
+    const V u14 = x[1] * y[4];
+    const V u16 = x[1] * y[6];
+    const V u17 = x[1] * y[7];
+    const V u20 = x[2] * y[0];
+    const V u21 = x[2] * y[1];
+    const V u23 = x[2] * y[3];
+    const V u24 = x[2] * y[4];
+    const V u25 = x[2] * y[5];
+    const V u27 = x[2] * y[7];
+    const V u31 = x[3] * y[1];
+    const V u32 = x[3] * y[2];
+    const V u35 = x[3] * y[5];
+    const V u36 = x[3] * y[6];
+    const V u41 = x[4] * y[1];
+    const V u42 = x[4] * y[2];
+    const V u44 = x[4] * y[4];
+    const V u45 = x[4] * y[5];
+    const V u46 = x[4] * y[6];
+    const V u50 = x[5] * y[0];
+    const V u52 = x[5] * y[2];
+    const V u53 = x[5] * y[3];
+    const V u54 = x[5] * y[4];
+    const V u56 = x[5] * y[6];
+    const V u57 = x[5] * y[7];
+    const V u60 = x[6] * y[0];
+    const V u61 = x[6] * y[1];
+    const V u63 = x[6] * y[3];
+    const V u64 = x[6] * y[4];
+    const V u65 = x[6] * y[5];
+    const V u67 = x[6] * y[7];
+    const V u71 = x[7] * y[1];
+    const V u72 = x[7] * y[2];
+    const V u75 = x[7] * y[5];
+    const V u76 = x[7] * y[6];
+    const V u77 = x[7] * y[7];
+
+    out[0] = OT_FMA(u65, u44, 2) + u56 + u12 - u21;
+    out[1] = u75 + u57 + u54 + u45 + u13 + u01 - u31 - u10;
+    out[2] = u76 + u67 + u64 + u46 + u32 + u20 - u23 - u02;
+    out[3] = OT_FMA(u65, u77, 2) + u56 + u21 - u12;
+    out[4] = u52 + u16 - u61 - u25;
+    out[5] = u53 + u41 + u17 + u05 - u71 - u50 - u35 - u14;
+    out[6] = u72 + u60 + u36 + u24 - u63 - u42 - u27 - u06;
+    out[7] = u61 + u25 - u52 - u16;

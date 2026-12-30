@@ -1,0 +1,18 @@
+{
+ "map": "M003614",
+ "slug": "quantum-complete-intersection-inverse",
+ "name": "Quantum complete intersection inverse",
+ "instance": {"n": 2, "q": -1},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "K", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.InversesHopfQuiverLocal"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  {"numerator": [["1", []]], "denominator": [["1", ["a0"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a3"]]], "denominator": [["1", ["a0", "a0"]]]}
+ ]
+}

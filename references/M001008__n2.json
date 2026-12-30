@@ -1,0 +1,21 @@
+{
+ "map": "M001008",
+ "slug": "generic-hafnian-apolar-multiplication",
+ "name": "Apolar algebra multiplication for the generic Hafnian",
+ "instance": {"n": 2},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [2, 2], "output": 2},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "Fields of characteristic 0", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.ApolarAlgebras"},
+ "variables": [["a0", "a1"], ["b0", "b1"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["1", ["a1", "b0"]]
+  ]
+ ]
+}

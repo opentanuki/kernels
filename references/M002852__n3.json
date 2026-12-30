@@ -1,0 +1,33 @@
+{
+ "map": "M002852",
+ "slug": "special-linear-borel-subgroup-inverse",
+ "name": "Inverse in the Borel subgroup of SL_n",
+ "instance": {"n": 3},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [6], "output": 6},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.SpecialLinearBorelSubgroups"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"]],
+ "outputs": [
+  [
+   ["1", ["a3", "a5"]]
+  ],
+  [
+   ["-1", ["a1", "a5"]]
+  ],
+  [
+   ["1", ["a1", "a4"]],
+   ["-1", ["a2", "a3"]]
+  ],
+  [
+   ["1", ["a0", "a5"]]
+  ],
+  [
+   ["-1", ["a0", "a4"]]
+  ],
+  [
+   ["1", ["a0", "a3"]]
+  ]
+ ]
+}

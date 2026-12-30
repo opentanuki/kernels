@@ -1,0 +1,18 @@
+{
+ "map": "M003625",
+ "slug": "exterior-bosonization-inverse",
+ "name": "Hopf algebra E(n) inverse",
+ "instance": {"n": 1},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.InversesHopfQuiverLocal"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  {"numerator": [["1", ["a0"]]], "denominator": [["1", ["a0", "a0"]], ["-1", ["a2", "a2"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["1", ["a0", "a0"]], ["-1", ["a2", "a2"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["1", ["a0", "a0"]], ["-1", ["a2", "a2"]]]},
+  {"numerator": [["-1", ["a3"]]], "denominator": [["1", ["a0", "a0"]], ["-1", ["a2", "a2"]]]}
+ ]
+}

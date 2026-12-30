@@ -1,0 +1,22 @@
+{
+ "map": "M000701",
+ "slug": "orthogonal-lie-killing-form",
+ "name": "Orthogonal Lie algebra Killing form",
+ "instance": {"n": 4},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [6, 6], "output": 1},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "Fields of characteristic 0", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.OrthogonalLieAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"], ["b0", "b1", "b2", "b3", "b4", "b5"]],
+ "outputs": [
+  [
+   ["-4", ["a0", "b0"]],
+   ["-4", ["a1", "b1"]],
+   ["-4", ["a2", "b2"]],
+   ["-4", ["a3", "b3"]],
+   ["-4", ["a4", "b4"]],
+   ["-4", ["a5", "b5"]]
+  ]
+ ]
+}

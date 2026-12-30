@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006257
+name: Direct inversion in the Pauli algebra
+algorithm_slug: pauli-algebra-inverse-direct-method
+placeholder_references: false
+map: M001611
+algorithm: A011361
+circuit: C012240
+abi_version: 3
+input_dimensions: [8]
+output_dimension: 8
+nonvanishing:
+  polynomials: [(x0^2 - x1^2 - x2^2 + x3^2 - x4^2 + x5^2 + x6^2 - x7^2)^2 + 4*(x0*x7 - x1*x6 + x2*x5 - x3*x4)^2]
+  description: The scalar part of the product of the input with its three involutions is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_pauli_algebra_inverse_68_products_f32
+  float64: ot_pauli_algebra_inverse_68_products_f64
+variants:
+  scalar: {kernel: K031281, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031282, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031283, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031284, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031285, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

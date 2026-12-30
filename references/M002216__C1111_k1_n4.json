@@ -1,0 +1,22 @@
+{
+ "map": "M002216",
+ "slug": "code-loop-algebra-commutator",
+ "name": "Code loop algebra commutator",
+ "instance": {"C": "1111", "k": 1, "n": 4},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.CodeLoopAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "map": "M000222",
+ "slug": "matrix-multiplication-with-fixed-sparsity-patterns",
+ "name": "Matrix multiplication with fixed sparsity patterns",
+ "instance": {"P": "11.12", "Q": "11.21.31.41", "a": 1, "b": 4, "c": 1, "r": 1, "s": 2, "t": 4},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [2, 4], "output": 1},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.MatrixMultiplicationWithFixedSparsityPatterns"},
+ "variables": [["a0", "a1"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]],
+   ["1", ["a1", "b1"]]
+  ]
+ ]
+}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006259
+name: Upper triangular matrix Jordan algebra triple product with 44 products for n = 3
+algorithm_slug: triangular-jordan-triple-product-direct-method
+placeholder_references: false
+map: M000741
+algorithm: A011382
+circuit: C012260
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [6, 6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_triangular_jordan_triple_product_n3_44_products_f32
+  float64: ot_triangular_jordan_triple_product_n3_44_products_f64
+variants:
+  scalar: {kernel: K031291, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031292, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031293, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031294, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031295, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

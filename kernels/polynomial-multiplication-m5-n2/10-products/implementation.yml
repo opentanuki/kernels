@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006042
+name: Polynomial multiplication with ten products for m = 5, n = 2
+algorithm_slug: polynomial-multiplication-direct-method
+placeholder_references: false
+map: M000020
+algorithm: A000371
+circuit: C010880
+abi_version: 3
+parameters: {m: 5, n: 2}
+input_dimensions: [5, 2]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m5_n2_10_products_f32
+  float64: ot_polynomial_multiplication_m5_n2_10_products_f64
+variants:
+  scalar: {kernel: K030206, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030207, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030208, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030209, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030210, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

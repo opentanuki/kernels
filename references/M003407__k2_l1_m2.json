@@ -1,0 +1,24 @@
+{
+ "map": "M003407",
+ "slug": "gaunt-product",
+ "name": "Gaunt product of spherical harmonics",
+ "instance": {"k": 2, "l": 1, "m": 2},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 5], "output": 5},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "Fields of characteristic 0", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.So3IrreducibleRepresentations"},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2", "b3", "b4"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ]
+}

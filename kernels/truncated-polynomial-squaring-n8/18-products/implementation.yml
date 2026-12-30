@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006082
+name: Truncated polynomial squaring with eighteen products for n = 8
+algorithm_slug: truncated-squaring-of-length-8-by-even-and-odd-parts-at-n-8
+placeholder_references: false
+map: M000661
+algorithm: A010312
+circuit: C011172
+abi_version: 3
+parameters: {n: 8}
+input_dimensions: [8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_squaring_n8_18_products_f32
+  float64: ot_truncated_polynomial_squaring_n8_18_products_f64
+variants:
+  scalar: {kernel: K030406, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030407, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030408, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030409, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030410, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

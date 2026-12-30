@@ -1,6 +1,9 @@
 name: Kernel tests
 
-# Native tests run only on implementations whose content changed since they last passed (tools/ci_plan.py).
+# Native tests run only on implementations whose content changed since they last passed, and the tool tests only when
+# a file they read changed (tools/ci_plan.py). The plan job validates only the manifests that changed since the last
+# validated state and hands its manifest index to the shards, so no job parses every manifest again. A push reuses
+# the results that the pull request it merged recorded for the same fingerprints.
 on:
   push:
     branches: [main]
@@ -21,7 +24,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Manifests and tool tests
+    name: Tool tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -32,20 +35,55 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install jsonschema PyYAML numpy
-      - name: Validate every manifest
-        run: |
-          : > no-sources.txt
-          python tools/validate.py --selection no-sources.txt
-      - run: python -m unittest discover -s tests -p test_registry.py -v
-      - run: python -m unittest discover -s tests -p test_benchmarks.py -v
-      - run: python -m unittest discover -s tests -p test_ci_benchmarks.py -v
-      - run: python -m unittest discover -s tests -p test_ci_plan.py -v
-      - run: python -m unittest discover -s tests -p test_fingerprint.py -v
+      - uses: actions/cache/restore@v6
+        with:
+          path: gates
+          key: kernel-gate-ledger-v1-${{ github.run_id }}
+          restore-keys: kernel-gate-ledger-v1-
+      - id: gate
+        run: python tools/ci_plan.py gate tool-tests --ledgers gates
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_registry.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_benchmarks.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_ci_benchmarks.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_ci_plan.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_fingerprint.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_sourcehash.py -v
+      # Exact checks of the generator, the reference readers and the typed references, which need no built library.
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_body.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_circuit_body.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_structures.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_thresholds.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_typed_benchmarks.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python -m unittest discover -s tests -p test_neon_check.py -v
+      - if: steps.gate.outputs.run == 'true'
+        run: python tools/ci_plan.py gate tool-tests --ledgers gates --record --run "$GITHUB_RUN_ID"
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: gates
+          key: kernel-gate-ledger-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
   plan:
-    name: Select changed implementations
+    name: Validate manifests and select changed implementations
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # to find the pull request that a push merged and download the ledger it recorded
+      actions: read
+      pull-requests: read
     outputs:
       any: ${{ steps.plan.outputs.any }}
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -62,13 +100,57 @@ jobs:
           path: ledger
           key: kernel-test-ledger-v1-${{ github.run_id }}
           restore-keys: kernel-test-ledger-v1-
+      # The manifest index and the include closures of the last run; entries count only where digests still match.
+      - uses: actions/cache/restore@v6
+        with:
+          path: index
+          key: kernel-index-v1-${{ github.run_id }}
+          restore-keys: kernel-index-v1-
+      - name: Validate the manifests that changed
+        shell: bash
+        run: |
+          : > no-sources.txt
+          python tools/validate.py --selection no-sources.txt --index index/manifests.json | tail -n 2
+      - name: Fetch the ledger of the merged pull request
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          mkdir -p pr-ledgers
+          # Pull requests from this repository that this push merged; their own runs tested their final commit.
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq \
+            ".[] | select(.merged_at != null and .head.repo.full_name == \"$GITHUB_REPOSITORY\") | .head.sha" \
+            > heads.txt || : > heads.txt
+          while read -r head; do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?event=pull_request&head_sha=$head&status=completed&per_page=1" \
+              --jq '.workflow_runs[0].id // empty') || run=
+            if [ -n "$run" ]; then
+              gh run download "$run" --repo "$GITHUB_REPOSITORY" --name test-ledger --dir "pr-ledgers/$run" || true
+            fi
+          done < heads.txt
       - id: plan
-        run: python tools/ci_plan.py plan --kind tests --ledgers ledger --output plan.json
+        run: |
+          python tools/ci_plan.py plan --kind tests --ledgers ledger --output plan.json \
+            --index index/manifests.json --closures index/closures.json --import pr-ledgers
       - uses: actions/upload-artifact@v6
         with:
           name: test-plan
-          path: plan.json
+          path: |
+            plan.json
+            index/manifests.json
           if-no-files-found: error
+      - uses: actions/cache/save@v6
+        with:
+          path: index
+          key: kernel-index-v1-${{ hashFiles('index/manifests.json', 'index/closures.json') }}
+      # Imported results must outlast a run that has nothing left to test.
+      - if: steps.plan.outputs.imported != '0' && steps.plan.outputs.imported != ''
+        uses: actions/cache/save@v6
+        with:
+          path: ledger
+          key: kernel-test-ledger-v1-${{ github.run_id }}-${{ github.run_attempt }}-plan
 
   test:
     name: Test ${{ matrix.target }} shard ${{ matrix.shard }}
@@ -83,6 +165,18 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      # The database's circuits, against whose exact evaluation the numerical tests check each definition.
+      - uses: actions/checkout@v6
+        with:
+          repository: opentanuki/database
+          path: .ci/database
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            circuits
+            algorithms
+            maps
+            domains
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -102,11 +196,25 @@ jobs:
           start=$SECONDS
           python tools/ci_plan.py select build/plan/plan.json --target "$TARGET" --shard "$SHARD" \
             --output build/ids.txt
-          python tools/validate.py --selection build/ids.txt | tail -n 1
+          index="$PWD/build/plan/index/manifests.json"
+          python tools/validate.py --selection build/ids.txt --index "$index" | tail -n 1
           cmake -S . -B build/tests -DCMAKE_BUILD_TYPE=Release -DOT_BENCHMARKS=ON -DOT_SIMD="$SIMD" \
-            -DOT_IMPLEMENTATION_SELECTION="$PWD/build/ids.txt"
+            -DOT_IMPLEMENTATION_SELECTION="$PWD/build/ids.txt" -DOT_MANIFEST_INDEX="$index"
           cmake --build build/tests --parallel
           ctest --test-dir build/tests --output-on-failure
+          # The numerical tests, on the library that this shard built from its selection alone: every backend
+          # against the scalar kernel and the scalar kernel against the exact map, each body against its map's
+          # definition and each definition against the database's exact evaluation of the circuit, and the typed
+          # kernels against their references. The stability harness's own tests need the whole library and run
+          # with the wheels.
+          mkdir -p build/py
+          cp -R python/opentanuki_kernels build/py/
+          cp build/tests/otkernels.so build/py/opentanuki_kernels/
+          export PYTHONPATH="$PWD/build/py" OT_TEST_IMPLEMENTATIONS="$PWD/build/ids.txt" \
+            OT_DATABASE="$PWD/.ci/database"
+          for suite in implementations references residue complex; do
+            python -m unittest discover -s tests -p "test_$suite.py"
+          done
           # reached only when every check passed
           python tools/ci_plan.py results build/plan/plan.json --target "$TARGET" --shard "$SHARD" --suite tests \
             --output results --run "$GITHUB_RUN_ID" --elapsed "$((SECONDS - start))"
@@ -119,8 +227,9 @@ jobs:
   record:
     name: Record passed fingerprints
     needs: [plan, test]
-    # Also after failed shards: the shards that passed still count. A pull request records in its own cache scope.
-    if: always() && needs.plan.outputs.any == 'true'
+    # Also after failed shards: the shards that passed still count. A pull request records in its own cache scope, and
+    # uploads its whole ledger even when nothing ran, for the push that merges it.
+    if: always() && needs.plan.result == 'success' && (needs.plan.outputs.any == 'true' || github.event_name == 'pull_request')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -150,7 +259,15 @@ jobs:
           mkdir -p results ledger
           python tools/ci_plan.py record --plan build/plan/plan.json --results results --ledgers ledger \
             --run "$GITHUB_RUN_ID"
-      - uses: actions/cache/save@v6
+      - if: needs.plan.outputs.any == 'true'
+        uses: actions/cache/save@v6
         with:
           path: ledger
           key: kernel-test-ledger-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-ledger
+          path: ledger/
+          retention-days: 30
+          if-no-files-found: ignore

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006290
+name: Clebsch-Gordan coupling from degrees 1 and 1 to degree 2
+algorithm_slug: so3-clebsch-gordan-tensor-direct-method
+placeholder_references: false
+map: M003400
+algorithm: A011453
+circuit: C012339
+abi_version: 3
+parameters: {k: 2, l: 1, m: 1}
+input_dimensions: [3, 3]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_so3_clebsch_gordan_tensor_k2_l1_m1_direct_f32
+  float64: ot_so3_clebsch_gordan_tensor_k2_l1_m1_direct_f64
+variants:
+  scalar: {kernel: K031446, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031447, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031448, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031449, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031450, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

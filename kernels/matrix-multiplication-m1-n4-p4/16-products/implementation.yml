@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005991
+name: Matrix multiplication with sixteen products for m = 1, n = 4, p = 4
+algorithm_slug: 1-by-4-by-4-matrix-multiplication-with-16-products
+placeholder_references: false
+map: M000100
+algorithm: A009791
+circuit: C010636
+abi_version: 3
+parameters: {m: 1, n: 4, p: 4}
+input_dimensions: [4, 16]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m1_n4_p4_16_products_f32
+  float64: ot_matrix_multiplication_m1_n4_p4_16_products_f64
+variants:
+  scalar: {kernel: K029951, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029952, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029953, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K029954, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K029955, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

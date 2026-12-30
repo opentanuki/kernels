@@ -1,0 +1,28 @@
+{
+ "map": "M001276",
+ "slug": "finite-impulse-response-filtering",
+ "name": "Finite impulse response filtering",
+ "instance": {"m": 2, "r": 5},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [5, 6], "output": 2},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.FiniteImpulseResponseFiltering"},
+ "variables": [["a0", "a1", "a2", "a3", "a4"], ["b0", "b1", "b2", "b3", "b4", "b5"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]],
+   ["1", ["a1", "b1"]],
+   ["1", ["a2", "b2"]],
+   ["1", ["a3", "b3"]],
+   ["1", ["a4", "b4"]]
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["1", ["a1", "b2"]],
+   ["1", ["a2", "b3"]],
+   ["1", ["a3", "b4"]],
+   ["1", ["a4", "b5"]]
+  ]
+ ]
+}

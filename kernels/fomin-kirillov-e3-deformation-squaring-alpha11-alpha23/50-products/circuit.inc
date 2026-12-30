@@ -1,0 +1,70 @@
+/* Generated from circuit C012472,
+ * fomin-kirillov-e3-deformation-squaring-50-products-alpha11-alpha23.txt by
+ * tools/circuit_body.py: 50 products and 71 linear gates, of which 47 are
+ * weighted gates OT_FMA(v, u, w), with 6 separate scalings and 3 negations.
+ * Inputs x and output out. */
+    const V p0 = x[0] * x[0];
+    const V p1 = x[0] * x[1];
+    const V p2 = x[0] * x[2];
+    const V p3 = x[0] * x[3];
+    const V p4 = x[0] * x[4];
+    const V p5 = x[0] * x[5];
+    const V p6 = x[0] * x[6];
+    const V p7 = x[0] * x[7];
+    const V p8 = x[0] * x[8];
+    const V p9 = x[0] * x[9];
+    const V p10 = x[0] * x[10];
+    const V p11 = x[0] * x[11];
+    const V p12 = x[1] * x[1];
+    const V p13 = x[1] * x[2];
+    const V p14 = x[1] * x[3];
+    const V p15 = x[1] * x[4];
+    const V p16 = x[1] * x[5];
+    const V p17 = x[1] * x[6];
+    const V p18 = x[1] * x[7];
+    const V p19 = x[1] * x[8];
+    const V p20 = x[1] * x[9];
+    const V p21 = x[1] * x[10];
+    const V p22 = x[1] * x[11];
+    const V p23 = x[2] * x[2];
+    const V p24 = x[2] * x[3];
+    const V p25 = x[2] * x[4];
+    const V p26 = x[2] * x[5];
+    const V p27 = x[2] * x[6];
+    const V p28 = x[2] * x[7];
+    const V p29 = x[2] * x[8];
+    const V p30 = x[2] * x[9];
+    const V p31 = x[2] * x[10];
+    const V p32 = x[2] * x[11];
+    const V p33 = x[3] * x[3];
+    const V p34 = x[3] * x[4];
+    const V p35 = x[3] * x[5];
+    const V p36 = x[3] * x[6];
+    const V p37 = x[3] * x[7];
+    const V p38 = x[3] * x[8];
+    const V p39 = x[3] * x[9];
+    const V p40 = x[3] * x[10];
+    const V p41 = x[3] * x[11];
+    const V p42 = x[4] * x[4];
+    const V p43 = x[4] * x[5];
+    const V p44 = x[4] * x[7];
+    const V p45 = x[5] * x[5];
+    const V p46 = x[5] * x[6];
+    const V p47 = x[5] * x[7];
+    const V p48 = x[6] * x[6];
+    const V p49 = x[7] * x[7];
+
+    out[0] = OT_FMA(p0 + p12, p13, 2) + p23 - p33;
+    out[1] = OT_FMA(2*p1, p14, 2);
+    out[2] = OT_FMA(2*p2, p24, 2);
+    out[3] = OT_FMA(2*p3, p33, 2);
+    out[4] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(p14, p4, 2), p16, 2) + p24, p26, 2), p34, 2);
+    const V dp35 = 2*p35;
+    out[5] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(p13, p5, 2), p15, 2), p28, -2) + p33, dp35, 2), p36, 2);
+    out[6] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(-p13, p6, 2), p15, -2), p28, 2) - p33, p35, -2);
+    out[7] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(-p14, p7, 2), p16, -2) - p24, p26, -2), p37, 2);
+    out[8] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(p13, p8, 2) + p15 + p18, p20, 2), p21, 2) + p25 + p28, p30, 2), p31, 2) + p33, p35, 2), p41, -2) + p42, p44, 2) + p45 - p48 + p49;
+    out[9] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(p14, p9, 2) + p16 + p17, p19, 2), p22, 2) + p24, p26, 2) + p34 + p37, p39, 2), p43, 2), p47, 2);
+    out[10] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(-p26, p10, 2) + p27, p29, 2), p32, 2) - p34 - p37, p40, 2), p43, -2), p47, -2);
+    const V dp41 = 2*p41;
+    out[11] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(2*p11, p35, -2), p38, 2), dp41, 2), p45, -2), p46, -2);

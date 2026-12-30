@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006442
+name: Two-block upper triangular matrix inverse with seven products for a = 1, b = 2
+algorithm_slug: two-block-upper-triangular-matrix-inverse-direct-method
+placeholder_references: false
+map: M003611
+algorithm: A011551
+circuit: C012453
+abi_version: 3
+parameters: {a: 1, b: 2}
+input_dimensions: [7]
+output_dimension: 7
+nonvanishing:
+  polynomials: [x0, x3*x6 - x4*x5]
+  description: The scalar diagonal block and the determinant of the second diagonal block are nonzero.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_two_block_upper_triangular_matrix_inverse_a1_b2_7_products_f32
+  float64: ot_two_block_upper_triangular_matrix_inverse_a1_b2_7_products_f64
+variants:
+  scalar: {kernel: K032206, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032207, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032208, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032209, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032210, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

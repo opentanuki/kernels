@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006211
+name: Compact symplectic group inverse with zero products for n = 1
+algorithm_slug: compact-symplectic-group-inverse-direct-method
+placeholder_references: false
+map: M002830
+algorithm: A011251
+circuit: C012130
+abi_version: 3
+parameters: {n: 1}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_compact_symplectic_group_inverse_n1_0_products_f32
+  float64: ot_compact_symplectic_group_inverse_n1_0_products_f64
+variants:
+  scalar: {kernel: K031051, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031052, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031053, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031054, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031055, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

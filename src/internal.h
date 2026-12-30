@@ -1,5 +1,7 @@
 #ifndef OT_INTERNAL_H
 #define OT_INTERNAL_H
+/* Kernels never call the public entry points of the registry. */
+#define OT_KERNEL_SOURCE 1
 #include "opentanuki/kernel.h"
 
 /* CMake supplies the ID of the kernel compiled in this translation unit and

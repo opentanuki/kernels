@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006269
+name: Coppersmith-Winograd tensors with fourteen products for N = 1, q = 2
+algorithm_slug: coppersmith-winograd-tensor-at-parameter-two-from-a-simplified-algebra-degeneration
+placeholder_references: false
+map: M001469
+algorithm: A011400
+circuit: C012280
+abi_version: 3
+parameters: {N: 1, q: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_coppersmith_winograd_tensors_n1_q2_14_products_n1_q2_2_f32
+  float64: ot_coppersmith_winograd_tensors_n1_q2_14_products_n1_q2_2_f64
+variants:
+  scalar: {kernel: K031341, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031342, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031343, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031344, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031345, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

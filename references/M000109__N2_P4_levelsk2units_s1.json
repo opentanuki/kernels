@@ -1,0 +1,22 @@
+{
+ "map": "M000109",
+ "slug": "multilevel-structured-matrix-vector-product",
+ "name": "Multilevel structured matrix-vector product",
+ "instance": {"N": 2, "P": 4, "levels": "k2units", "s": 1},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 2], "output": 2},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.MultilevelStructuredMatrixVectorProduct"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]],
+   ["1", ["a1", "b1"]]
+  ],
+  [
+   ["1", ["a2", "b0"]],
+   ["1", ["a3", "b1"]]
+  ]
+ ]
+}

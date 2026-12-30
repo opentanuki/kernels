@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006415
+name: Heisenberg adjoint action on five coordinates
+algorithm_slug: heisenberg-group-adjoint-action-direct-method
+placeholder_references: false
+map: M002859
+algorithm: A011468
+circuit: C012398
+abi_version: 3
+parameters: {m: 2}
+input_dimensions: [5, 5]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_heisenberg_group_adjoint_action_m2_direct_f32
+  float64: ot_heisenberg_group_adjoint_action_m2_direct_f64
+variants:
+  scalar: {kernel: K032071, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032072, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032073, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032074, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032075, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

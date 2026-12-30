@@ -1,0 +1,26 @@
+{
+ "map": "M002832",
+ "slug": "spin-group-inverse",
+ "name": "Spin group inverse",
+ "instance": {"p": 0, "q": 2},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.SpinGroups"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]]
+  ],
+  [
+   ["-1", ["a1"]]
+  ],
+  [
+   ["-1", ["a2"]]
+  ],
+  [
+   ["-1", ["a3"]]
+  ]
+ ]
+}

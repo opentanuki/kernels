@@ -1,0 +1,32 @@
+{
+ "map": "M003410",
+ "slug": "real-spherical-harmonics",
+ "name": "Real spherical harmonics of degree l",
+ "instance": {"l": 2},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [3], "output": 5},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "Fields of characteristic 0", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.So3IrreducibleRepresentations"},
+ "variables": [["a0", "a1", "a2"]],
+ "outputs": [
+  [
+   ["2", ["a0", "a1"]]
+  ],
+  [
+   ["1", ["a1", "a2"]]
+  ],
+  [
+   ["-1/2", ["a0", "a0"]],
+   ["-1/2", ["a1", "a1"]],
+   ["1", ["a2", "a2"]]
+  ],
+  [
+   ["1", ["a0", "a2"]]
+  ],
+  [
+   ["1", ["a0", "a0"]],
+   ["-1", ["a1", "a1"]]
+  ]
+ ]
+}

@@ -1,0 +1,6 @@
+/* Long double reference for matrix multiplication for m = 6, n = 3, p = 3, from the map's definition. */
+#define OT_REFERENCE ot_reference_matrix_multiplication_m6_n3_p3
+#define OT_INPUTS(X) X(0, x) X(1, y)
+#define OT_OUTPUT out
+#define OT_DEFINITION "../kernels/matrix-multiplication-m6-n3-p3/definition.inc"
+#include "../reference.inc"

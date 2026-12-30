@@ -11,7 +11,10 @@ import unittest
 
 import yaml
 
-from tools.registry import ROOT, check_fused, compiler, discover, generate
+from unittest import mock
+
+from tools import registry
+from tools.registry import ROOT, check_fused, compiler, discover, generate, render
 from test_benchmarks import check_native_report
 
 
@@ -98,6 +101,57 @@ class RegistryTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             discover(self.root)
 
+    def test_index_skips_only_unchanged_manifests(self):
+        """An index entry replaces parsing and schema validation only while the manifest's bytes, the schema and
+        the validating code are those it was written with. The checks across manifests always run."""
+        index = self.root / "index.json"
+        records = discover(self.root, index=index)
+        self.assertTrue(index.is_file())
+        entries = json.loads(index.read_text())["manifests"]
+        self.assertEqual(len(entries), len(records))
+        with mock.patch.object(registry.yaml, "load", side_effect=AssertionError("parsed")):
+            self.assertEqual(discover(self.root, index=index), records)
+        # A changed manifest is parsed and validated again.
+        path = self.source / "implementation.yml"
+        path.write_text(path.read_text().replace("planar: true", "planar: maybe"))
+        with self.assertRaisesRegex(ValueError, "planar"):
+            discover(self.root, index=index)
+        path.write_text(path.read_text().replace("planar: maybe", "planar: true"))
+        # An entry for other bytes of the same path is never used, even if it claims to be valid.
+        doc = json.loads(index.read_text())
+        name = "kernels/pentarnion-multiplication/studio-44/implementation.yml"
+        doc["manifests"][name]["record"]["output_dimension"] = 4
+        doc["manifests"][name]["sha256"] = "0" * 64
+        index.write_text(json.dumps(doc))
+        self.assertEqual(discover(self.root, index=index), records)
+        doc["manifests"][name]["sha256"] = registry.hashlib.sha256(path.read_bytes()).hexdigest()
+        index.write_text(json.dumps(doc))
+        with self.assertRaisesRegex(ValueError, "basis length"):
+            discover(self.root, index=index)
+        # Another validator ignores the whole index, and the checks across manifests run on indexed records.
+        with mock.patch.object(registry, "validator_digest", return_value="other"):
+            self.assertEqual(discover(self.root, index=index), records)
+        doc = self.make_copy()
+        doc["id"] = "I000001"
+        (self.extra / "implementation.yml").write_text(yaml.safe_dump(doc))
+        with self.assertRaisesRegex(ValueError, "duplicate implementation"):
+            discover(self.root, index=index)
+        shutil.rmtree(self.extra)
+        # Each directory keeps the entries of the others.
+        discover(self.root, index=index)
+        fixtures = discover(ROOT, ROOT / "tests/fixtures/kernels", index=index)
+        names = json.loads(index.read_text())["manifests"]
+        self.assertIn(name, names)
+        self.assertEqual(sum(k.startswith("tests/fixtures/") for k in names), len(fixtures))
+        self.assertEqual(len(names), len(records) + len(fixtures))
+
+    def test_render_matches_generate(self):
+        records = discover(self.root)
+        out = self.root / "generated"
+        generate(records, out, ["scalar", "avx2"])
+        for name, lines in render(records, ["scalar", "avx2"]).items():
+            self.assertEqual((out / name).read_text(), "\n".join(lines) + "\n")
+
     def test_placeholder_fallback(self):
         """A fallback circuit counts among the catalogue references."""
         doc = self.make_copy()
@@ -149,7 +203,8 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual([(r["id"], len(r["input_dimensions"])) for r in fixtures],
                          [("I900001", 1), ("I900002", 3), ("I900003", 2), ("I900004", 1), ("I900005", 2),
                           ("I900006", 3)])
-        self.assertFalse({r["id"] for r in fixtures} & {r["id"] for r in discover(ROOT)})
+        # tools/validate.py checks this against the whole catalogue on every run.
+        self.assertFalse({r["id"] for r in fixtures} & {r["id"] for r in discover(self.root)})
         out = self.root / "fixtures"
         generate(fixtures, out, ["scalar", "avx2"], target="otkernels_fixtures")
         sources = (out / "sources.cmake").read_text()
@@ -358,4 +413,5 @@ for call in (lambda: ot.pentarnion_mul(a.astype("f"), a.astype("f"), implementat
         registered = json.loads(run(exe, "--metadata", "pentarnion-multiplication"))
         self.assertNotIn("scalar-copy", registered["implementations"])
         self.assertEqual(sorted(registered["implementations"]),
-                         sorted(r["slug"] for r in discover(ROOT) if r["family"] == "pentarnion-multiplication"))
+                         sorted(p.parent.name for p in (ROOT / "kernels/pentarnion-multiplication").glob(
+                             "*/implementation.yml")))

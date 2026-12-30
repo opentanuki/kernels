@@ -1,0 +1,30 @@
+{
+ "map": "M002801",
+ "slug": "general-linear-group-inverse",
+ "name": "General linear group inverse",
+ "instance": {"n": 2},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [5], "output": 5},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.GeneralLinearGroups"},
+ "variables": [["a0", "a1", "a2", "a3", "a4"]],
+ "outputs": [
+  [
+   ["1", ["a3", "a4"]]
+  ],
+  [
+   ["-1", ["a1", "a4"]]
+  ],
+  [
+   ["-1", ["a2", "a4"]]
+  ],
+  [
+   ["1", ["a0", "a4"]]
+  ],
+  [
+   ["1", ["a0", "a3"]],
+   ["-1", ["a1", "a2"]]
+  ]
+ ]
+}

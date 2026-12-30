@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006409
+name: Cyclotomic Galois automorphism with zero products for a = -1, n = 5
+algorithm_slug: cyclotomic-galois-automorphism-direct-method
+placeholder_references: false
+map: M003105
+algorithm: A011496
+circuit: C012387
+abi_version: 3
+parameters: {a: -1, n: 5}
+input_dimensions: [4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_cyclotomic_galois_automorphism_a_1_n5_direct_minus_1_n5_f32
+  float64: ot_cyclotomic_galois_automorphism_a_1_n5_direct_minus_1_n5_f64
+variants:
+  scalar: {kernel: K032041, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032042, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032043, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032044, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032045, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

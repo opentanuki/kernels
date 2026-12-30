@@ -1,0 +1,71 @@
+/* Generated from circuit C012625,
+ * so3-tensor-product-decomposition-direct-l2-m1.txt by
+ * tools/circuit_body.py: 15 products and 43 linear gates, of which 24 are
+ * weighted gates OT_FMA(v, u, w), with 31 separate scalings and 4 negations.
+ * Inputs x, y and output out. */
+    const V q0 = x[0] * y[0];
+    const V q1 = x[0] * y[1];
+    const V q2 = x[0] * y[2];
+    const V q3 = x[1] * y[0];
+    const V q4 = x[1] * y[1];
+    const V q5 = x[1] * y[2];
+    const V q6 = x[2] * y[0];
+    const V q7 = x[2] * y[1];
+    const V q8 = x[2] * y[2];
+    const V q9 = x[3] * y[0];
+    const V q10 = x[3] * y[1];
+    const V q11 = x[3] * y[2];
+    const V q12 = x[4] * y[0];
+    const V q13 = x[4] * y[1];
+    const V q14 = x[4] * y[2];
+
+    const V q15 = 4*q2;
+    const V q16 = q2 + q15;
+    const V q17 = 4*q12;
+    const V q18 = q12 + q17;
+    out[0] = -q16 - q18;
+    const V q20 = 4*q1;
+    const V q21 = q1 + q20;
+    const V q22 = 4*q5;
+    const V q23 = q5 + q22;
+    const V q24 = 4*q9;
+    const V q25 = q9 + q24;
+    out[1] = OT_FMA(-q23, q21, -2) - q25;
+    const V q27 = 2*q2;
+    const V q28 = 2*q4;
+    const V q29 = 2*q28;
+    const V q30 = 3*q6;
+    const V q31 = 2*q30;
+    const V q32 = 2*q12;
+    out[2] = OT_FMA(OT_FMA(OT_FMA(2*q27, q29, -2), q31, -2), q32, -2);
+    const V q34 = 3*q7;
+    out[3] = OT_FMA(OT_FMA(2*q3, q34, -2), q11, 2);
+    const V q36 = 2*q0;
+    const V q37 = 3*q8;
+    const V q38 = 2*q37;
+    const V q39 = 2*q10;
+    const V q40 = 2*q39;
+    const V q41 = 2*q14;
+    out[4] = OT_FMA(OT_FMA(OT_FMA(2*q36, q38, -2), q40, -2), q41, 2);
+    const V q43 = 4*q3;
+    const V q44 = q3 + q43;
+    const V q45 = 4*q11;
+    const V q46 = q11 + q45;
+    const V q47 = 4*q13;
+    const V q48 = q13 + q47;
+    out[5] = OT_FMA(q44 - q46, q48, -2);
+    const V q50 = 4*q0;
+    const V q51 = q0 + q50;
+    const V q52 = 4*q14;
+    const V q53 = q14 + q52;
+    out[6] = q51 - q53;
+    const V q55 = 2*q13;
+    out[7] = OT_FMA(q11 - q3, q55, -2);
+    out[8] = OT_FMA(OT_FMA(OT_FMA(2*q36, q37, 2), q10, -2), q41, 2);
+    out[9] = OT_FMA(-2*q5, q9, 2);
+    out[10] = OT_FMA(OT_FMA(OT_FMA(-2*q27, q4, 2), q30, -2), q32, 2);
+    const V q60 = 2*q1;
+    out[11] = OT_FMA(-q5, q60, 2) - q9;
+    out[12] = OT_FMA(OT_FMA(q4, q2, 2) - q6, q12, -2);
+    out[13] = OT_FMA(q3, q7, 2) + q11;
+    out[14] = OT_FMA(OT_FMA(-q8, q0, 2) + q10, q14, 2);

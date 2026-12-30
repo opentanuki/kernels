@@ -1,0 +1,22 @@
+{
+ "map": "M002226",
+ "slug": "steiner-loop-algebra-associator",
+ "name": "Steiner loop algebra associator",
+ "instance": {"S": "123", "v": 3},
+ "kind": "multilinear",
+ "arity": 3,
+ "dimensions": {"inputs": [4, 4, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.SteinerLoopAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"], ["c0", "c1", "c2", "c3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ]
+}

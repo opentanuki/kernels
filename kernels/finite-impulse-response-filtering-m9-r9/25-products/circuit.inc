@@ -1,0 +1,87 @@
+/* Generated from circuit C011465,
+ * finite-impulse-response-filtering-25-products-m9-r9.txt by
+ * tools/circuit_body.py: 25 products and 411 linear gates, of which 157 are
+ * weighted gates OT_FMA(v, u, w), with 119 separate scalings and 3
+ * negations. Inputs x, y and output out. */
+    const V w0 = x[0] + x[1] + x[2];
+    const V w1 = x[0] - x[1] + x[2];
+    const V w2 = OT_FMA(OT_FMA(x[0], x[1], 2), x[2], 4);
+    const V w3 = x[0] + x[3] + x[6];
+    const V w4 = x[0] + x[1] + x[2] + x[3] + x[4] + x[5] + x[6] + x[7] + x[8];
+    const V w5 = x[0] - x[1] + x[2] + x[3] - x[4] + x[5] + x[6] - x[7] + x[8];
+    const V w6 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(x[0], x[1], 2), x[2], 4) + x[3], x[4], 2), x[5], 4) + x[6], x[7], 2), x[8], 4);
+    const V w7 = x[2] + x[5] + x[8];
+    const V w8 = x[0] - x[3] + x[6];
+    const V w9 = x[0] + x[1] + x[2] - x[3] - x[4] - x[5] + x[6] + x[7] + x[8];
+    const V w10 = x[0] - x[1] + x[2] - x[3] + x[4] - x[5] + x[6] - x[7] + x[8];
+    const V w11 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(x[0], x[1], 2), x[2], 4) - x[3], x[4], -2), x[5], -4) + x[6], x[7], 2), x[8], 4);
+    const V w12 = x[2] - x[5] + x[8];
+    const V w13 = OT_FMA(OT_FMA(x[0], x[3], 2), x[6], 4);
+    const V w14 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(x[0] + x[1] + x[2], x[3], 2), x[4], 2), x[5], 2), x[6], 4), x[7], 4), x[8], 4);
+    const V w15 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(x[0] - x[1] + x[2], x[3], 2), x[4], -2), x[5], 2), x[6], 4), x[7], -4), x[8], 4);
+    const V w16 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(x[0], x[1], 2), x[2], 4), x[3], 2), x[4], 4), x[5], 8), x[6], 4), x[7], 8), x[8], 16);
+    const V w17 = OT_FMA(OT_FMA(x[2], x[5], 2), x[8], 4);
+    const V w18 = x[6] + x[7] + x[8];
+    const V w19 = x[6] - x[7] + x[8];
+    const V w20 = OT_FMA(OT_FMA(x[6], x[7], 2), x[8], 4);
+    const V w21 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(y[0], y[1], -0.5f) - y[2], y[4], 0.25f), y[5], 0.5f) - 1.25f*y[6], y[7], 0.5f) + y[8], y[10], -0.25f), y[11], -0.5f), y[12], 0.25f);
+    const V w22 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(y[1], y[2], 0.5f), y[3], -0.5f), y[4], -0.5f), y[5], -0.25f), y[6], 0.25f) - y[7], y[8], -0.5f), y[9], 0.5f), y[10], 0.5f), y[11], 0.25f), y[12], -0.25f);
+    const V w23 = OT_FMA(OT_FMA(OT_FMA(0.5f*y[2] + OT_RATIO(1, 6)*y[4] + OT_RATIO(1, 12)*y[6] + OT_RATIO(1, 3)*y[7] + OT_RATIO(1, 6)*y[9], y[11], 0.25f) - OT_RATIO(1, 3)*y[1] - OT_RATIO(1, 6)*y[3], y[5], -0.25f), y[8], -0.5f) - OT_RATIO(1, 6)*y[10] - OT_RATIO(1, 12)*y[12];
+    const V w24 = OT_RATIO(1, 6)*y[3] + OT_RATIO(1, 12)*y[4] + OT_RATIO(1, 6)*y[7] + OT_RATIO(1, 12)*y[12] - OT_RATIO(1, 6)*y[1] - OT_RATIO(1, 12)*y[6] - OT_RATIO(1, 6)*y[9] - OT_RATIO(1, 12)*y[10];
+    const V w25 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(-y[2], y[1], 2), y[3], -2), y[5], 0.5f) + y[6] - 2.5f*y[7] + y[8], y[9], 2), y[11], -0.5f) - y[12], y[13], 0.5f);
+    const V w26 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(y[3], y[4], -0.5f) - y[5] + y[6], y[7], -0.25f), y[8], -0.5f), y[9], -0.25f), y[10], 0.25f), y[11], 0.5f), y[12], -0.25f);
+    const V w27 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(y[4], y[5], 0.5f), y[6], -0.5f), y[7], 0.5f), y[8], 0.25f), y[9], -0.25f), y[10], -0.5f), y[11], -0.25f), y[12], 0.25f);
+    const V w28 = OT_FMA(OT_FMA(0.5f*y[5], y[8], 0.25f) + OT_RATIO(1, 6)*y[10] + OT_RATIO(1, 12)*y[12] - OT_RATIO(1, 3)*y[4] - OT_RATIO(1, 6)*y[6] - OT_RATIO(1, 6)*y[7] - OT_RATIO(1, 12)*y[9], y[11], -0.25f);
+    const V w29 = OT_RATIO(1, 6)*y[6] + OT_RATIO(1, 12)*y[9] + OT_RATIO(1, 12)*y[10] - OT_RATIO(1, 6)*y[4] - OT_RATIO(1, 12)*y[7] - OT_RATIO(1, 12)*y[12];
+    const V w30 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(-y[5], y[4], 2), y[6], -2), y[7], 2), y[8], -0.5f) - y[9], y[10], -0.5f), y[11], 0.5f) + y[12], y[13], -0.5f);
+    const V w31 = OT_FMA(OT_FMA(OT_RATIO(1, 6)*y[4] + OT_RATIO(1, 3)*y[5] + OT_RATIO(1, 3)*y[6] + OT_RATIO(1, 12)*y[9] + OT_RATIO(1, 12)*y[10] + OT_RATIO(1, 6)*y[11] - OT_RATIO(1, 3)*y[3], y[7], -0.25f), y[8], -0.5f) - OT_RATIO(1, 12)*y[12];
+    const V w32 = OT_FMA(OT_FMA(OT_FMA(OT_RATIO(1, 6)*y[6], y[7], 0.5f), y[8], 0.25f) + OT_RATIO(1, 12)*y[12] - OT_RATIO(1, 3)*y[4] - OT_RATIO(1, 6)*y[5], y[9], -0.25f) - OT_RATIO(1, 6)*y[10] - OT_RATIO(1, 12)*y[11];
+    const V w33 = OT_FMA(OT_RATIO(1, 9)*y[4] - OT_RATIO(1, 6)*y[5] + OT_RATIO(1, 18)*y[6] - OT_RATIO(1, 6)*y[7], y[8], 0.25f) - OT_RATIO(1, 12)*y[9] + OT_RATIO(1, 18)*y[10] - OT_RATIO(1, 12)*y[11] + OT_RATIO(1, 36)*y[12];
+    const V w34 = OT_RATIO(1, 18)*y[4] - OT_RATIO(1, 18)*y[6] - OT_RATIO(1, 12)*y[7] + OT_RATIO(1, 12)*y[9] + OT_RATIO(1, 36)*y[10] - OT_RATIO(1, 36)*y[12];
+    const V w35 = OT_FMA(OT_RATIO(1, 3)*y[5] + OT_RATIO(2, 3)*y[6] + OT_RATIO(2, 3)*y[7] + OT_RATIO(1, 6)*y[10] + OT_RATIO(1, 6)*y[11] + OT_RATIO(1, 3)*y[12] - OT_RATIO(2, 3)*y[4], y[8], -0.5f) - y[9] - OT_RATIO(1, 6)*y[13];
+    const V w36 = OT_RATIO(1, 12)*y[4] + OT_RATIO(1, 6)*y[5] + OT_RATIO(1, 6)*y[9] + OT_RATIO(1, 12)*y[12] - OT_RATIO(1, 6)*y[3] - OT_RATIO(1, 12)*y[6] - OT_RATIO(1, 12)*y[10] - OT_RATIO(1, 6)*y[11];
+    const V w37 = OT_RATIO(1, 12)*y[6] + OT_RATIO(1, 6)*y[10] + OT_RATIO(1, 12)*y[11] - OT_RATIO(1, 6)*y[4] - OT_RATIO(1, 12)*y[5] - OT_RATIO(1, 12)*y[12];
+    const V w38 = OT_RATIO(1, 18)*y[4] - OT_RATIO(1, 12)*y[5] + OT_RATIO(1, 36)*y[6] - OT_RATIO(1, 18)*y[10] + OT_RATIO(1, 12)*y[11] - OT_RATIO(1, 36)*y[12];
+    const V w39 = OT_RATIO(1, 36)*y[4] - OT_RATIO(1, 36)*y[6] - OT_RATIO(1, 36)*y[10] + OT_RATIO(1, 36)*y[12];
+    const V w40 = OT_RATIO(1, 6)*y[5] + OT_RATIO(1, 3)*y[6] + OT_RATIO(1, 3)*y[10] + OT_RATIO(1, 6)*y[13] - OT_RATIO(1, 3)*y[4] - OT_RATIO(1, 6)*y[7] - OT_RATIO(1, 6)*y[11] - OT_RATIO(1, 3)*y[12];
+    const V w41 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(-y[4], y[3], 2), y[5], -2), y[7], 0.5f) + y[8] - 2.5f*y[9] + y[10], y[11], 2), y[13], -0.5f) - y[14], y[15], 0.5f);
+    const V w42 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(y[5], y[4], 2) - y[6] - y[7], y[8], -0.5f), y[9], 0.5f), y[10], -2) - y[11] + y[12] + y[13], y[14], 0.5f), y[15], -0.5f);
+    const V w43 = OT_FMA(OT_FMA(y[5] + OT_RATIO(1, 3)*y[7] + OT_RATIO(1, 6)*y[9] + OT_RATIO(2, 3)*y[10] + OT_RATIO(1, 3)*y[12], y[14], 0.5f) - OT_RATIO(2, 3)*y[4] - OT_RATIO(1, 3)*y[6], y[8], -0.5f) - y[11] - OT_RATIO(1, 3)*y[13] - OT_RATIO(1, 6)*y[15];
+    const V w44 = OT_RATIO(1, 3)*y[6] + OT_RATIO(1, 6)*y[7] + OT_RATIO(1, 3)*y[10] + OT_RATIO(1, 6)*y[15] - OT_RATIO(1, 3)*y[4] - OT_RATIO(1, 6)*y[9] - OT_RATIO(1, 3)*y[12] - OT_RATIO(1, 6)*y[13];
+    const V w45 = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(4*y[4], y[5], -2), y[6], -4) + y[8], y[9], 2) - 5*y[10], y[11], 2), y[12], 4) - y[14], y[15], -2) + y[16];
+
+    const V w46 = x[0] * w21;
+    const V w47 = w0 * w22;
+    const V w48 = w1 * w23;
+    const V w49 = w2 * w24;
+    const V w50 = x[2] * w25;
+    const V w51 = w3 * w26;
+    const V w52 = w4 * w27;
+    const V w53 = w5 * w28;
+    const V w54 = w6 * w29;
+    const V w55 = w7 * w30;
+    const V w56 = w8 * w31;
+    const V w57 = w9 * w32;
+    const V w58 = w10 * w33;
+    const V w59 = w11 * w34;
+    const V w60 = w12 * w35;
+    const V w61 = w13 * w36;
+    const V w62 = w14 * w37;
+    const V w63 = w15 * w38;
+    const V w64 = w16 * w39;
+    const V w65 = w17 * w40;
+    const V w66 = x[6] * w41;
+    const V w67 = w18 * w42;
+    const V w68 = w19 * w43;
+    const V w69 = w20 * w44;
+    const V w70 = x[8] * w45;
+
+    out[0] = w46 + w47 + w48 + w49 + w51 + w52 + w53 + w54 + w56 + w57 + w58 + w59 + w61 + w62 + w63 + w64;
+    out[1] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(w47 - w48, w49, 2) + w52 - w53, w54, 2) + w57 - w58, w59, 2) + w62 - w63, w64, 2);
+    out[2] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(w47 + w48, w49, 4) + w50 + w52 + w53, w54, 4) + w55 + w57 + w58, w59, 4) + w60 + w62 + w63, w64, 4) + w65;
+    out[3] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(w51 + w52 + w53 + w54 - w56 - w57 - w58 - w59, w61, 2), w62, 2), w63, 2), w64, 2);
+    out[4] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(w52 - w53, w54, 2) - w57 + w58, w59, -2), w62, 2), w63, -2), w64, 4);
+    out[5] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(w52 + w53, w54, 4) + w55 - w57 - w58, w59, -4) - w60, w62, 2), w63, 2), w64, 8), w65, 2);
+    out[6] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(w51 + w52 + w53 + w54 + w56 + w57 + w58 + w59, w61, 4), w62, 4), w63, 4), w64, 4) + w66 + w67 + w68 + w69;
+    out[7] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(w52 - w53, w54, 2) + w57 - w58, w59, 2), w62, 4), w63, -4), w64, 8) + w67 - w68, w69, 2);
+    out[8] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(OT_FMA(w52 + w53, w54, 4) + w55 + w57 + w58, w59, 4) + w60, w62, 4), w63, 4), w64, 16), w65, 4) + w67 + w68, w69, 4) + w70;

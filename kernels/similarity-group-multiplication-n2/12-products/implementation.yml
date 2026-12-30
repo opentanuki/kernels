@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006463
+name: Direct composition of planar similarities
+algorithm_slug: similarity-group-multiplication-direct-method
+placeholder_references: false
+map: M002847
+algorithm: A011585
+circuit: C012494
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_similarity_group_multiplication_n2_12_products_f32
+  float64: ot_similarity_group_multiplication_n2_12_products_f64
+variants:
+  scalar: {kernel: K032311, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032312, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032313, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032314, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032315, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

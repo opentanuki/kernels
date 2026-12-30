@@ -1,0 +1,48 @@
+{
+ "map": "M000020",
+ "slug": "polynomial-multiplication",
+ "name": "Polynomial multiplication",
+ "instance": {"m": 8, "n": 2},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [8, 2], "output": 9},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.PolynomialMultiplication"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7"], ["b0", "b1"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["1", ["a1", "b0"]]
+  ],
+  [
+   ["1", ["a1", "b1"]],
+   ["1", ["a2", "b0"]]
+  ],
+  [
+   ["1", ["a2", "b1"]],
+   ["1", ["a3", "b0"]]
+  ],
+  [
+   ["1", ["a3", "b1"]],
+   ["1", ["a4", "b0"]]
+  ],
+  [
+   ["1", ["a4", "b1"]],
+   ["1", ["a5", "b0"]]
+  ],
+  [
+   ["1", ["a5", "b1"]],
+   ["1", ["a6", "b0"]]
+  ],
+  [
+   ["1", ["a6", "b1"]],
+   ["1", ["a7", "b0"]]
+  ],
+  [
+   ["1", ["a7", "b1"]]
+  ]
+ ]
+}

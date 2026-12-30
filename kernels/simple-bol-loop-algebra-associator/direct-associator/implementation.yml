@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006342
+name: Simple Bol loop algebra associator with 36864 products
+algorithm_slug: simple-bol-loop-algebra-associator-direct-method
+placeholder_references: false
+map: M002242
+algorithm: A011622
+circuit: C012540
+abi_version: 3
+input_dimensions: [96, 96, 96]
+output_dimension: 96
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_simple_bol_loop_algebra_associator_direct_associator_f32
+  float64: ot_simple_bol_loop_algebra_associator_direct_associator_f64
+variants:
+  scalar: {kernel: K031706, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031707, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031708, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031709, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031710, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

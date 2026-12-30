@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006472
+name: Inversion in the five-dimensional Heisenberg group
+algorithm_slug: heisenberg-group-inverse-direct-method
+placeholder_references: false
+map: M002857
+algorithm: A011594
+circuit: C012507
+abi_version: 3
+parameters: {m: 2}
+input_dimensions: [5]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_heisenberg_group_inverse_m2_direct_f32
+  float64: ot_heisenberg_group_inverse_m2_direct_f64
+variants:
+  scalar: {kernel: K032356, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032357, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032358, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032359, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032360, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

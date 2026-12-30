@@ -1,0 +1,22 @@
+{
+ "map": "M002492",
+ "slug": "finite-unitary-group-algebra-commutator",
+ "name": "Group algebra commutator for the unitary groups over finite fields",
+ "instance": {"n": 1, "q": 3},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.UnitaryGroupAlgebrasOverFiniteFields"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+  ]
+ ]
+}

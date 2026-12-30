@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006321
+name: Tetrahedral Nichols algebra inverse with 1607 products
+algorithm_slug: tetrahedral-nichols-inverse-direct-method
+placeholder_references: false
+map: M003675
+algorithm: A011609
+circuit: C012524
+abi_version: 3
+input_dimensions: [72]
+output_dimension: 72
+nonvanishing:
+  polynomials: [x0]
+  description: The coefficient of the identity must be nonzero.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_tetrahedral_nichols_inverse_direct_inverse_f32
+  float64: ot_tetrahedral_nichols_inverse_direct_inverse_f64
+variants:
+  scalar: {kernel: K031601, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031602, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031603, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031604, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031605, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

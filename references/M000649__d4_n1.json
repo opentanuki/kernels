@@ -1,0 +1,26 @@
+{
+ "map": "M000649",
+ "slug": "matrix-determinant-over-truncated-polynomials",
+ "name": "Matrix determinant over truncated polynomial rings",
+ "instance": {"d": 4, "n": 1},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.MatrixAlgebrasOverTruncatedPolynomialRings"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]]
+  ],
+  [
+   ["1", ["a1"]]
+  ],
+  [
+   ["1", ["a2"]]
+  ],
+  [
+   ["1", ["a3"]]
+  ]
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "map": "M000107",
+ "slug": "hankel-matrix-vector-product",
+ "name": "Hankel matrix-vector product",
+ "instance": {"m": 4, "n": 4},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [7, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.HankelMatrixVectorProduct"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]],
+   ["1", ["a1", "b1"]],
+   ["1", ["a2", "b2"]],
+   ["1", ["a3", "b3"]]
+  ],
+  [
+   ["1", ["a1", "b0"]],
+   ["1", ["a2", "b1"]],
+   ["1", ["a3", "b2"]],
+   ["1", ["a4", "b3"]]
+  ],
+  [
+   ["1", ["a2", "b0"]],
+   ["1", ["a3", "b1"]],
+   ["1", ["a4", "b2"]],
+   ["1", ["a5", "b3"]]
+  ],
+  [
+   ["1", ["a3", "b0"]],
+   ["1", ["a4", "b1"]],
+   ["1", ["a5", "b2"]],
+   ["1", ["a6", "b3"]]
+  ]
+ ]
+}

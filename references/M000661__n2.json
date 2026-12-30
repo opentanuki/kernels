@@ -1,0 +1,20 @@
+{
+ "map": "M000661",
+ "slug": "truncated-polynomial-squaring",
+ "name": "Truncated polynomial squaring",
+ "instance": {"n": 2},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [2], "output": 2},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.TruncatedPolynomialAlgebras"},
+ "variables": [["a0", "a1"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a0"]]
+  ],
+  [
+   ["2", ["a0", "a1"]]
+  ]
+ ]
+}

@@ -2,20 +2,31 @@
 
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
 from unittest import mock
 
 from tools import ci_plan
-from tools.ci_plan import append_results, load_ledger, make_plan, prune, record, save_ledger, selection_ids
+from tools.ci_plan import (append_results, gate, import_ledgers, load_ledger, make_plan, prune, record, save_ledger,
+                           selection_ids)
 from tools.fingerprint import FIXTURES, Fingerprints
+from tools.registry import ROOT
 
-RECORDS = [
-    dict(id=f"I00000{k}", family="first-map" if k < 3 else "second", slug=f"m{k}",
-         directory=f"kernels/{'first-map' if k < 3 else 'second'}/m{k}", map="M000001" if k < 3 else "M000002")
-    for k in range(1, 6)
-]
+
+def manifest(k, family):
+    """A record with what the registry needs to generate its build files: one scalar kernel."""
+    return dict(id=f"I00000{k}", family=family, slug=f"m{k}", directory=f"kernels/{family}/m{k}",
+                map="M000001" if family == "first-map" else "M000002", algorithm_slug=f"m{k}", circuit="C000000",
+                input_dimensions=[1], output_dimension=1, symbols={"float64": f"ot_m{k}_f64"},
+                variants={"scalar": {"kernel": f"K00000{k}", "architecture": "generic", "requires": [],
+                                     "source": "scalar.c", "fused_multiply_add": False}})
+
+
+RECORDS = [manifest(k, "first-map" if k < 3 else "second") for k in range(1, 6)]
+# The fingerprints read these tools of the checkout.
+TOOLS = ("tools/registry.py", "tools/ci_benchmarks.py", "tools/benchmark_inputs.py")
 
 
 class PlanTests(unittest.TestCase):
@@ -32,6 +43,9 @@ class PlanTests(unittest.TestCase):
                      "stability/__main__.py", "tests/fixtures/f.c"):
             (self.root / name).parent.mkdir(parents=True, exist_ok=True)
             (self.root / name).write_text(name)
+        for name in TOOLS:
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / name, self.root / name)
         git = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid"]
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "base"], cwd=self.root, check=True)
@@ -105,7 +119,7 @@ class PlanTests(unittest.TestCase):
     def test_budget_new_first_and_backlog(self):
         self.run_all(self.plan("measure", targets=["linux-x86_64"]))
         (self.root / "kernels/first-map/m1/scalar.c").write_text("changed")
-        new = dict(id="I000009", family="second", slug="m9", directory="kernels/second/m9", map="M000002")
+        new = manifest(9, "second")
         (self.root / new["directory"]).mkdir()
         (self.root / new["directory"] / "scalar.c").write_text("new")
         fps = Fingerprints(self.root, RECORDS + [new])
@@ -170,6 +184,48 @@ class PlanTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 append_results(self.results, shard, "stability", shard["ids"], seconds=2)
         self.assertFalse(any(record(plan, self.results, self.ledgers).values()))
+
+    def test_import_trusts_only_matching_fingerprints(self):
+        """Results recorded elsewhere count only for the fingerprints that this checkout has for the same
+        implementation, suite and target, and never as published."""
+        elsewhere = self.root / "elsewhere"
+        plan = make_plan("tests", elsewhere, Fingerprints(self.root, RECORDS), self.root)
+        for shard in plan["shards"]:
+            for suite, ids in shard["suites"].items():
+                append_results(self.results, shard, suite, ids, seconds=2.0, run="1")
+        record(plan, self.results, elsewhere)
+        entries = load_ledger(elsewhere, "tests", "linux-arm64")
+        forged = next(fp for fp, e in entries.items() if e["id"] == "I000002")
+        entries[forged] = dict(entries[forged], id="I000003", published=1)
+        save_ledger(elsewhere, "tests", "linux-arm64", entries)
+        (self.root / "kernels/second/m4/scalar.c").write_text("edited after the other run")
+        added = import_ledgers(elsewhere, self.ledgers, "tests", Fingerprints(self.root, RECORDS))
+        self.assertEqual(added["tests-linux-x86_64"], len(RECORDS))  # all but I000004, with the fixtures
+        self.assertEqual(added["tests-linux-arm64"], len(RECORDS) - 1)
+        self.assertTrue(all(e["published"] == 0 for e in load_ledger(self.ledgers, "tests", "linux-x86_64").values()))
+        plan = self.plan()
+        self.assertEqual(self.planned(plan, "linux-x86_64"), ["I000004"])
+        self.assertEqual(self.planned(plan, "linux-arm64"), ["I000002", "I000004"])
+        self.assertEqual(import_ledgers(self.root / "missing", self.ledgers, "tests",
+                                        Fingerprints(self.root, RECORDS))["tests-linux-x86_64"], 0)
+
+    def test_gate_runs_only_when_its_files_change(self):
+        ledgers = self.root / "gates"
+        for name in ("tools/extra.py", "tests/test_registry.py", "benchmarks/maps/other-map.c",
+                     "benchmarks/maps/pentarnion-multiplication.c", "kernels/other-map/m1/scalar.c"):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(name)
+        run, fp = gate("tool-tests", ledgers, root=self.root)
+        self.assertTrue(run)
+        gate("tool-tests", ledgers, record_run="1", root=self.root)
+        self.assertEqual(gate("tool-tests", ledgers, root=self.root), (False, fp))
+        for name in ("benchmarks/maps/other-map.c", "kernels/other-map/m1/scalar.c", "tools/README.md"):
+            (self.root / name).write_text("changed")
+            self.assertFalse(gate("tool-tests", ledgers, root=self.root)[0], name)
+        for name in ("tools/extra.py", "benchmarks/maps/pentarnion-multiplication.c", "src/dispatch.c"):
+            (self.root / name).write_text("changed " + name)
+            self.assertTrue(gate("tool-tests", ledgers, root=self.root)[0], name)
+            gate("tool-tests", ledgers, record_run="2", root=self.root)
 
     def test_ledger_format_and_pruning(self):
         save_ledger(self.ledgers, "tests", "linux-x86_64", {"x": {"id": "I000001"}})

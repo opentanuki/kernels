@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006152
+name: Bivariate truncated polynomial multiplication with three products for a = 2, b = 1
+algorithm_slug: bivariate-truncated-polynomial-multiplication-direct-method
+placeholder_references: false
+map: M001005
+algorithm: A011152
+circuit: C012027
+abi_version: 3
+parameters: {a: 2, b: 1}
+input_dimensions: [2, 2]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_bivariate_truncated_polynomial_multiplication_a2_b1_3_products_f32
+  float64: ot_bivariate_truncated_polynomial_multiplication_a2_b1_3_products_f64
+variants:
+  scalar: {kernel: K030756, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030757, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030758, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030759, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030760, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,10 +1,12 @@
 """Run the timing and stability measurements of one shard of a CI plan, in isolated native builds.
 
-    python tools/ci_benchmarks.py run plan.json --target linux-x86_64 --shard 0 --results results [--smoke]
+    python tools/ci_benchmarks.py run plan.json --target linux-x86_64 --shard 0 --results results [--smoke] \
+        [--index manifests.json]
 
 The plan comes from tools/ci_plan.py, which selects only the implementations whose content has no recorded result.
 After each map family, the shard appends one result line per measured implementation to the results folder, so a
-job cut off part way still keeps what it measured.
+job cut off part way still keeps what it measured. With --index, the builds take the manifests that the plan job
+validated instead of parsing every manifest again.
 """
 
 import argparse
@@ -30,7 +32,8 @@ SUITES = ("timing", "stability")
 # pull requests. The full protocol of the specification runs on a dedicated machine, not on shared runners.
 TIMING_FLAGS = ["--batch", "1", "17", "4096", "--blocks", "12", "--ms", "10"]
 SMOKE_TIMING_FLAGS = ["--batch", "1", "17", "256", "--blocks", "2", "--ms", "1"]
-STABILITY_SAMPLES, SMOKE_STABILITY_SAMPLES = "512", "8"
+STABILITY_SAMPLES = "512"
+SMOKE_STABILITY_SAMPLES = "8"
 
 
 def call(*args, **kwargs):
@@ -44,7 +47,7 @@ def by_family(ids, families):
     return {family: sorted(group) for family, group in sorted(out.items())}
 
 
-def measure(plan, shard, smoke, results, run=None):
+def measure(plan, shard, smoke, results, run=None, index=None):
     if plan["head"] != git_head():
         raise ValueError("Measurement plan does not match the checked-out commit")
     doc = {suite: by_family(shard["suites"].get(suite, []), plan["families"]) for suite in SUITES}
@@ -64,7 +67,8 @@ def measure(plan, shard, smoke, results, run=None):
             call("cmake", "-S", ".", "-B", build, "-DCMAKE_BUILD_TYPE=Release",
                  "-DBUILD_TESTING=OFF", "-DSKBUILD=ON", f"-DPython_EXECUTABLE={sys.executable}",
                  f"-DOT_IMPLEMENTATION_SELECTION={selection.as_posix()}",
-                 "-DOT_BENCHMARKS=" + ("ON" if "timing" in suites else "OFF"))
+                 "-DOT_BENCHMARKS=" + ("ON" if "timing" in suites else "OFF"),
+                 *([f"-DOT_MANIFEST_INDEX={Path(index).resolve().as_posix()}"] if index else []))
             call("cmake", "--build", build, "--config", "Release", "--parallel")
             exe = build / ("Release/ot_bench.exe" if sys.platform == "win32" else "ot_bench")
             stage = work / "site"
@@ -114,11 +118,13 @@ def main(argv=None):
     runner.add_argument("--results", type=Path, required=True)
     runner.add_argument("--run")
     runner.add_argument("--smoke", action="store_true")
+    runner.add_argument("--index", type=Path, help="manifest index from the plan job")
     args = parser.parse_args(argv)
     plan = json.loads(args.plan.read_text(encoding="utf-8"))
     if plan["kind"] != "measure":
         raise SystemExit("not a measurement plan")
-    measure(plan, shard_of(plan, args.target, args.shard), args.smoke or plan["smoke"], args.results, args.run)
+    measure(plan, shard_of(plan, args.target, args.shard), args.smoke or plan["smoke"], args.results, args.run,
+            args.index)
     return 0
 
 

@@ -1,0 +1,33 @@
+{
+ "map": "M002858",
+ "slug": "heisenberg-group-conjugation",
+ "name": "Heisenberg group conjugation",
+ "instance": {"m": 2},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [5, 5], "output": 5},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.HeisenbergGroups"},
+ "variables": [["a0", "a1", "a2", "a3", "a4"], ["b0", "b1", "b2", "b3", "b4"]],
+ "outputs": [
+  [
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["b1"]]
+  ],
+  [
+   ["1", ["b2"]]
+  ],
+  [
+   ["1", ["b3"]]
+  ],
+  [
+   ["1", ["a0", "b2"]],
+   ["1", ["a1", "b3"]],
+   ["-1", ["a2", "b0"]],
+   ["-1", ["a3", "b1"]],
+   ["1", ["b4"]]
+  ]
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "map": "M001561",
+ "slug": "hermitian-matrix-jordan-determinant",
+ "name": "Complex Hermitian matrix Jordan algebra determinant",
+ "instance": {"n": 2},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 1},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "Real numbers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.JordanAlgebrasComplexHermitianMatrices"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a1"]],
+   ["-1", ["a2", "a2"]],
+   ["-1", ["a3", "a3"]]
+  ]
+ ]
+}

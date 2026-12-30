@@ -1,0 +1,62 @@
+{
+ "map": "M002804",
+ "slug": "general-linear-group-adjoint-representation",
+ "name": "Adjoint representation of the general linear group",
+ "instance": {"n": 2},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [5], "output": 16},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.GeneralLinearGroups"},
+ "variables": [["a0", "a1", "a2", "a3", "a4"]],
+ "outputs": [
+  [
+   ["1", ["a0", "a3", "a4"]]
+  ],
+  [
+   ["-1", ["a0", "a2", "a4"]]
+  ],
+  [
+   ["1", ["a1", "a3", "a4"]]
+  ],
+  [
+   ["-1", ["a1", "a2", "a4"]]
+  ],
+  [
+   ["-1", ["a0", "a1", "a4"]]
+  ],
+  [
+   ["1", ["a0", "a0", "a4"]]
+  ],
+  [
+   ["-1", ["a1", "a1", "a4"]]
+  ],
+  [
+   ["1", ["a0", "a1", "a4"]]
+  ],
+  [
+   ["1", ["a2", "a3", "a4"]]
+  ],
+  [
+   ["-1", ["a2", "a2", "a4"]]
+  ],
+  [
+   ["1", ["a3", "a3", "a4"]]
+  ],
+  [
+   ["-1", ["a2", "a3", "a4"]]
+  ],
+  [
+   ["-1", ["a1", "a2", "a4"]]
+  ],
+  [
+   ["1", ["a0", "a2", "a4"]]
+  ],
+  [
+   ["-1", ["a1", "a3", "a4"]]
+  ],
+  [
+   ["1", ["a0", "a3", "a4"]]
+  ]
+ ]
+}

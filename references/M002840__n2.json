@@ -1,0 +1,20 @@
+{
+ "map": "M002840",
+ "slug": "affine-group-inverse",
+ "name": "Affine group inverse",
+ "instance": {"n": 2},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [6], "output": 6},
+ "base_ring": {"parameter": "R", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.AffineGroups"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"]],
+ "outputs": [
+  {"numerator": [["1", ["a3"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]},
+  {"numerator": [["1", ["a0"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]},
+  {"numerator": [["1", ["a1", "a5"]], ["-1", ["a3", "a4"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]},
+  {"numerator": [["-1", ["a0", "a5"]], ["1", ["a2", "a4"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]}
+ ]
+}

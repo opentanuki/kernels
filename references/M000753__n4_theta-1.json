@@ -1,0 +1,23 @@
+{
+ "map": "M000753",
+ "slug": "filiform-leibniz-associator",
+ "name": "One-parametric filiform Leibniz algebra associator",
+ "instance": {"n": 4, "theta": -1},
+ "kind": "multilinear",
+ "arity": 3,
+ "dimensions": {"inputs": [4, 4, 4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.OneParametricFiliformLeibnizAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"], ["c0", "c1", "c2", "c3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+  ],
+  [
+   ["1", ["a1", "b0", "c0"]]
+  ]
+ ]
+}

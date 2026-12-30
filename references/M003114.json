@@ -1,0 +1,27 @@
+{
+ "map": "M003114",
+ "slug": "hurwitz-quaternion-conjugation",
+ "name": "Hurwitz quaternion conjugation",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "integral-domain", "lean": "Integers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.HurwitzQuaternions"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["a3"]]
+  ],
+  [
+   ["-1", ["a1"]]
+  ],
+  [
+   ["-1", ["a2"]]
+  ],
+  [
+   ["-1", ["a3"]]
+  ]
+ ]
+}

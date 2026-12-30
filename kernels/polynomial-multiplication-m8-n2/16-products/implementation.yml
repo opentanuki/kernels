@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006035
+name: Polynomial multiplication with sixteen products for m = 8, n = 2
+algorithm_slug: polynomial-multiplication-direct-method
+placeholder_references: false
+map: M000020
+algorithm: A000371
+circuit: C010884
+abi_version: 3
+parameters: {m: 8, n: 2}
+input_dimensions: [8, 2]
+output_dimension: 9
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m8_n2_16_products_f32
+  float64: ot_polynomial_multiplication_m8_n2_16_products_f64
+variants:
+  scalar: {kernel: K030171, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030172, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030173, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030174, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030175, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

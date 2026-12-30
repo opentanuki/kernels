@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006185
+name: Truncated polynomial squaring with 61 products for n = 18
+algorithm_slug: truncated-squaring-of-length-4-by-recursion-and-a-karatsuba-middle-product-at-n-18
+placeholder_references: false
+map: M000661
+algorithm: A011239
+circuit: C012117
+abi_version: 3
+parameters: {n: 18}
+input_dimensions: [18]
+output_dimension: 18
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_squaring_n18_61_products_f32
+  float64: ot_truncated_polynomial_squaring_n18_61_products_f64
+variants:
+  scalar: {kernel: K030921, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030922, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030923, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030924, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030925, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

@@ -1,18 +1,22 @@
 """Test typed measurement selection, reference inputs, and CI dependencies."""
 
 from pathlib import Path
+import shutil
 from tempfile import TemporaryDirectory
 import unittest
 
 from benchmarks.run import LANE_BITS
 from tools.benchmark_inputs import generate, write_cases
 from tools.fingerprint import Fingerprints
-from tools.registry import write
+from tools.registry import ROOT, write
 
 
 def example(iid, family, key, shape, symbols):
-    return dict(id=iid, family=family, directory=f"kernels/{family}/direct", map=key,
-                input_dimensions=shape[:-1], output_dimension=shape[-1], symbols=symbols)
+    scalar = {"kernel": "K" + iid[1:], "architecture": "generic", "requires": [], "source": "scalar.c",
+              "fused_multiply_add": False}
+    return dict(id=iid, family=family, slug="direct", directory=f"kernels/{family}/direct", map=key,
+                algorithm_slug="direct", circuit="C000000", input_dimensions=shape[:-1],
+                output_dimension=shape[-1], symbols=symbols, variants={"scalar": scalar})
 
 
 class TypedBenchmarkTests(unittest.TestCase):
@@ -54,6 +58,13 @@ class TypedBenchmarkTests(unittest.TestCase):
                         "python/opentanuki_kernels/__init__.py", "stability/typed.py"):
                 (root / rel).parent.mkdir(exist_ok=True, parents=True)
                 (root / rel).touch()
+            # The fingerprints read these tools and sources of the checkout.
+            for rel in ("tools/registry.py", "tools/ci_benchmarks.py", "tools/benchmark_inputs.py", "src/dispatch.c"):
+                (root / rel).parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(ROOT / rel, root / rel)
+            for record in (self.packed, self.transform, self.real):
+                (root / record["directory"]).mkdir(parents=True, exist_ok=True)
+                (root / record["directory"] / "scalar.c").touch()
             f = Fingerprints(root, [self.packed, self.transform, self.real])
             for entry, kind in ((self.packed, "residue"), (self.transform, "complex")):
                 for suite in ("tests", "stability", "timing"):

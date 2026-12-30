@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006265
+name: Hurwitz quaternion multiplication with sixteen products
+algorithm_slug: hurwitz-quaternion-multiplication-direct-method
+placeholder_references: false
+map: M003112
+algorithm: A011401
+circuit: C012281
+abi_version: 3
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hurwitz_quaternion_multiplication_16_products_f32
+  float64: ot_hurwitz_quaternion_multiplication_16_products_f64
+variants:
+  scalar: {kernel: K031321, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031322, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031323, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031324, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031325, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

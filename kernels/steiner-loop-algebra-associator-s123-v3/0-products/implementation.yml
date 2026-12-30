@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006534
+name: Steiner loop algebra associator with zero products for S = 123, v = 3
+algorithm_slug: steiner-loop-algebra-associator-direct-method
+placeholder_references: false
+map: M002226
+algorithm: A011677
+circuit: C012616
+abi_version: 3
+parameters: {S: "123", v: 3}
+input_dimensions: [4, 4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_steiner_loop_algebra_associator_s123_v3_0_products_f32
+  float64: ot_steiner_loop_algebra_associator_s123_v3_0_products_f64
+variants:
+  scalar: {kernel: K032666, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032667, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032668, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032669, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032670, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

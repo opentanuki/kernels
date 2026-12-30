@@ -1,0 +1,20 @@
+{
+ "map": "M001565",
+ "slug": "hermitian-rank-three-jordan-inverse",
+ "name": "Rank-three Hermitian Jordan algebra inverse",
+ "instance": {"m": 1},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [6], "output": 6},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "Real numbers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.HermitianJordanAlgebrasRankThree"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"]],
+ "outputs": [
+  {"numerator": [["1", ["a1", "a2"]], ["-1", ["a5", "a5"]]], "denominator": [["1", ["a0", "a1", "a2"]], ["-1", ["a0", "a5", "a5"]], ["-1", ["a1", "a4", "a4"]], ["-1", ["a2", "a3", "a3"]], ["2", ["a3", "a4", "a5"]]]},
+  {"numerator": [["1", ["a0", "a2"]], ["-1", ["a4", "a4"]]], "denominator": [["1", ["a0", "a1", "a2"]], ["-1", ["a0", "a5", "a5"]], ["-1", ["a1", "a4", "a4"]], ["-1", ["a2", "a3", "a3"]], ["2", ["a3", "a4", "a5"]]]},
+  {"numerator": [["1", ["a0", "a1"]], ["-1", ["a3", "a3"]]], "denominator": [["1", ["a0", "a1", "a2"]], ["-1", ["a0", "a5", "a5"]], ["-1", ["a1", "a4", "a4"]], ["-1", ["a2", "a3", "a3"]], ["2", ["a3", "a4", "a5"]]]},
+  {"numerator": [["-1", ["a2", "a3"]], ["1", ["a4", "a5"]]], "denominator": [["1", ["a0", "a1", "a2"]], ["-1", ["a0", "a5", "a5"]], ["-1", ["a1", "a4", "a4"]], ["-1", ["a2", "a3", "a3"]], ["2", ["a3", "a4", "a5"]]]},
+  {"numerator": [["-1", ["a1", "a4"]], ["1", ["a3", "a5"]]], "denominator": [["1", ["a0", "a1", "a2"]], ["-1", ["a0", "a5", "a5"]], ["-1", ["a1", "a4", "a4"]], ["-1", ["a2", "a3", "a3"]], ["2", ["a3", "a4", "a5"]]]},
+  {"numerator": [["-1", ["a0", "a5"]], ["1", ["a3", "a4"]]], "denominator": [["1", ["a0", "a1", "a2"]], ["-1", ["a0", "a5", "a5"]], ["-1", ["a1", "a4", "a4"]], ["-1", ["a2", "a3", "a3"]], ["2", ["a3", "a4", "a5"]]]}
+ ]
+}

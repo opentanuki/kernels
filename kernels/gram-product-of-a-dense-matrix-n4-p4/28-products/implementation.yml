@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006056
+name: Gram product of a dense matrix with 28 products for n = 4, p = 4
+algorithm_slug: gram-product-by-paired-differences-of-squares-at-n-4-p-4
+placeholder_references: false
+map: M000213
+algorithm: A010121
+circuit: C010981
+abi_version: 3
+parameters: {n: 4, p: 4}
+input_dimensions: [16]
+output_dimension: 10
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_gram_product_of_a_dense_matrix_n4_p4_28_products_f32
+  float64: ot_gram_product_of_a_dense_matrix_n4_p4_28_products_f64
+variants:
+  scalar: {kernel: K030276, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030277, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030278, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K030279, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K030280, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

@@ -1,0 +1,26 @@
+{
+ "map": "M002826",
+ "slug": "su2-inverse",
+ "name": "SU(2) inverse",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "field", "lean": "Real numbers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.SpecialUnitaryGroupSu2"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]]
+  ],
+  [
+   ["-1", ["a1"]]
+  ],
+  [
+   ["-1", ["a2"]]
+  ],
+  [
+   ["-1", ["a3"]]
+  ]
+ ]
+}

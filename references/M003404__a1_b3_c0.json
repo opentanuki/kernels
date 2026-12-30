@@ -1,0 +1,16 @@
+{
+ "map": "M003404",
+ "slug": "su2-condon-shortley-clebsch-gordan-tensor",
+ "name": "Condon-Shortley Clebsch-Gordan tensor of SU(2)",
+ "instance": {"a": 1, "b": 3, "c": 0},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [2, 4], "output": 1},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "Real numbers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Su2IrreducibleRepresentations"},
+ "variables": [["a0", "a1"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+  ]
+ ]
+}

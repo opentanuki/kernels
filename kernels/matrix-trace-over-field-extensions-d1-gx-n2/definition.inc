@@ -1,0 +1,4 @@
+/* Reference definition. Matrix trace over field extensions for d = 1, g = x,
+ * n = 2. Each output coordinate is the polynomial that this exact
+ * description gives in the input coordinates, independent of every circuit. */
+    out[0] = x[0] + x[3];

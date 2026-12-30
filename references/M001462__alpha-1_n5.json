@@ -1,0 +1,33 @@
+{
+ "map": "M001462",
+ "slug": "power-series-power",
+ "name": "Power series power",
+ "instance": {"alpha": -1, "n": 5},
+ "kind": "polynomial",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.TruncatedPolynomialAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["-1", ["a0"]]
+  ],
+  [
+   ["1", ["a0", "a0"]],
+   ["-1", ["a1"]]
+  ],
+  [
+   ["-1", ["a0", "a0", "a0"]],
+   ["2", ["a0", "a1"]],
+   ["-1", ["a2"]]
+  ],
+  [
+   ["1", ["a0", "a0", "a0", "a0"]],
+   ["-3", ["a0", "a0", "a1"]],
+   ["2", ["a0", "a2"]],
+   ["1", ["a1", "a1"]],
+   ["-1", ["a3"]]
+  ]
+ ]
+}

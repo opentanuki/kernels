@@ -53,8 +53,12 @@ POINTS = 6
 TOLERANCE = Fraction(1, 2 ** 40)
 
 
+# the C parser when PyYAML has it: the database has thousands of records, and the results are the same
+LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 def load(path):
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    return yaml.load(Path(path).read_text(encoding="utf-8"), Loader=LOADER)
 
 
 class Database:
@@ -64,7 +68,8 @@ class Database:
         self.path = circuit_body.database_path(path)
         self.module = circuit_body.database_module(self.path)
         self.records = {}
-        for kind, name in (("circuits", "circuit.yml"), ("algorithms", "algorithm.yml"), ("maps", "map.yml")):
+        for kind, name in (("circuits", "circuit.yml"), ("algorithms", "algorithm.yml"), ("maps", "map.yml"),
+                           ("domains", "domain.yml")):
             paths = [*(self.path / kind).glob(f"*/{name}"), *(self.path / kind).glob("*.yml")]
             for record_path in sorted(paths):
                 record = load(record_path)
@@ -103,6 +108,69 @@ def instance_of(record):
     return {k: v["literal"] if isinstance(v, dict) and v.keys() == {"literal"} else v
             for k, v in (record.get("parameters") or {}).items()
             if not (isinstance(v, str) and re.fullmatch(r"D[0-9]+", v))}
+
+
+COMPLEX_DOMAIN = "D000013"
+INTEGER_TYPES = ("integer", "positive-integer", "nonnegative-integer", "prime", "odd-prime")
+# a base ring that the database describes, in words, as finite or of positive characteristic
+POSITIVE_CHARACTERISTIC = re.compile(r"\bof characteristic (?:p|q|two|three|[1-9][0-9]*)\b|integers modulo|"
+                                     r"\\mathbb\{Z\}\s*/|\bZMod\b|finite field|Galois field", re.IGNORECASE)
+
+
+def map_scope(db, map_record, *records):
+    """The reason why floating-point kernels cannot evaluate the map as the database states it, or None.
+
+    The map record says over which ring the map is defined: the type and the domain of its base-ring parameter,
+    which the circuit or algorithm may bind to a domain such as the field with two elements, a parameter that
+    is the characteristic of the base field, and parameters that must be roots of unity in it. A structure
+    description need not repeat these restrictions, so the generator checks them here as well."""
+    parameters = map_record.get("parameters") or {}
+    base = map_record.get("base_ring")
+    ring = parameters.get(base) or {}
+    if ring.get("type") == "finite-field":
+        return f"the base ring {base} is a finite field, and floating-point kernels compute over the reals"
+    domains = [ring.get("domain")] + [(r.get("parameters") or {}).get(base) for r in records]
+    for r in records:
+        # a circuit valid only in some characteristic, or only over one domain, states it as an assumption
+        for assumption in r.get("assumptions") or []:
+            if not isinstance(assumption, dict) or assumption.get("parameter") != base:
+                continue
+            if assumption.get("predicate") == "characteristic-equal" and assumption.get("value") not in (0, "0"):
+                return (f"the circuit holds only in characteristic {assumption['value']}, and floating-point kernels "
+                        f"compute in characteristic 0")
+            if assumption.get("predicate") == "equals-domain":
+                domains.append(assumption.get("domain"))
+    for key in filter(None, domains):
+        domain = db.get(key) if isinstance(key, str) else None
+        if not domain:
+            continue
+        if key == COMPLEX_DOMAIN:
+            return "the base field is the complex numbers, and the kernels take real coordinates"
+        if domain.get("characteristic") not in (None, 0):
+            return (f"the base ring lies in {domain['name'].lower()}, of characteristic {domain['characteristic']}, "
+                    f"and floating-point kernels compute in characteristic 0")
+        if isinstance(domain.get("cardinality"), int):
+            return f"the base ring is {domain['name'].lower()}, and floating-point kernels compute over the reals"
+    words = " ".join([str(ring.get("description") or ""), *map(str, ring.get("constraints") or [])])
+    if POSITIVE_CHARACTERISTIC.search(words):
+        return f"the base ring is {words.strip()!r}, and floating-point kernels compute in characteristic 0"
+    for name, spec in parameters.items():
+        text = str((spec or {}).get("description") or "").lower()
+        if (spec or {}).get("type") in ("prime", "odd-prime") and "characteristic" in text:
+            return f"the parameter {name} is the characteristic of the base ring, which floating-point kernels fix at 0"
+    # the real numbers hold no principal n-th root of unity other than 1 and -1
+    fixed = {}
+    for r in records:
+        fixed.update(instance_of(r))
+    for name, spec in parameters.items():
+        # only a scalar parameter can be the root itself; an integer parameter such as its order cannot
+        if (spec or {}).get("type") in INTEGER_TYPES:
+            continue
+        if "root of unity" in str((spec or {}).get("description") or "") and name in fixed:
+            value = fixed[name]
+            if not (isinstance(value, int) and value in (1, -1)):
+                return f"the circuit fixes {name} = {value}, which is no root of unity in the real numbers"
+    return None
 
 
 def map_directory(map_record, instance=None, sphere=False):
@@ -437,6 +505,9 @@ def generate(db, reference, root=ROOT, slug=None, force=False, numbering=None):
     map_record = db.get(algorithm["map"])
     if map_record is None:
         raise LookupError(f"{record['id']}: the map {algorithm['map']} has no record")
+    reason = map_scope(db, map_record, algorithm, record)
+    if reason:
+        raise structures.OutOfScope(f"{record['id']}: {reason}")
     sphere = unit_sphere(db.module, program, record)
     instance = instance_of(record)
     map_slug = map_directory(map_record, instance, sphere)

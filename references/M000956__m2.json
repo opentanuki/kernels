@@ -1,0 +1,17 @@
+{
+ "map": "M000956",
+ "slug": "bernstein-algebra-weight",
+ "name": "Bernstein algebra B(m, β) weight",
+ "instance": {"m": 2},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 1},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.BernsteinAlgebrasOneAnnihilatingCoordinate"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]]
+  ]
+ ]
+}

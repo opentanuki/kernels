@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006229
+name: Jordan product of quaternion Hermitian matrices with 22 products for n = 2
+algorithm_slug: quaternion-hermitian-matrix-jordan-product-direct-method
+placeholder_references: false
+map: M001626
+algorithm: A011314
+circuit: C012193
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_quaternion_hermitian_matrix_jordan_product_n2_22_products_f32
+  float64: ot_quaternion_hermitian_matrix_jordan_product_n2_22_products_f64
+variants:
+  scalar: {kernel: K031141, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031142, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031143, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031144, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031145, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

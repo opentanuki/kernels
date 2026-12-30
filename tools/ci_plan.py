@@ -4,12 +4,24 @@ A ledger per suite and target records the fingerprints (tools/fingerprint.py) wh
 the ledgers in the GitHub Actions cache: the plan job restores the newest copy, and the record job restores it again,
 adds the results of the run and saves a new copy. A lost ledger costs a rerun, never a skipped check.
 
-    python tools/ci_plan.py plan --kind tests --ledgers ledger --output plan.json
+    python tools/ci_plan.py plan --kind tests --ledgers ledger --output plan.json [--index manifests.json] \
+        [--closures closures.json] [--import pr-ledgers]
     python tools/ci_plan.py plan --kind measure --ledgers ledger --budget 3600 --output plan.json [--smoke]
     python tools/ci_plan.py select plan.json --target linux-x86_64 --shard 0 --output ids.txt
     python tools/ci_plan.py results plan.json --target linux-x86_64 --shard 0 --suite tests --output results \
         --elapsed 420
     python tools/ci_plan.py record --plan plan.json --results results --ledgers ledger --run 123
+    python tools/ci_plan.py gate tool-tests --ledgers ledger [--record --run 123]
+
+The plan job validates the manifests once (registry.discover with a manifest index) and hands the index to every
+shard, which then reads no manifest twice. Include closures are cached the same way (--closures).
+
+A ledger from elsewhere, such as the one that the pull request merged by a push recorded, joins the local ledgers
+through --import, but only for fingerprints that this checkout has for the same implementation, suite and target.
+A result for other content is never trusted.
+
+A gate is a check of shared code, such as the unit tests of the tools, that runs only when the files it reads
+change: its fingerprint covers those files, and the gate ledger records the fingerprints that passed.
 
 The plan splits the missing work of each target into shards of at most --shard-seconds of estimated work, from the
 median recorded duration of the suite on that target (or a default). A measurement plan takes at most --budget
@@ -20,6 +32,7 @@ long enough to be cut off and nothing measured is lost.
 import argparse
 from collections import Counter
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -28,11 +41,11 @@ import subprocess
 import sys
 
 if __package__:
-    from .fingerprint import FIXTURES, Fingerprints
+    from .fingerprint import FIXTURES, Fingerprints, ignored
     from .registry import ROOT
     from . import site_reports
 else:
-    from fingerprint import FIXTURES, Fingerprints
+    from fingerprint import FIXTURES, Fingerprints, ignored
     from registry import ROOT
     import site_reports
 
@@ -60,6 +73,20 @@ DEFAULT_SECONDS = {"tests": 10.0, "timing": 20.0, "stability": 5.0}
 SMOKE_SECONDS = {"timing": 3.0, "stability": 1.0}
 # A matrix may hold at most 256 jobs.
 MAX_SHARDS = 250
+# The files each gate reads. The tool tests run the tools, copy the shared build and harness sources, and build
+# only the pentarnion product, so per-map harness files count for that map alone.
+TOOL_TESTS = ("tests/test_registry.py", "tests/test_benchmarks.py", "tests/test_ci_benchmarks.py",
+              "tests/test_ci_plan.py", "tests/test_fingerprint.py", "tests/test_sourcehash.py", "tests/test_body.py",
+              "tests/test_circuit_body.py", "tests/test_structures.py", "tests/test_thresholds.py",
+              "tests/test_typed_benchmarks.py", "tests/test_neon_check.py")
+GATES = {
+    "tool-tests": {
+        "paths": ("tools", *TOOL_TESTS, "tests/fixtures", "schemas", "CMakeLists.txt", "src", "include", "python",
+                  "benchmarks", "stability", "kernels/pentarnion-multiplication", ".github/workflows/tests.yml",
+                  "benchmarks/maps/pentarnion-multiplication.c", "stability/maps/pentarnion_multiplication.py"),
+        "exclude": ("benchmarks/maps", "stability/maps"),
+    },
+}
 
 
 def git_head(root=ROOT):
@@ -136,6 +163,62 @@ def shards_of(items, cost, limit):
     if group:
         groups.append(group)
     return groups
+
+
+def import_ledgers(source, ledgers, kind, fingerprints, targets=None):
+    """Add the entries of the ledgers below source to the local ledgers, for fingerprints that this checkout has for
+    the same implementation, suite and target. Returns the number of entries added per ledger."""
+    chosen = TARGETS[kind] if targets is None else {t: TARGETS[kind][t] for t in targets}
+    added = {}
+    for target, spec in chosen.items():
+        for suite in SUITES[kind]:
+            prints = fingerprints.suite(suite, spec["runner"] if suite == "timing" else "")
+            owner = {fp: i for i, fp in prints.items()}
+            entries = load_ledger(ledgers, suite, target)
+            count = 0
+            for path in sorted(Path(source).rglob(ledger_path(".", suite, target).name)):
+                for fp, entry in load_ledger(path.parent, suite, target).items():
+                    if fp not in entries and isinstance(entry, dict) and owner.get(fp) == entry.get("id"):
+                        # Only this branch's own export can mark a result as published.
+                        entries[fp] = dict(entry, published=0, imported=1)
+                        count += 1
+            if count:
+                save_ledger(ledgers, suite, target, prune(entries, set(prints)))
+            added[f"{suite}-{target}"] = count
+    return added
+
+
+def gate_fingerprint(name, root=ROOT):
+    """The fingerprint of a gate: a SHA-256 over the paths and contents of the files it reads."""
+    spec = GATES[name]
+    root = Path(root)
+    paths = set()
+    for entry in spec["paths"]:
+        base = root / entry
+        candidates = [base] if base.is_file() else sorted(base.rglob("*")) if base.is_dir() else []
+        for path in candidates:
+            relative = path.relative_to(root)
+            posix = relative.as_posix()
+            if not path.is_file() or ignored(relative):
+                continue
+            if posix != entry and any(posix.startswith(d + "/") for d in spec["exclude"]):
+                continue
+            paths.add(posix)
+    h = hashlib.sha256(f"{FORMAT}\0gate:{name}\0".encode())
+    for posix in sorted(paths):
+        digest = hashlib.sha256((root / posix).read_bytes()).hexdigest()
+        h.update(posix.encode("utf-8") + b"\0" + digest.encode("ascii") + b"\n")
+    return h.hexdigest()
+
+
+def gate(name, ledgers, record_run=None, root=ROOT):
+    """Whether a gate has to run, and its fingerprint. With record_run, record that it passed."""
+    fp = gate_fingerprint(name, root)
+    entries = load_ledger(ledgers, "gate", name)
+    if record_run is not None:
+        entries[fp] = {"id": name, "run": record_run, "recorded": now()}
+        save_ledger(ledgers, "gate", name, prune(entries, {name}))
+    return fp not in entries or record_run is not None, fp
 
 
 def make_plan(kind, ledgers, fingerprints=None, root=ROOT, budget=None, shard_seconds=2400.0, smoke=False,
@@ -355,12 +438,40 @@ def main(argv=None):
     c.add_argument("--results", type=Path, required=True)
     c.add_argument("--ledgers", type=Path, required=True)
     c.add_argument("--run")
+    g = commands.add_parser("gate")
+    g.add_argument("name", choices=sorted(GATES))
+    g.add_argument("--ledgers", type=Path, required=True)
+    g.add_argument("--record", action="store_true", help="record that the gate passed")
+    g.add_argument("--run")
+    p.add_argument("--index", type=Path, help="manifest index, read and updated (registry.discover)")
+    p.add_argument("--closures", type=Path, help="include closure cache, read and rewritten")
+    p.add_argument("--import", dest="import_from", type=Path,
+                   help="folder of other ledgers whose entries count where their fingerprints match")
     args = parser.parse_args(argv)
 
+    if args.action == "gate":
+        run, fp = gate(args.name, args.ledgers, (args.run or now()) if args.record else None)
+        if not args.record:
+            lines = [f"run={'true' if run else 'false'}", f"fingerprint={fp}"]
+            if "GITHUB_OUTPUT" in os.environ:
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+                    stream.write("\n".join(lines) + "\n")
+            print(f"{args.name}: {'runs' if run else 'already passed'} ({fp})")
+        return 0
     if args.action == "plan":
         targets = args.targets.split(",") if args.targets else None
-        plan = make_plan(args.kind, args.ledgers, budget=args.budget, shard_seconds=args.shard_seconds,
+        fps = Fingerprints(ROOT, index=args.index, closure_cache=args.closures)
+        if args.import_from is not None:
+            imported = {}
+            if args.import_from.is_dir():
+                imported = import_ledgers(args.import_from, args.ledgers, args.kind, fps, targets)
+            print(json.dumps({"imported": imported}, indent=1))
+            if "GITHUB_OUTPUT" in os.environ:
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+                    stream.write(f"imported={sum(imported.values())}\n")
+        plan = make_plan(args.kind, args.ledgers, fps, budget=args.budget, shard_seconds=args.shard_seconds,
                          smoke=args.smoke, targets=targets, publish=True)
+        fps.save()
         args.output.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
         github_outputs(plan)
         print(summary(plan))

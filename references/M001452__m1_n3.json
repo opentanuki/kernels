@@ -1,0 +1,29 @@
+{
+ "map": "M001452",
+ "slug": "polynomial-division-with-remainder",
+ "name": "Polynomial division with remainder",
+ "instance": {"m": 1, "n": 3},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 3], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.PolynomialDivisionWithRemainder"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+   ["1", ["a3"]]
+  ],
+  [
+   ["1", ["a0"]],
+   ["-1", ["a3", "b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["-1", ["a3", "b1"]]
+  ],
+  [
+   ["1", ["a2"]],
+   ["-1", ["a3", "b2"]]
+  ]
+ ]
+}

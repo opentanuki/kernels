@@ -1,0 +1,32 @@
+{
+ "map": "M000020",
+ "slug": "polynomial-multiplication",
+ "name": "Polynomial multiplication",
+ "instance": {"m": 4, "n": 2},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 2], "output": 5},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.PolynomialMultiplication"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["1", ["a1", "b0"]]
+  ],
+  [
+   ["1", ["a1", "b1"]],
+   ["1", ["a2", "b0"]]
+  ],
+  [
+   ["1", ["a2", "b1"]],
+   ["1", ["a3", "b0"]]
+  ],
+  [
+   ["1", ["a3", "b1"]]
+  ]
+ ]
+}

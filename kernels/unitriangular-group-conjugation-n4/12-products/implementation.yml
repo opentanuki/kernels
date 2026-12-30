@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006435
+name: Unitriangular group conjugation with twelve products for n = 4
+algorithm_slug: unitriangular-group-conjugation-direct-method
+placeholder_references: false
+map: M002855
+algorithm: A011537
+circuit: C012437
+abi_version: 3
+parameters: {n: 4}
+input_dimensions: [6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_unitriangular_group_conjugation_n4_12_products_f32
+  float64: ot_unitriangular_group_conjugation_n4_12_products_f64
+variants:
+  scalar: {kernel: K032171, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032172, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032173, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032174, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032175, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

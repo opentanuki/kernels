@@ -1,0 +1,29 @@
+{
+ "map": "M003105",
+ "slug": "cyclotomic-galois-automorphism",
+ "name": "Cyclotomic Galois automorphism",
+ "instance": {"a": -1, "n": 5},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "Rational numbers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.CyclotomicFields"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["-1", ["a1"]]
+  ],
+  [
+   ["-1", ["a1"]]
+  ],
+  [
+   ["-1", ["a1"]],
+   ["1", ["a3"]]
+  ],
+  [
+   ["-1", ["a1"]],
+   ["1", ["a2"]]
+  ]
+ ]
+}

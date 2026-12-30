@@ -1,0 +1,26 @@
+{
+ "map": "M000759",
+ "slug": "null-filiform-zinbiel-associator",
+ "name": "Null-filiform Zinbiel algebra associator",
+ "instance": {"d": 4},
+ "kind": "multilinear",
+ "arity": 3,
+ "dimensions": {"inputs": [4, 4, 4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NullFiliformZinbielAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"], ["c0", "c1", "c2", "c3"]],
+ "outputs": [
+  [
+  ],
+  [
+  ],
+  [
+   ["1", ["a0", "b0", "c0"]]
+  ],
+  [
+   ["2", ["a0", "b0", "c1"]],
+   ["1", ["a0", "b1", "c0"]],
+   ["3", ["a1", "b0", "c0"]]
+  ]
+ ]
+}

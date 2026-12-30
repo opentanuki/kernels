@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006288
+name: Direct triple product for symmetric matrices of order three
+algorithm_slug: symmetric-matrix-jordan-triple-product-direct-method
+placeholder_references: false
+map: M000721
+algorithm: A011452
+circuit: C012335
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [6, 6, 6]
+output_dimension: 6
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_symmetric_matrix_jordan_triple_product_n3_51_products_f32
+  float64: ot_symmetric_matrix_jordan_triple_product_n3_51_products_f64
+variants:
+  scalar: {kernel: K031436, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031437, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031438, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031439, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031440, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

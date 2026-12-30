@@ -1,0 +1,20 @@
+{
+ "map": "M003103",
+ "slug": "quadratic-field-conjugation",
+ "name": "Quadratic field conjugation",
+ "instance": {"d": -1},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [2], "output": 2},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "Rational numbers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.QuadraticFields"},
+ "variables": [["a0", "a1"]],
+ "outputs": [
+  [
+   ["1", ["a0"]]
+  ],
+  [
+   ["-1", ["a1"]]
+  ]
+ ]
+}

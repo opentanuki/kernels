@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006139
+name: Hankel matrix-vector product with three products for m = 2, n = 2
+algorithm_slug: hankel-matrix-vector-product-by-the-karatsuba-middle-product-at-m-2-n-2
+placeholder_references: false
+map: M000107
+algorithm: A011125
+circuit: C012000
+abi_version: 3
+parameters: {m: 2, n: 2}
+input_dimensions: [3, 2]
+output_dimension: 2
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_hankel_matrix_vector_product_m2_n2_3_products_f32
+  float64: ot_hankel_matrix_vector_product_m2_n2_3_products_f64
+variants:
+  scalar: {kernel: K030691, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030692, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030693, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030694, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030695, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

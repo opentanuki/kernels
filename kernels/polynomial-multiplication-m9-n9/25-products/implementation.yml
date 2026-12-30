@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006051
+name: Polynomial multiplication with 25 products for m = 9, n = 9
+algorithm_slug: polynomial-multiplication-by-nested-karatsuba-transforms-interpolated-axis-by-axis-at-m-9-n-9
+placeholder_references: false
+map: M000020
+algorithm: A010053
+circuit: C010911
+abi_version: 3
+parameters: {m: 9, n: 9}
+input_dimensions: [9, 9]
+output_dimension: 17
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_polynomial_multiplication_m9_n9_25_products_f32
+  float64: ot_polynomial_multiplication_m9_n9_25_products_f64
+variants:
+  scalar: {kernel: K030251, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030252, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030253, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K030254, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K030255, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

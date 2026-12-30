@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006175
+name: Quaternion Hermitian matrix Jordan algebra inverse with five products for n = 2
+algorithm_slug: quaternion-hermitian-matrix-jordan-inverse-direct-method
+placeholder_references: false
+map: M001631
+algorithm: A011221
+circuit: C012099
+abi_version: 3
+parameters: {n: 2}
+input_dimensions: [6]
+output_dimension: 6
+nonvanishing:
+  polynomials: [x0*x1 - x2^2 - x3^2 - x4^2 - x5^2]
+  description: The Moore determinant is nonzero, so the quaternion Hermitian matrix has an inverse.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_quaternion_hermitian_matrix_jordan_inverse_n2_5_products_f32
+  float64: ot_quaternion_hermitian_matrix_jordan_inverse_n2_5_products_f64
+variants:
+  scalar: {kernel: K030871, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030872, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030873, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030874, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030875, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

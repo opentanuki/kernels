@@ -1,0 +1,18 @@
+{
+ "map": "M000650",
+ "slug": "matrix-inverse-over-truncated-polynomials",
+ "name": "Matrix inverse over truncated polynomial rings",
+ "instance": {"d": 1, "n": 2},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.MatrixAlgebrasOverTruncatedPolynomialRings"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  {"numerator": [["1", ["a3"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]},
+  {"numerator": [["1", ["a0"]]], "denominator": [["1", ["a0", "a3"]], ["-1", ["a1", "a2"]]]}
+ ]
+}

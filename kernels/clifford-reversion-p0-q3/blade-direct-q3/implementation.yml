@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006298
+name: Clifford reversion in signature (0,3) by direct evaluation
+algorithm_slug: clifford-reversion-direct-method
+placeholder_references: false
+map: M000693
+algorithm: A001237
+circuit: C012380
+abi_version: 3
+parameters: {p: 0, q: 3}
+input_dimensions: [8]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_clifford_reversion_p0_q3_blade_direct_q3_f32
+  float64: ot_clifford_reversion_p0_q3_blade_direct_q3_f64
+variants:
+  scalar: {kernel: K031486, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031487, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031488, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K031489, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K031490, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

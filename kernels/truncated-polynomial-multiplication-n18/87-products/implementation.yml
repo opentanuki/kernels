@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006073
+name: Truncated polynomial multiplication with 87 products for n = 18
+algorithm_slug: short-polynomial-product-by-splitting-the-exponents-by-parity-at-n-18
+placeholder_references: false
+map: M000310
+algorithm: A010203
+circuit: C011063
+abi_version: 3
+parameters: {n: 18}
+input_dimensions: [18, 18]
+output_dimension: 18
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_truncated_polynomial_multiplication_n18_87_products_f32
+  float64: ot_truncated_polynomial_multiplication_n18_87_products_f64
+variants:
+  scalar: {kernel: K030361, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030362, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030363, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030364, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030365, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

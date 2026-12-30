@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006094
+name: Finite impulse response filtering with sixteen products for m = 4, r = 5
+algorithm_slug: six-output-two-tap-filtering-by-transposed-karatsuba-recursion-with-sums-at-m-4-r-5
+placeholder_references: false
+map: M001276
+algorithm: A010561
+circuit: C011422
+abi_version: 3
+parameters: {m: 4, r: 5}
+input_dimensions: [5, 8]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_finite_impulse_response_filtering_m4_r5_16_products_f32
+  float64: ot_finite_impulse_response_filtering_m4_r5_16_products_f64
+variants:
+  scalar: {kernel: K030466, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K030467, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K030468, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K030469, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K030470, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

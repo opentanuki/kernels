@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006390
+name: Multiplication of the PBW deformations of E_3 with 96 products for alpha1 = 1, alpha2 = 3
+algorithm_slug: fomin-kirillov-e3-deformation-multiplication-direct-method
+placeholder_references: false
+map: M000524
+algorithm: A011465
+circuit: C012349
+abi_version: 3
+parameters: {alpha1: 1, alpha2: 3}
+input_dimensions: [12, 12]
+output_dimension: 12
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_fomin_kirillov_e3_deformation_multiplication_alpha11_alpha23_96_products_f32
+  float64: ot_fomin_kirillov_e3_deformation_multiplication_alpha11_alpha23_96_products_f64
+variants:
+  scalar: {kernel: K031946, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031947, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031948, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031949, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031950, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

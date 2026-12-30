@@ -1,0 +1,18 @@
+{
+ "map": "M001629",
+ "slug": "quaternion-hermitian-matrix-jordan-trace",
+ "name": "Quaternion Hermitian matrix Jordan algebra trace",
+ "instance": {"n": 2},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [6], "output": 1},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "Real numbers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.JordanAlgebrasQuaternionHermitianMatrices"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["a1"]]
+  ]
+ ]
+}

@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006481
+name: Trigintaduonion inverse with 64 products
+algorithm_slug: trigintaduonion-inverse-direct-method
+placeholder_references: false
+map: M000633
+algorithm: A011605
+circuit: C012520
+abi_version: 3
+input_dimensions: [32]
+output_dimension: 32
+nonvanishing:
+  polynomials: [x0^2 + x1^2 + x2^2 + x3^2 + x4^2 + x5^2 + x6^2 + x7^2 + x8^2 + x9^2 + x10^2 + x11^2 + x12^2 + x13^2 + x14^2 + x15^2 + x16^2 + x17^2 + x18^2 + x19^2 + x20^2 + x21^2 + x22^2 + x23^2 + x24^2 + x25^2 + x26^2 + x27^2 + x28^2 + x29^2 + x30^2 + x31^2]
+  description: The sum of the thirty-two coordinate squares is invertible.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_trigintaduonion_inverse_64_products_f32
+  float64: ot_trigintaduonion_inverse_64_products_f64
+variants:
+  scalar: {kernel: K032401, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032402, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032403, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032404, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032405, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

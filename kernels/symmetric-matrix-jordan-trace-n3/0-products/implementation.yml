@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006491
+name: Direct trace for symmetric matrices of order three
+algorithm_slug: symmetric-matrix-jordan-trace-direct-method
+placeholder_references: false
+map: M001554
+algorithm: A011617
+circuit: C012535
+abi_version: 3
+parameters: {n: 3}
+input_dimensions: [6]
+output_dimension: 1
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_symmetric_matrix_jordan_trace_n3_0_products_f32
+  float64: ot_symmetric_matrix_jordan_trace_n3_0_products_f64
+variants:
+  scalar: {kernel: K032451, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032452, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032453, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032454, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032455, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

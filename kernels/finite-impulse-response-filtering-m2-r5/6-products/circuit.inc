@@ -1,0 +1,83 @@
+/* Generated from circuit C011434,
+ * finite-impulse-response-filtering-6-products-m2-r5.txt by
+ * tools/circuit_body.py: 6 products and 40 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w), with 30 separate scalings and 0 negations.
+ * Inputs x, y and output out. */
+    const V w0 = x[0] - x[1];
+    const V w1 = w0 + x[2];
+    const V w2 = w1 - x[3];
+    const V w3 = w2 + x[4];
+    const V w4 = x[0] + x[1];
+    const V w5 = w4 + x[2];
+    const V w6 = w5 + x[3];
+    const V w7 = w6 + x[4];
+    const V w8 = 2*x[1];
+    const V w9 = x[0] - w8;
+    const V w10 = 4*x[2];
+    const V w11 = w9 + w10;
+    const V w12 = 8*x[3];
+    const V w13 = w11 - w12;
+    const V w14 = 16*x[4];
+    const V w15 = w13 + w14;
+    const V w16 = 2*x[1];
+    const V w17 = x[0] + w16;
+    const V w18 = 4*x[2];
+    const V w19 = w17 + w18;
+    const V w20 = 8*x[3];
+    const V w21 = w19 + w20;
+    const V w22 = 16*x[4];
+    const V w23 = w21 + w22;
+    const V w24 = 1.25f*y[2];
+    const V w25 = y[0] - w24;
+    const V w26 = 0.25f*y[4];
+    const V w27 = w25 + w26;
+    const V w28 = OT_RATIO(2, 3)*y[1];
+    const V w29 = OT_RATIO(2, 3)*y[2];
+    const V w30 = w29 - w28;
+    const V w31 = OT_RATIO(1, 6)*y[3];
+    const V w32 = w30 + w31;
+    const V w33 = OT_RATIO(1, 6)*y[4];
+    const V w34 = w32 - w33;
+    const V w35 = OT_RATIO(2, 3)*y[1];
+    const V w36 = OT_RATIO(2, 3)*y[2];
+    const V w37 = w35 + w36;
+    const V w38 = OT_RATIO(1, 6)*y[3];
+    const V w39 = w37 - w38;
+    const V w40 = OT_RATIO(1, 6)*y[4];
+    const V w41 = w39 - w40;
+    const V w42 = OT_RATIO(1, 12)*y[1];
+    const V w43 = OT_RATIO(1, 24)*y[2];
+    const V w44 = w42 - w43;
+    const V w45 = OT_RATIO(1, 12)*y[3];
+    const V w46 = w44 - w45;
+    const V w47 = OT_RATIO(1, 24)*y[4];
+    const V w48 = w46 + w47;
+    const V w49 = OT_RATIO(1, 12)*y[1];
+    const V w50 = OT_RATIO(1, 24)*y[2];
+    const V w51 = w49 + w50;
+    const V w52 = OT_RATIO(1, 12)*y[3];
+    const V w53 = w52 - w51;
+    const V w54 = OT_RATIO(1, 24)*y[4];
+    const V w55 = w53 + w54;
+    const V w56 = 4*y[1];
+    const V w57 = 5*y[3];
+    const V w58 = w56 - w57;
+    const V w59 = w58 + y[5];
+
+    const V w60 = x[0] * w27;
+    const V w61 = w3 * w34;
+    const V w62 = w7 * w41;
+    const V w63 = w15 * w48;
+    const V w64 = w23 * w55;
+    const V w65 = x[4] * w59;
+
+    const V w66 = w60 + w61;
+    const V w67 = w66 + w62;
+    const V w68 = w67 + w63;
+    out[0] = w68 + w64;
+    const V w70 = w62 - w61;
+    const V w71 = 2*w63;
+    const V w72 = w70 - w71;
+    const V w73 = 2*w64;
+    const V w74 = w72 + w73;
+    out[1] = w74 + w65;

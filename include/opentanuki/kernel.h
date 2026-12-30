@@ -126,8 +126,12 @@ OT_API const char *ot_complex_implementation_kernel(size_t index, size_t count, 
  * k input buffers in argument order, a disjoint output buffer, a row count
  * and a backend. A planar function, named with the suffix _planar, also
  * takes the stride after the row count. Buffers may be null when the count
- * is zero. */
+ * is zero. Kernel sources define OT_KERNEL_SOURCE and skip these
+ * declarations, so that adding an implementation, which regenerates them,
+ * recompiles only its own kernels and the dispatcher. */
+#ifndef OT_KERNEL_SOURCE
 #include "opentanuki/registered.h"
+#endif
 
 #ifdef __cplusplus
 }

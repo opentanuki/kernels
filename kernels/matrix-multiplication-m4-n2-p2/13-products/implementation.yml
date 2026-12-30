@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I005946
+name: Matrix multiplication with thirteen products for m = 4, n = 2, p = 2
+algorithm_slug: m-by-2-by-p-matrix-multiplication-with-mp-m-p-1-products-from-boundary-corrections-at-m-4-n-2-p-2
+placeholder_references: false
+map: M000100
+algorithm: A009712
+circuit: C010546
+abi_version: 3
+parameters: {m: 4, n: 2, p: 2}
+input_dimensions: [8, 4]
+output_dimension: 8
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_matrix_multiplication_m4_n2_p2_13_products_f32
+  float64: ot_matrix_multiplication_m4_n2_p2_13_products_f64
+variants:
+  scalar: {kernel: K029726, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K029727, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K029728, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K029729, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K029730, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

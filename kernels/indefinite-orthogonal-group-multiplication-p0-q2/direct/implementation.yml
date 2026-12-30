@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006458
+name: Multiplication in the orthogonal group of signature (0, 2)
+algorithm_slug: indefinite-orthogonal-group-multiplication-direct-method
+placeholder_references: false
+map: M002817
+algorithm: A011580
+circuit: C012487
+abi_version: 3
+parameters: {p: 0, q: 2}
+input_dimensions: [4, 4]
+output_dimension: 4
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_indefinite_orthogonal_group_multiplication_p0_q2_direct_f32
+  float64: ot_indefinite_orthogonal_group_multiplication_p0_q2_direct_f64
+variants:
+  scalar: {kernel: K032286, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032287, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032288, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032289, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032290, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

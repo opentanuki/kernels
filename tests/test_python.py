@@ -177,7 +177,11 @@ class TestStudio(unittest.TestCase):
                 implementation.kernels["scalar"] = "K999999"
 
     def test_select_kernel(self):
-        """Automatic dispatch runs the kernel of the selected backend."""
+        """Automatic dispatch runs the kernel of the selected backend. An algorithm selects its implementation
+        when it has only one; when several circuits realize it, the choice is ambiguous and must be refused."""
+        realizations = {}
+        for implementation in ot.implementations(MAP):
+            realizations.setdefault(implementation.algorithm, []).append(implementation.slug)
         for implementation in ot.implementations(MAP):
             for dtype in (np.float32, np.float64):
                 for n in (0, 1, 2, 3, 4, 7, 8, 15, 16, 17, 1000):
@@ -185,8 +189,12 @@ class TestStudio(unittest.TestCase):
                                 dict(implementation=implementation.id)):
                         backend = ot.select_backend(n, dtype, **key)
                         self.assertEqual(ot.select_kernel(n, dtype, **key), implementation.kernels[backend])
-                    self.assertEqual(ot.select_kernel(n, dtype, map=MAP, algorithm=implementation.algorithm),
-                                     implementation.kernels[backend])
+                    if len(realizations[implementation.algorithm]) == 1:
+                        self.assertEqual(ot.select_kernel(n, dtype, map=MAP, algorithm=implementation.algorithm),
+                                         implementation.kernels[backend])
+                    else:
+                        with self.assertRaisesRegex(ValueError, "ambiguous choice"):
+                            ot.select_kernel(n, dtype, map=MAP, algorithm=implementation.algorithm)
         self.assertEqual(ot.select_kernel(1, map=MAP), "K000006")
         self.assertEqual(ot.select_backend(1, map=MAP), "scalar")
         self.assertEqual(ot.available_backends(implementation="I000003"),

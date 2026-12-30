@@ -1,0 +1,30 @@
+{
+ "map": "M003434",
+ "slug": "matrix-addition-over-field-extensions",
+ "name": "Matrix addition over field extensions",
+ "instance": {"d": 1, "g": "x", "n": 2},
+ "kind": "polynomial",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "K", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.NaturalMaps.AdditionsMatrices"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]],
+   ["1", ["b0"]]
+  ],
+  [
+   ["1", ["a1"]],
+   ["1", ["b1"]]
+  ],
+  [
+   ["1", ["a2"]],
+   ["1", ["b2"]]
+  ],
+  [
+   ["1", ["a3"]],
+   ["1", ["b3"]]
+  ]
+ ]
+}

@@ -4,7 +4,7 @@ name: Direct matrix multiplication for m = 2, n = 2, p = 4
 algorithm_slug: matrix-multiplication-direct-method-2
 placeholder_references: false
 map: M000100
-algorithm: A000915
+algorithm: A000913
 circuit: C001066
 abi_version: 3
 parameters: {m: 2, n: 2, p: 4}

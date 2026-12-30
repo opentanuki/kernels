@@ -1,0 +1,38 @@
+{
+ "map": "M000037",
+ "slug": "quaternionic-inner-product",
+ "name": "Quaternionic inner product",
+ "instance": {"n": 1},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [4, 4], "output": 4},
+ "base_ring": {"parameter": "R", "type": "commutative-unital-ring", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Maps.QuaternionicInnerProduct"},
+ "variables": [["a0", "a1", "a2", "a3"], ["b0", "b1", "b2", "b3"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]],
+   ["1", ["a1", "b1"]],
+   ["1", ["a2", "b2"]],
+   ["1", ["a3", "b3"]]
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["-1", ["a1", "b0"]],
+   ["-1", ["a2", "b3"]],
+   ["1", ["a3", "b2"]]
+  ],
+  [
+   ["1", ["a0", "b2"]],
+   ["1", ["a1", "b3"]],
+   ["-1", ["a2", "b0"]],
+   ["-1", ["a3", "b1"]]
+  ],
+  [
+   ["1", ["a0", "b3"]],
+   ["-1", ["a1", "b2"]],
+   ["1", ["a2", "b1"]],
+   ["-1", ["a3", "b0"]]
+  ]
+ ]
+}

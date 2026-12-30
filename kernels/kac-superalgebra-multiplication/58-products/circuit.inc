@@ -1,0 +1,76 @@
+/* Generated from circuit C012612,
+ * kac-superalgebra-multiplication-58-products.txt by tools/circuit_body.py:
+ * 58 products and 49 linear gates, of which 16 are weighted gates OT_FMA(v,
+ * u, w), with 5 separate scalings and 0 negations. Inputs x, y and output
+ * out. */
+    const V p00 = x[0] * y[0];
+    const V p01 = x[0] * y[1];
+    const V p02 = x[0] * y[2];
+    const V p03 = x[0] * y[3];
+    const V p04 = x[0] * y[4];
+    const V p06 = x[0] * y[6];
+    const V p07 = x[0] * y[7];
+    const V p08 = x[0] * y[8];
+    const V p09 = x[0] * y[9];
+    const V p10 = x[1] * y[0];
+    const V p14 = x[1] * y[4];
+    const V p17 = x[1] * y[7];
+    const V p19 = x[1] * y[9];
+    const V p20 = x[2] * y[0];
+    const V p23 = x[2] * y[3];
+    const V p26 = x[2] * y[6];
+    const V p29 = x[2] * y[9];
+    const V p30 = x[3] * y[0];
+    const V p32 = x[3] * y[2];
+    const V p37 = x[3] * y[7];
+    const V p38 = x[3] * y[8];
+    const V p40 = x[4] * y[0];
+    const V p41 = x[4] * y[1];
+    const V p46 = x[4] * y[6];
+    const V p48 = x[4] * y[8];
+    const V p55 = x[5] * y[5];
+    const V p56 = x[5] * y[6];
+    const V p57 = x[5] * y[7];
+    const V p58 = x[5] * y[8];
+    const V p59 = x[5] * y[9];
+    const V p60 = x[6] * y[0];
+    const V p62 = x[6] * y[2];
+    const V p64 = x[6] * y[4];
+    const V p65 = x[6] * y[5];
+    const V p67 = x[6] * y[7];
+    const V p68 = x[6] * y[8];
+    const V p69 = x[6] * y[9];
+    const V p70 = x[7] * y[0];
+    const V p71 = x[7] * y[1];
+    const V p73 = x[7] * y[3];
+    const V p75 = x[7] * y[5];
+    const V p76 = x[7] * y[6];
+    const V p78 = x[7] * y[8];
+    const V p79 = x[7] * y[9];
+    const V p80 = x[8] * y[0];
+    const V p83 = x[8] * y[3];
+    const V p84 = x[8] * y[4];
+    const V p85 = x[8] * y[5];
+    const V p86 = x[8] * y[6];
+    const V p87 = x[8] * y[7];
+    const V p89 = x[8] * y[9];
+    const V p90 = x[9] * y[0];
+    const V p91 = x[9] * y[1];
+    const V p92 = x[9] * y[2];
+    const V p95 = x[9] * y[5];
+    const V p96 = x[9] * y[6];
+    const V p97 = x[9] * y[7];
+    const V p98 = x[9] * y[8];
+
+    const V wedge = p67 - p76 + p89 - p98;
+    const V triple = 3*wedge;
+    out[0] = OT_FMA(OT_FMA(OT_FMA(OT_FMA(p00, p14, 2), p41, 2), p23, -2), p32, -2) + wedge;
+    out[5] = p55 - triple;
+    out[1] = p01 + p10 + p86 - p68;
+    out[2] = p02 + p20 + p87 - p78;
+    out[3] = p03 + p30 + p96 - p69;
+    out[4] = p04 + p40 + p97 - p79;
+    out[6] = OT_FMA(OT_FMA(OT_FMA(0.5f*p06, p60, 0.5f), p56, 0.5f), p65, 0.5f) + p19 + p91 - p38 - p83;
+    out[7] = OT_FMA(OT_FMA(OT_FMA(0.5f*p07, p70, 0.5f), p57, 0.5f), p75, 0.5f) + p29 + p92 - p48 - p84;
+    out[8] = OT_FMA(OT_FMA(OT_FMA(0.5f*p08, p80, 0.5f), p58, 0.5f), p85, 0.5f) + p26 + p62 - p17 - p71;
+    out[9] = OT_FMA(OT_FMA(OT_FMA(0.5f*p09, p90, 0.5f), p59, 0.5f), p95, 0.5f) + p46 + p64 - p37 - p73;

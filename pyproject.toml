@@ -20,4 +20,14 @@ cmake.define.BUILD_TESTING = "OFF"
 build = "cp312-*"
 skip = "*-musllinux*"
 archs = ["auto64"]
-test-command = "python -m unittest discover -s {project}/tests -p test_python.py -v"
+# Each wheel is tested on its own platform: the Python interface, every implementation it ships, each backend
+# against the scalar kernel and the scalar kernel against the exact map, and the stability harness. The tests read
+# the repository's stability package and so run from the project root, which cannot shadow the installed wheel
+# because the package's source lies under python/.
+test-requires = ["PyYAML>=6"]
+test-command = [
+  "cd {project}",
+  "python -m unittest discover -s tests -p test_python.py -v",
+  "python -m unittest discover -s tests -p test_implementations.py -v",
+  "python -m unittest discover -s tests -p test_stability.py -v",
+]

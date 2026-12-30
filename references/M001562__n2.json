@@ -1,0 +1,18 @@
+{
+ "map": "M001562",
+ "slug": "hermitian-matrix-jordan-inverse",
+ "name": "Complex Hermitian matrix Jordan algebra inverse",
+ "instance": {"n": 2},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "Real numbers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.JordanAlgebrasComplexHermitianMatrices"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  {"numerator": [["1", ["a1"]]], "denominator": [["1", ["a0", "a1"]], ["-1", ["a2", "a2"]], ["-1", ["a3", "a3"]]]},
+  {"numerator": [["1", ["a0"]]], "denominator": [["1", ["a0", "a1"]], ["-1", ["a2", "a2"]], ["-1", ["a3", "a3"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["1", ["a0", "a1"]], ["-1", ["a2", "a2"]], ["-1", ["a3", "a3"]]]},
+  {"numerator": [["-1", ["a3"]]], "denominator": [["1", ["a0", "a1"]], ["-1", ["a2", "a2"]], ["-1", ["a3", "a3"]]]}
+ ]
+}

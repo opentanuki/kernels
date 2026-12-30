@@ -1,0 +1,24 @@
+{
+ "map": "M001004",
+ "slug": "boolean-lattice-incidence-multiplication",
+ "name": "Multiplication of the incidence algebras of Boolean lattices",
+ "instance": {"n": 1},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [3, 3], "output": 3},
+ "base_ring": {"parameter": "F", "type": "field", "lean": "F", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.IncidenceAlgebrasPreorders"},
+ "variables": [["a0", "a1", "a2"], ["b0", "b1", "b2"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]]
+  ],
+  [
+   ["1", ["a0", "b1"]],
+   ["1", ["a1", "b2"]]
+  ],
+  [
+   ["1", ["a2", "b2"]]
+  ]
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "map": "M000040",
+ "slug": "matrix-transpose-over-field-extensions",
+ "name": "Matrix transpose over field extensions",
+ "instance": {"d": 1, "g": "x", "n": 2},
+ "kind": "multilinear",
+ "arity": 1,
+ "dimensions": {"inputs": [4], "output": 4},
+ "base_ring": {"parameter": "K", "type": "field", "lean": "K", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.MatrixAlgebrasOverFieldExtensions"},
+ "variables": [["a0", "a1", "a2", "a3"]],
+ "outputs": [
+  [
+   ["1", ["a0"]]
+  ],
+  [
+   ["1", ["a2"]]
+  ],
+  [
+   ["1", ["a1"]]
+  ],
+  [
+   ["1", ["a3"]]
+  ]
+ ]
+}

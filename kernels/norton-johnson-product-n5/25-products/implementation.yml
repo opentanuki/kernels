@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006235
+name: Norton product of the Johnson graphs J(n,2) with 25 products for n = 5
+algorithm_slug: norton-johnson-product-direct-method
+placeholder_references: false
+map: M000474
+algorithm: A011329
+circuit: C012208
+abi_version: 3
+parameters: {n: 5}
+input_dimensions: [5, 5]
+output_dimension: 5
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_norton_johnson_product_n5_25_products_f32
+  float64: ot_norton_johnson_product_n5_25_products_f64
+variants:
+  scalar: {kernel: K031171, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K031172, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K031173, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K031174, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K031175, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

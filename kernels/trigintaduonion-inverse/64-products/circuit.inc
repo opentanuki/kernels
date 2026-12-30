@@ -1,0 +1,72 @@
+/* Generated from circuit C012520, trigintaduonion-inverse-64-products.txt by
+ * tools/circuit_body.py: 64 products and 31 linear gates, of which 0 are
+ * weighted gates OT_FMA(v, u, w), 1 division, with 0 separate scalings and
+ * 31 negations. Inputs x and output out. */
+    const V s0 = x[0] * x[0];
+    const V s1 = x[1] * x[1];
+    const V s2 = x[2] * x[2];
+    const V s3 = x[3] * x[3];
+    const V s4 = x[4] * x[4];
+    const V s5 = x[5] * x[5];
+    const V s6 = x[6] * x[6];
+    const V s7 = x[7] * x[7];
+    const V s8 = x[8] * x[8];
+    const V s9 = x[9] * x[9];
+    const V s10 = x[10] * x[10];
+    const V s11 = x[11] * x[11];
+    const V s12 = x[12] * x[12];
+    const V s13 = x[13] * x[13];
+    const V s14 = x[14] * x[14];
+    const V s15 = x[15] * x[15];
+    const V s16 = x[16] * x[16];
+    const V s17 = x[17] * x[17];
+    const V s18 = x[18] * x[18];
+    const V s19 = x[19] * x[19];
+    const V s20 = x[20] * x[20];
+    const V s21 = x[21] * x[21];
+    const V s22 = x[22] * x[22];
+    const V s23 = x[23] * x[23];
+    const V s24 = x[24] * x[24];
+    const V s25 = x[25] * x[25];
+    const V s26 = x[26] * x[26];
+    const V s27 = x[27] * x[27];
+    const V s28 = x[28] * x[28];
+    const V s29 = x[29] * x[29];
+    const V s30 = x[30] * x[30];
+    const V s31 = x[31] * x[31];
+
+    const V norm = s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7 + s8 + s9 + s10 + s11 + s12 + s13 + s14 + s15 + s16 + s17 + s18 + s19 + s20 + s21 + s22 + s23 + s24 + s25 + s26 + s27 + s28 + s29 + s30 + s31;
+    const V r = 1 / norm;
+
+    out[0] = x[0] * r;
+    out[1] = -(x[1] * r);
+    out[2] = -(x[2] * r);
+    out[3] = -(x[3] * r);
+    out[4] = -(x[4] * r);
+    out[5] = -(x[5] * r);
+    out[6] = -(x[6] * r);
+    out[7] = -(x[7] * r);
+    out[8] = -(x[8] * r);
+    out[9] = -(x[9] * r);
+    out[10] = -(x[10] * r);
+    out[11] = -(x[11] * r);
+    out[12] = -(x[12] * r);
+    out[13] = -(x[13] * r);
+    out[14] = -(x[14] * r);
+    out[15] = -(x[15] * r);
+    out[16] = -(x[16] * r);
+    out[17] = -(x[17] * r);
+    out[18] = -(x[18] * r);
+    out[19] = -(x[19] * r);
+    out[20] = -(x[20] * r);
+    out[21] = -(x[21] * r);
+    out[22] = -(x[22] * r);
+    out[23] = -(x[23] * r);
+    out[24] = -(x[24] * r);
+    out[25] = -(x[25] * r);
+    out[26] = -(x[26] * r);
+    out[27] = -(x[27] * r);
+    out[28] = -(x[28] * r);
+    out[29] = -(x[29] * r);
+    out[30] = -(x[30] * r);
+    out[31] = -(x[31] * r);

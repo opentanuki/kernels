@@ -1,0 +1,30 @@
+{
+ "map": "M001607",
+ "slug": "degenerate-clifford-inverse",
+ "name": "Degenerate Clifford inverse",
+ "instance": {"p": 0, "q": 0, "r": 4},
+ "kind": "rational",
+ "arity": 1,
+ "dimensions": {"inputs": [16], "output": 16},
+ "base_ring": {"parameter": "R", "type": "field", "lean": "R", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.DegenerateCliffordAlgebras"},
+ "variables": [["a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15"]],
+ "outputs": [
+  {"numerator": [["1", []]], "denominator": [["1", ["a0"]]]},
+  {"numerator": [["-1", ["a1"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a2"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a3"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a4"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a5"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a6"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a0", "a7"]], ["2", ["a1", "a6"]], ["-2", ["a2", "a5"]], ["2", ["a3", "a4"]]], "denominator": [["1", ["a0", "a0", "a0"]]]},
+  {"numerator": [["-1", ["a8"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a9"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a10"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a0", "a11"]], ["2", ["a1", "a10"]], ["-2", ["a2", "a9"]], ["2", ["a3", "a8"]]], "denominator": [["1", ["a0", "a0", "a0"]]]},
+  {"numerator": [["-1", ["a12"]]], "denominator": [["1", ["a0", "a0"]]]},
+  {"numerator": [["-1", ["a0", "a13"]], ["2", ["a1", "a12"]], ["-2", ["a4", "a9"]], ["2", ["a5", "a8"]]], "denominator": [["1", ["a0", "a0", "a0"]]]},
+  {"numerator": [["-1", ["a0", "a14"]], ["2", ["a2", "a12"]], ["-2", ["a4", "a10"]], ["2", ["a6", "a8"]]], "denominator": [["1", ["a0", "a0", "a0"]]]},
+  {"numerator": [["-1", ["a0", "a15"]], ["2", ["a3", "a12"]], ["-2", ["a5", "a10"]], ["2", ["a6", "a9"]]], "denominator": [["1", ["a0", "a0", "a0"]]]}
+ ]
+}

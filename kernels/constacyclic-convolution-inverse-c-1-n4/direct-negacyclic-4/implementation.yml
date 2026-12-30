@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006484
+name: Constacyclic convolution inverse with 32 products for c = -1, n = 4
+algorithm_slug: constacyclic-convolution-inverse-direct-method
+placeholder_references: false
+map: M000042
+algorithm: A011610
+circuit: C012526
+abi_version: 3
+parameters: {c: -1, n: 4}
+input_dimensions: [4]
+output_dimension: 4
+nonvanishing:
+  polynomials: [x0^4 + 4*x0^2*x1*x3 + 2*x0^2*x2^2 - 4*x0*x1^2*x2 + 4*x0*x2*x3^2 + x1^4 + 2*x1^2*x3^2 - 4*x1*x2^2*x3 + x2^4 + x3^4]
+  description: The determinant of multiplication by the input is nonzero.
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_constacyclic_convolution_inverse_c_1_n4_direct_negacyclic_4_f32
+  float64: ot_constacyclic_convolution_inverse_c_1_n4_direct_negacyclic_4_f64
+variants:
+  scalar: {kernel: K032416, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032417, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032418, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: false}
+  avx512: {kernel: K032419, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: false}
+  neon: {kernel: K032420, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: false}

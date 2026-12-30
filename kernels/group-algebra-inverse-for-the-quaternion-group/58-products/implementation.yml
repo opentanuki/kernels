@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../../../schemas/implementation.schema.json
+id: I006427
+name: Group algebra inverse for the quaternion group with 58 products
+algorithm_slug: group-algebra-inverse-for-the-quaternion-group-direct-method
+placeholder_references: false
+map: M003639
+algorithm: A011522
+circuit: C012419
+abi_version: 3
+input_dimensions: [8]
+output_dimension: 8
+nonvanishing:
+  polynomials: [x0 + x1 + x2 + x3 + x4 + x5 + x6 + x7, x0 - x1 + x2 - x3 + x4 - x5 + x6 - x7, x0 + x1 - x2 - x3 + x4 + x5 - x6 - x7, x0 - x1 - x2 + x3 + x4 - x5 - x6 + x7, (x0 - x4)^2 + (x1 - x5)^2 + (x2 - x6)^2 + (x3 - x7)^2]
+layout: row-major
+planar: true
+batched: true
+symbols:
+  float32: ot_group_algebra_inverse_for_the_quaternion_group_58_products_f32
+  float64: ot_group_algebra_inverse_for_the_quaternion_group_58_products_f64
+variants:
+  scalar: {kernel: K032131, architecture: generic, requires: [], source: scalar.c, fused_multiply_add: false}
+  sse2: {kernel: K032132, architecture: x86_64, requires: [sse2], source: sse2.c, fused_multiply_add: false}
+  avx2: {kernel: K032133, architecture: x86_64, requires: [avx2, fma], source: avx2.c, fused_multiply_add: true}
+  avx512: {kernel: K032134, architecture: x86_64, requires: [avx2, avx512f], source: avx512.c, fused_multiply_add: true}
+  neon: {kernel: K032135, architecture: aarch64, requires: [neon], source: neon.c, fused_multiply_add: true}

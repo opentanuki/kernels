@@ -1,0 +1,17 @@
+{
+ "map": "M003101",
+ "slug": "integer-multiplication",
+ "name": "Integer multiplication",
+ "instance": {},
+ "kind": "multilinear",
+ "arity": 2,
+ "dimensions": {"inputs": [1, 1], "output": 1},
+ "base_ring": {"parameter": "R", "type": "integral-domain", "lean": "Integers", "constraints": [], "assumptions": []},
+ "lean": {"module": "Catalogue.Integers"},
+ "variables": [["a0"], ["b0"]],
+ "outputs": [
+  [
+   ["1", ["a0", "b0"]]
+  ]
+ ]
+}
