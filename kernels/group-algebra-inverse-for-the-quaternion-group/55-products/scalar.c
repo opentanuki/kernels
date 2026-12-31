@@ -1,3 +1,3 @@
 #define OT_BYTES 0
-#define OT_EVALUATE "58-products/circuit.inc"
+#define OT_EVALUATE "55-products/circuit.inc"
 #include "../instantiate.h"

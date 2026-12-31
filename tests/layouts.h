@@ -10,6 +10,11 @@
  * output, and they leave the storage after the last row and the gap after
  * each planar coefficient array untouched. A stride larger than the row
  * count exercises the gaps. */
+/* Two results agree when their bits agree or when both are NaN. The test
+ * inputs include singular points of some inverses, and there the sign of
+ * the NaN depends on the order in which the compiler places the operands of
+ * each instruction. */
+#define SAME_RESULT(a, b) (memcmp(&(a), &(b), sizeof(a)) == 0 || ((a) != (a) && (b) != (b)))
 #define LAYOUT_CHECK(NAME, REAL, ROWS, PLANAR) \
 static int NAME(size_t index, const ot_implementation_info *info) { \
     enum { N = 35, STRIDE = 41 }; \
@@ -44,14 +49,14 @@ static int NAME(size_t index, const ot_implementation_info *info) { \
             CHECK(info->ROWS(in, full, N, backend) == OT_OK); \
             for (size_t i = 0; i < width * STRIDE; ++i) out[i] = 1234; \
             CHECK(info->ROWS(in, out, n, k) == OT_OK); \
-            CHECK(memcmp(out, full, width * n * sizeof(REAL)) == 0); \
+            for (size_t i = 0; i < width * n; ++i) CHECK(SAME_RESULT(out[i], full[i])); \
             for (size_t i = width * n; i < width * STRIDE; ++i) CHECK(out[i] == 1234); \
             if (!info->PLANAR) continue; \
             for (size_t i = 0; i < width * STRIDE; ++i) out[i] = 1234; \
             CHECK(info->PLANAR(planar_in, out, n, STRIDE, k) == OT_OK); \
             for (size_t j = 0; j < width; ++j) \
                 for (size_t i = 0; i < STRIDE; ++i) { \
-                    if (i < n) CHECK(memcmp(&out[j*STRIDE + i], &full[width*i + j], sizeof(REAL)) == 0); \
+                    if (i < n) CHECK(SAME_RESULT(out[j*STRIDE + i], full[width*i + j])); \
                     else CHECK(out[j*STRIDE + i] == 1234); \
                 } \
         } \

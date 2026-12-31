@@ -31,3 +31,9 @@ test-command = [
   "python -m unittest discover -s tests -p test_implementations.py -v",
   "python -m unittest discover -s tests -p test_stability.py -v",
 ]
+
+[tool.cibuildwheel.windows]
+# The dispatcher of the whole registry needs more sections than a default MSVC object file allows. CMake reads the
+# flag from the environment, so the fingerprints of the tests and benchmarks, which cover CMakeLists.txt, stay as
+# they are.
+environment = {CFLAGS = "/bigobj"}

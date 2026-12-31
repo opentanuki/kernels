@@ -1,6 +1,6 @@
-/* Generated from circuit C012419,
- * group-algebra-inverse-for-the-quaternion-group-58-products.txt by
- * tools/circuit_body.py: 58 products and 48 linear gates, of which 1 is a
+/* Generated from circuit C012703,
+ * group-algebra-inverse-for-the-quaternion-group-55-products.txt by
+ * tools/circuit_body.py: 55 products and 53 linear gates, of which 1 is a
  * weighted gate OT_FMA(v, u, w), 2 divisions, with 1 separate scaling and 1
  * negation. Inputs x and output out. */
     const V s0 = x[0] + x[4];
@@ -11,24 +11,24 @@
     const V d2 = x[2] - x[6];
     const V s3 = x[3] + x[7];
     const V d3 = x[3] - x[7];
+    const V e = s0 + s1;
+    const V f = s2 + s3;
+    const V g = s0 - s1;
+    const V h = s2 - s3;
+    const V c1 = e + f;
+    const V c2 = e - f;
+    const V c3 = g + h;
+    const V c4 = g - h;
 
-    const V pm0 = s0 * s0;
-    const V pm1 = s1 * s1;
-    const V pm2 = s2 * s2;
-    const V pm3 = s3 * s3;
-
-    const V p = pm0 + pm1 - pm2 - pm3;
-
+    const V pp = c1 * c2;
+    const V pq = c3 * c4;
     const V pa = s0 * s1;
     const V pb = s2 * s3;
 
     const V q = OT_FMA(2*pa, pb, -2);
+    const V p = pp - q;
 
-    const V deltam0 = p * p;
-    const V deltam1 = q * q;
-
-    const V delta = deltam0 - deltam1;
-
+    const V delta = pp * pq;
     const V normm0 = d0 * d0;
     const V normm1 = d1 * d1;
     const V normm2 = d2 * d2;

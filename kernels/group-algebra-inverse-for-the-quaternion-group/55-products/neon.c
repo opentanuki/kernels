@@ -1,3 +1,3 @@
 #define OT_BYTES 16
-#define OT_EVALUATE "pair-sums-53/circuit.inc"
+#define OT_EVALUATE "55-products/circuit.inc"
 #include "../instantiate.h"
