@@ -35,6 +35,40 @@ class StabilityTests(unittest.TestCase):
             self.assertEqual(actual.dtype, np.float32)
             np.testing.assert_array_equal(actual, expected)
 
+    def test_truncated_inverse_float32_baseline(self):
+        from stability.maps import truncated_polynomial_inverse_n6 as profile
+        # x[0]**6 underflows or overflows even for an invertible constant.
+        x = np.zeros((2, 6), dtype=np.float32)
+        x[:, 0] = [2.0**-26, 2.0**26]
+        with np.errstate(all="raise"):
+            actual = profile.direct(x)
+        self.assertEqual(actual.dtype, np.float32)
+        np.testing.assert_array_equal(actual, x[::-1])
+
+    def test_inverse_float32_cancellation(self):
+        from importlib import import_module
+        # Large products cancel before the final division. Every exact
+        # coefficient fits in float32, even when a product exceeds its range.
+        polynomial = np.array([2.0**-25, 2.0**7, 2.0**18, 0], dtype=np.float32)
+        exterior = np.zeros(16, dtype=np.float32)
+        exterior[[0, 1, 2, 12]] = [2.0**-24, 2.0**21, 2.0**21, 2.0**18]
+        for name, implementation, row in (
+            ("truncated-polynomial-inverse-n4", "I005776", polynomial),
+            ("exterior-algebra-inverse-n4", "I006161", exterior),
+            ("degenerate-clifford-inverse-p0-q0-r4", "I006489", exterior),
+        ):
+            with self.subTest(map=name):
+                if implementation not in {m.id for m in ot.implementations()}:
+                    self.skipTest("inverse absent from this selection")
+                profile = import_module("stability.maps." + name.replace("-", "_"))
+                expected = np.array(profile.exact(rational(row)), dtype=np.float32)
+                # Exercise full SIMD blocks and a partial final block.
+                x = np.tile(row, (17, 1))
+                for backend in ("auto", *ot.available_backends(implementation=implementation)):
+                    actual = ot.apply(name, x, implementation=implementation, backend=backend)
+                    self.assertEqual(actual.dtype, np.float32)
+                    np.testing.assert_array_equal(actual, np.broadcast_to(expected, x.shape))
+
     def test_reference_and_direct_against_ordered_table(self):
         multiplication = table().astype(int)
         rng = np.random.default_rng(44)

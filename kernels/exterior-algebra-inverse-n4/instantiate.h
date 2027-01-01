@@ -4,4 +4,6 @@
  * before including this header. */
 #define OT_INPUTS(X) X(0, x)
 #define OT_OUTPUT out
+/* Products can exceed float range before antisymmetric terms cancel. */
+#define OT_WIDE_INVERSE
 #include "template.h"
