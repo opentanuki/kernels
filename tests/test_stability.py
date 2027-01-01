@@ -20,6 +20,18 @@ from test_python import table
 
 
 class StabilityTests(unittest.TestCase):
+    def test_interpolation_float32_distinct_nodes(self):
+        from stability.maps import polynomial_interpolation_n4 as profile
+        # Seed 44, uniform row 78. In float32 the expanded determinant
+        # cancels to zero even though all four nodes are distinct.
+        x = np.array([[-0.166523382, -0.559877574, -0.559760749, -0.587771177]], dtype=np.float32)
+        y = np.array([[0.366670638, -0.423852950, -0.507894158, 0.654174924]], dtype=np.float32)
+        expected = np.array([profile.exact(rational(x[0]), rational(y[0]))], dtype=np.float32)
+        with np.errstate(all="raise"):
+            actual = profile.direct(x, y)
+        self.assertEqual(actual.dtype, np.float32)
+        np.testing.assert_array_equal(actual, expected)
+
     def test_cyclic_inverse_float32_exponent_range(self):
         from stability.maps import cyclic_convolution_inverse_n6 as profile
         name = "cyclic-convolution-inverse-n6"
