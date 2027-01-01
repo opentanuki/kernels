@@ -39,8 +39,39 @@ def generate(records, output, write):
             else:
                 raise ValueError(f"No timing reference for {r['map']}")
             entries.append(f'OT_COMPLEX_MAP("{name}", {kind})')
+    write(output / "fused.inc", fused_references(records))
     write(output / "typed_maps.inc", entries)
     write(output / "typed_sources.cmake", sources)
+
+
+def fused_references(records):
+    """Compile scalar fma/fmaf references for circuits with general multiply-adds.
+
+    These circuits pad their vector tails, so even a one-row call rounds
+    each gate once. Constant-only weighted gates keep the ordinary check.
+    """
+    root = Path(__file__).resolve().parents[1]
+    lines = []
+    for r in records:
+        if not any(v["fused_multiply_add"] for v in r["variants"].values()):
+            continue
+        folder = root / r["directory"]
+        circuit = folder / "circuit.inc"
+        if not circuit.is_file() or "OT_MULADD" not in circuit.read_text(encoding="utf-8"):
+            continue
+        if __package__:
+            from .body import header_names
+        else:
+            from body import header_names
+        inputs, output = header_names(folder.parent / "instantiate.h")
+        lines += [f'if (strcmp(method->info->id, "{r["id"]}") == 0) {{',
+                  "    method->fused = allocate(n, output, sizeof(REAL));",
+                  "    for (size_t ot_i = 0; ot_i < n; ++ot_i) {"]
+        for j, name in enumerate(inputs):
+            lines.append(f"        const V *{name} = rows[{j}] + ot_i * dims[{j}];")
+        lines += [f'        V *{output} = method->fused + ot_i * method->info->output_dimension;',
+                  f'#include "{circuit.as_posix()}"', '    }', '}']
+    return lines
 
 
 def write_cases(record, path):

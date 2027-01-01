@@ -221,19 +221,51 @@ def gate(name, ledgers, record_run=None, root=ROOT):
     return fp not in entries or record_run is not None, fp
 
 
+def unfinished(folder):
+    """Recover the previous plan minus every completed suite/target/implementation.
+
+    Artifacts only restrict the retry. They never supply build inputs, runners,
+    or ledger entries. A corrected kernel may have a new fingerprint.
+    """
+    previous = json.loads((folder / "measurement-plan/plan.json").read_text(encoding="utf-8"))
+    if previous["kind"] != "measure" or previous["smoke"] or previous["format"] != FORMAT:
+        raise ValueError("Expected a full benchmark plan")
+    pending = {}
+    for shard in previous["shards"]:
+        target = shard["target"]
+        for suite, prints in shard["fingerprints"].items():
+            pending.setdefault((target, suite), {}).update(prints)
+    for path in folder.glob("measure-results-*/*.jsonl"):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # Same partial-line policy as record().
+            ids = pending.get((row["target"], row["suite"]), {})
+            if row["id"] in ids and ids[row["id"]] == row["fingerprint"]:
+                del ids[row["id"]]
+    return {key: set(ids) for key, ids in pending.items() if ids}
+
+
 def make_plan(kind, ledgers, fingerprints=None, root=ROOT, budget=None, shard_seconds=2400.0, smoke=False,
-              targets=None, publish=False):
+              targets=None, publish=False, retry=None):
     """The plan of one run: per target, the shards of implementations whose fingerprint has no recorded result."""
     if kind not in SUITES:
         raise ValueError(f"unknown plan kind {kind!r}")
     fps = fingerprints or Fingerprints(root)
     chosen = TARGETS[kind] if targets is None else {t: TARGETS[kind][t] for t in targets}
+    if retry is not None:
+        if kind != "measure" or smoke:
+            raise ValueError("Only full benchmark runs can be resumed")
+        chosen = {t: spec for t, spec in chosen.items() if any((t, s) in retry for s in SUITES[kind])}
     ids = sorted(r["id"] for r in fps.records)
     plan = {"format": FORMAT, "kind": kind, "head": git_head(root), "smoke": smoke, "created": now(),
             "all_ids": ids, "families": {r["id"]: r["family"] for r in fps.records}, "targets": chosen,
             "shards": [], "backlog": {}}
     counts = Counter(plan["families"].values())
     computed = {}
+    previous = None
+    records = {r["id"]: r for r in fps.records}
     for target, spec in chosen.items():
         context = spec["runner"]
         site = publish and kind == "measure" and not smoke and target == site_reports.TARGET
@@ -250,12 +282,24 @@ def make_plan(kind, ledgers, fingerprints=None, root=ROOT, budget=None, shard_se
                 entries = {fp: e for fp, e in entries.items() if e.get("published") == 1}
             seen_ids = {e.get("id") for e in entries.values()}
             missing = {i: fp for i, fp in prints.items() if fp not in entries}
+            if retry is not None:
+                allowed = retry.get((target, suite), set())
+                missing = {i: fp for i, fp in missing.items() if i in allowed}
+            # A verifier-only update must not requeue the entire catalogue.
+            # Compare only IDs with prior results. Never relabel old results.
+            for i in seen_ids.intersection(missing, records):
+                if previous is None:
+                    previous = fps.previous_verifier()
+                if previous.implementation(records[i], *key) in entries:
+                    del missing[i]
             per_suite[suite] = (prints, missing, seen_ids, estimate(entries, suite, smoke))
         wanted = sorted({i for _, missing, _, _ in per_suite.values() for i in missing})
         if not wanted:
             continue
         if site:
-            for prints, missing, _, _ in per_suite.values():
+            for suite, (prints, missing, _, _) in per_suite.items():
+                if retry is not None and not set(wanted) <= retry.get((target, suite), set()):
+                    raise ValueError("Cannot republish a partial reference pair")
                 missing.update((i, prints[i]) for i in wanted)
         # new implementations first, then changed ones; fixtures go with the first shard
         seen_any = set().union(*(s for _, _, s, _ in per_suite.values()))
@@ -293,7 +337,7 @@ def make_plan(kind, ledgers, fingerprints=None, root=ROOT, budget=None, shard_se
     if len(plan["shards"]) > MAX_SHARDS:
         if shard_seconds >= 6 * 3600:
             raise ValueError(f"{len(plan['shards'])} shards exceed the matrix limit even at six hours each")
-        return make_plan(kind, ledgers, fps, root, budget, shard_seconds * 1.5, smoke, targets, publish)
+        return make_plan(kind, ledgers, fps, root, budget, shard_seconds * 1.5, smoke, targets, publish, retry)
     return plan
 
 
@@ -420,6 +464,7 @@ def main(argv=None):
     p.add_argument("--shard-seconds", type=float, default=2400.0)
     p.add_argument("--targets", help="comma-separated targets (default: all of the kind)")
     p.add_argument("--smoke", action="store_true")
+    p.add_argument("--resume", type=Path, help="prior measurement plan and partial result artifact directories")
     s = commands.add_parser("select")
     s.add_argument("plan", type=Path)
     s.add_argument("--target", required=True)
@@ -470,7 +515,8 @@ def main(argv=None):
                 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
                     stream.write(f"imported={sum(imported.values())}\n")
         plan = make_plan(args.kind, args.ledgers, fps, budget=args.budget, shard_seconds=args.shard_seconds,
-                         smoke=args.smoke, targets=targets, publish=True)
+                         smoke=args.smoke, targets=targets, publish=True,
+                         retry=unfinished(args.resume) if args.resume else None)
         fps.save()
         args.output.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
         github_outputs(plan)

@@ -125,9 +125,12 @@ def benchmark(exe, batch, blocks, ms, info):
                 for dtype in method["precisions"] for b in method["backends"] for layout in method["layouts"]}
     if set(data) != expected or any(len(r["samples"]) != blocks for r in data.values()):
         raise ValueError("Incomplete paired samples")
+    checksums = {}
     for (dtype, backend, slug, layout), record in sorted(data.items()):
         scalar = data[dtype, "scalar", slug, layout]
-        if record["checksum"] != data[dtype, "scalar", slug, "rows"]["checksum"]:
+        fused = info["implementations"][slug]["fused_multiply_add"][record["selected"]]
+        key = dtype, slug, fused
+        if record["checksum"] != checksums.setdefault(key, record["checksum"]):
             raise ValueError("Inconsistent scalar checksum")
         summarize(record, scalar["samples"])
         print(f"{slug:10} {dtype} {batch:7} {backend:7} {layout:6} {record['kernel']} "
@@ -158,7 +161,7 @@ def markdown(doc):
         "Speedup is the geometric mean of the scalar time for the same implementation and layout divided by the "
         "variant time in the same block. "
         "Values above 1 favor the variant. An interval containing 1 leaves the winner uncertain.", "",
-        "All outputs, in both layouts, matched the scalar row kernel of their implementation. Scalar rows "
+        "Both layouts matched the scalar reference for the selected rounding mode. Scalar rows "
         "count tails and batches shorter than one vector. Timing includes all work within each call.", "",
         f"Output digest `{doc['output_sha256']}`", "",
     ]
@@ -184,7 +187,7 @@ def markdown(doc):
         reference = "the defining complex transform" if doc.get("arithmetic") == "complex" else "direct multiplication"
         accuracy = (f"Absolute coefficient errors against {reference} in C `long double` "
                     f"({doc['long_double_bits']} significand bits). These are observed errors on the "
-                    "test corpus. All kernels and layouts of an implementation share the same values.")
+                    "test corpus for the scalar row kernels. Fused results are recorded separately in the JSON.")
     lines += ["## Accuracy", "", accuracy, "",
               "| Precision | Batch | Implementation | Mean absolute error | Maximum absolute error | Output checksum |",
               "|---|---:|---|---:|---:|---|"]

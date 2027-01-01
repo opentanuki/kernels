@@ -79,7 +79,11 @@ multiplication table. Every other map evaluates its reference definition, the
 with any irrational constants of the map computed to within 2^-200 by
 [`constants.py`](constants.py).
 
-The baseline evaluates the map directly in the input precision. For the
+The baseline normally evaluates the map directly in the input precision.
+For the six-term cyclic convolution inverse, the float32 baseline and kernels
+use float64 intermediates to keep the degree-six denominator in range. Inputs
+and final outputs remain float32, and the exact check uses their stored values.
+For the
 pentarnion product it forms the scalar products and the six antisymmetric
 differences of the formula in the native benchmark, and for every other map it
 evaluates the reference definition with every operation rounded. The baseline

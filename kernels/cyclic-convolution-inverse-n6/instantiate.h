@@ -4,4 +4,6 @@
  * this header. */
 #define OT_INPUTS(X) X(0, x)
 #define OT_OUTPUT out
+/* The degree-six denominator can overflow float even when its quotient fits. */
+#define OT_WIDE_INVERSE
 #include "template.h"

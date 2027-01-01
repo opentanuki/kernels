@@ -20,6 +20,21 @@ from test_python import table
 
 
 class StabilityTests(unittest.TestCase):
+    def test_cyclic_inverse_float32_exponent_range(self):
+        from stability.maps import cyclic_convolution_inverse_n6 as profile
+        name = "cyclic-convolution-inverse-n6"
+        if name not in ot.available_maps():
+            self.skipTest("inverse absent from this selection")
+        # d = x[0]**6 overflows or underflows float32. The inverse fits.
+        x = np.zeros((2, 6), dtype=np.float32)
+        x[:, 0] = [2.0**24, 2.0**-24]
+        expected = x[::-1]
+        np.testing.assert_array_equal(profile.direct(x), expected)
+        for backend in ("scalar", "auto"):
+            actual = ot.apply(name, x, implementation="I001943", backend=backend)
+            self.assertEqual(actual.dtype, np.float32)
+            np.testing.assert_array_equal(actual, expected)
+
     def test_reference_and_direct_against_ordered_table(self):
         multiplication = table().astype(int)
         rng = np.random.default_rng(44)

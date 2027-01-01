@@ -63,6 +63,29 @@ class PlanTests(unittest.TestCase):
     def planned(self, plan, target=None):
         return sorted({i for s in plan["shards"] if target in (None, s["target"]) for i in s["ids"]})
 
+    def test_resume_excludes_passed_suites_even_after_changes(self):
+        target = "windows-x86_64"
+        old = self.plan("measure", targets=[target], budget=50)
+        folder = self.root / "previous"
+        (folder / "measurement-plan").mkdir(parents=True)
+        (folder / "measurement-plan/plan.json").write_text(json.dumps(old))
+        shard, = old["shards"]
+        first, second = shard["ids"]
+        partial = folder / "measure-results-windows-x86_64-0"
+        append_results(partial, shard, "timing", [first, second])
+        append_results(partial, shard, "stability", [first])
+        retry = ci_plan.unfinished(folder)
+        self.assertEqual(retry, {(target, "stability"): {second}})
+        (self.root / "benchmarks/run.py").write_text("changed")
+        (self.root / "stability/__main__.py").write_text("changed")
+        plan = self.plan("measure", retry=retry)
+        only, = plan["shards"]
+        self.assertEqual(only["target"], target)
+        self.assertEqual(only["suites"], {"timing": [], "stability": [second]})
+        self.assertNotEqual(only["fingerprints"]["stability"], shard["fingerprints"]["stability"])
+        self.run_all(plan)
+        self.assertEqual(self.plan("measure", retry=retry)["shards"], [])
+
     def test_empty_ledger_then_nothing_left(self):
         plan = self.plan()
         ids = [r["id"] for r in RECORDS]

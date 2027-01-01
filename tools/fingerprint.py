@@ -37,6 +37,7 @@ of include/ and src/ counts, which never misses a dependency.
 """
 
 from concurrent.futures import ThreadPoolExecutor
+import copy
 import hashlib
 import json
 import os
@@ -128,6 +129,30 @@ def ignored(path):
 def shared(relative):
     """Whether a file is a shared source, whose digest ignores comments and layout."""
     return not relative.startswith(("kernels/", "references/"))
+
+
+# Read-through compatibility for the benchmark verifier update after c47537d.
+# Only these exact source revisions have equivalent *previously passing*
+# measurements. The old benchmark required byte equality for every variant.
+# The widened inverse has new map sources, so its old keys cannot match.
+# Always issue fresh results under the actual current fingerprint.
+_PREVIOUS = {
+    "benchmarks/timing.inc": (
+        "f21bfe53e36f50e61619bb7d54c0c4a19cad3fddcda66ff2baf89cb68957dc1b",
+        "64fbe28357e7a6dabc59e5606a25c696afc9ebc41ff40752f4b4651307344c45"),
+    "benchmarks/run.py": (
+        "6930a7806e88fc3b6e1211574d4a8e8eb0614f9da4f440da43bebbfbff620f1f",
+        "3cf68729cc7fa1fc3c4a7f8fb2573b5f6dd95ffd806c5c275642c55c93e67144"),
+    "stability/definition.py": (
+        "555ed4cdaca100f6e016c4bd6dc1f1d5c5f51f9ab3a301ce51dccf7ca16d7d29",
+        "4894a270cfd4b20ea2fd04935ec57f8cd6923749fbded10b50f7f58bf2cb5763"),
+    "tools/benchmark_inputs.py": (
+        "f8635de919369d67c559e31e1630c54c672de6cb61b2b33f321a4c9204e9f307",
+        "2b345d30df2b53e932d1130d0430e0c4f69a874d1c563f59bd3493a6ae32f74d"),
+    "generate": (
+        "52dc15cee9ba735886b95c0dd0fb5f294a861e8aa997351dc1ae2ac03cd526fc",
+        "619e09f155fd1ef7a5603bf398e2c25fb84ee63917ec4022093e74d99067bf51"),
+}
 
 
 class Fingerprints:
@@ -513,6 +538,22 @@ class Fingerprints:
 
     def implementation(self, record, suite, context=""):
         return self.hash(f"{suite}:{record['id']}", self.inputs(record, suite), context, self.parts(record, suite))
+
+    def previous_verifier(self):
+        """Reuse the current include graph and substitute only the reviewed verifier digests."""
+        old = copy.copy(self)
+        old._digests = self._digests.copy()
+        old._names = self._names.copy()
+        old._generated = {}
+        old._suites = {}
+        for path, (current, previous) in _PREVIOUS.items():
+            if path == "generate":
+                key = (BENCHMARK_INPUTS, ("generate",), ())
+                if self.names(*key) == current:
+                    old._names[key] = previous
+            elif (self.root / path).is_file() and self.digest(path) == current:
+                old._digests[path] = previous
+        return old
 
     def fixture_records(self):
         if self._fixtures is None:

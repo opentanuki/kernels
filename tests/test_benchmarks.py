@@ -7,6 +7,16 @@ from benchmarks import run
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_fused_reference_uses_the_circuit(self):
+        from tools.benchmark_inputs import fused_references
+        record = dict(id="I001573", directory="kernels/octavian-norm/two-accumulators",
+                      variants={"neon": {"fused_multiply_add": True}})
+        lines = fused_references([record])
+        self.assertIn('I001573', lines[0])
+        self.assertTrue(any('two-accumulators/circuit.inc' in line for line in lines))
+        record["variants"]["neon"]["fused_multiply_add"] = False
+        self.assertEqual(fused_references([record]), [])
+
     def test_paired_ratios(self):
         def samples(values):
             return [{"ns_per_product": value} for value in values]

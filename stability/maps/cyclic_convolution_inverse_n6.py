@@ -2,4 +2,4 @@
 
 from ..definition import profile
 
-corpus, direct, exact, scale = profile("cyclic-convolution-inverse-n6")
+corpus, direct, exact, scale = profile("cyclic-convolution-inverse-n6", wide=True)

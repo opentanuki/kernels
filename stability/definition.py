@@ -3,8 +3,8 @@
 profile(map) returns the functions corpus, direct, exact and scale that a
 stability module of a map provides. The exact reference evaluates the
 definition in rational arithmetic, and the direct baseline evaluates it in the
-input precision with NumPy, rounding every operation. The squared scale is the
-squared norm of the definition evaluated with absolute values, so that it
+input precision with NumPy unless the profile requests wider intermediates.
+The squared scale is the squared norm of the definition evaluated with absolute values, so that it
 bounds the output of any polynomial map without cancellation. The corpus adapts generic
 families to the map's shape: it normalizes the first input of a map with the
 unit sphere as its input domain, and it leaves out zero inputs for a map that
@@ -114,7 +114,7 @@ def unit(rows):
             row /= norm
 
 
-def _representable_wide_samples(info, batches, dtype, rng):
+def _representable_wide_samples(info, batches, dtype, rng, direct):
     """Retain the full exponent distribution on the domain of finite outputs.
 
     Evaluate any suspected overflow in rational arithmetic, independently of the
@@ -128,7 +128,7 @@ def _representable_wide_samples(info, batches, dtype, rng):
 
     def impossible(indices):
         with np.errstate(over="ignore", invalid="ignore"):
-            y = info.definition.evaluate(*(x[indices] for x in batches))
+            y = direct(*(x[indices] for x in batches))
         for j in np.flatnonzero(~np.isfinite(y).all(axis=1)):
             row = indices[j]
             exact = info.definition.exact(*[[Fraction(float(x)) for x in b[row]] for b in batches])
@@ -149,7 +149,7 @@ def _representable_wide_samples(info, batches, dtype, rng):
     raise ArithmeticError("Cannot draw enough inputs with representable output")
 
 
-def profile(map_slug, root=ROOT):
+def profile(map_slug, root=ROOT, *, wide=False):
     info = read_map(map_slug, root)
     dims = info.dimensions
     arity = len(dims)
@@ -216,10 +216,14 @@ def profile(map_slug, root=ROOT):
             # a row whose exact value overflows the format is redrawn; a map without such rows keeps its inputs
             # and draws nothing more from the generator, so its corpus does not change
             if name == "wide-exponents":
-                inputs = _representable_wide_samples(info, inputs, dtype, rng)
+                inputs = _representable_wide_samples(info, inputs, dtype, rng, direct)
             yield (name, *inputs)
 
     def direct(*batches):
+        # Widen the independent definition as well as the native inverse. The
+        # input corpus, final precision and exact rational check stay unchanged.
+        if wide and batches[0].dtype == np.float32:
+            return info.definition.evaluate(*batches, dtype=np.float64).astype(np.float32)
         return info.definition.evaluate(*batches)
 
     def exact(*rows):

@@ -12,6 +12,10 @@ on:
     - cron: "41 6 * * *"
   workflow_dispatch:
     inputs:
+      resume_run:
+        description: Resume unfinished measurements from this run ID (optional)
+        required: false
+        type: string
       budget_hours:
         description: Estimated hours of measurement per target in this run
         default: "6"
@@ -34,6 +38,9 @@ env:
 jobs:
   plan:
     name: Select unmeasured implementations
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -58,10 +65,31 @@ jobs:
           path: index
           key: kernel-index-v1-${{ github.run_id }}
           restore-keys: kernel-index-v1-
+      - id: resume
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+          RUN: ${{ inputs.resume_run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            RUN=$(git interpret-trailers --parse <<< "$MESSAGE" | sed -n 's/^Resume-benchmarks: //p')
+          fi
+          [[ -z "$RUN" || "$RUN" =~ ^[0-9]+$ ]] || exit 1
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        if: steps.resume.outputs.run != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.resume.outputs.run }}
+          pattern: 'measure*'
+          path: previous
       - id: plan
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
+          RESUME: ${{ steps.resume.outputs.run }}
           DISPATCH_HOURS: ${{ inputs.budget_hours }}
         run: |
           set -euo pipefail
@@ -71,6 +99,9 @@ jobs:
             workflow_dispatch) args=(--budget "$(python -c 'import sys; print(float(sys.argv[1]) * 3600)' "${DISPATCH_HOURS:-6}")") ;;
             *) args=(--budget "$PUSH_BUDGET") ;;
           esac
+          if [[ -n "$RESUME" ]]; then
+            args=(--resume previous)
+          fi
           python tools/ci_plan.py plan --kind measure --ledgers ledger --output plan.json "${args[@]}" \
             --index index/manifests.json --closures index/closures.json
       - uses: actions/upload-artifact@v6

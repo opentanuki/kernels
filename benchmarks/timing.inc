@@ -49,6 +49,9 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
         size_t index;
         const REGISTRY(info) *info;
         REAL *ref;
+        REAL *fused;
+        long double fused_sum, fused_worst;
+        uint64_t fused_digest;
         long double sum, worst;
         uint64_t digest;
     };
@@ -120,6 +123,23 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
         method->ref = allocate(n, output, sizeof(REAL));
         if (method->info->FIELD(in, method->ref, n, OT_SCALAR)) exit(2);
         method->digest = checksum(method->ref, bytes);
+#if !defined(TIMING_RESIDUE) && !defined(TIMING_COMPLEX)
+        /* An independent scalar replay with one rounding per fused gate.
+         * Keep both references outside calibration and the timed loop. */
+        typedef REAL V;
+#define OT_MULADD(a,b,c) (sizeof(V) == sizeof(float) ? (V)fmaf((a),(b),(c)) : (V)fma((a),(b),(c)))
+#define OT_FMA(v,u,w) OT_MULADD((u),(w),(v))
+#define OT_SPLAT(c) ((V)(c))
+#define OT_RATIO(p,q) ((V)(p) / (V)(q))
+#define OT_CONSTANT(f,d) (sizeof(V) == sizeof(float) ? (V)(f) : (V)(d))
+#include "fused.inc"
+#undef OT_CONSTANT
+#undef OT_RATIO
+#undef OT_SPLAT
+#undef OT_FMA
+#undef OT_MULADD
+        if (method->fused) method->fused_digest = checksum(method->fused, bytes);
+#endif
     }
 #ifdef TIMING_RESIDUE
     for (size_t i = 0; i < n; ++i) {
@@ -176,6 +196,12 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
             struct method *method = &methods[m];
             for (size_t j = 0; j < output; ++j) {
                 long double e = fabsl(z[j] - method->ref[output*i+j]);
+                if (method->fused) {
+                    long double fe = fabsl(z[j] - method->fused[output*i+j]);
+                    if (!isfinite(fe)) exit(1);
+                    if (fe > method->fused_worst) method->fused_worst = fe;
+                    method->fused_sum += fe;
+                }
                 if (!isfinite(e)) exit(1);
                 if (e > method->worst) method->worst = e;
                 method->sum += e;
@@ -186,20 +212,25 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
     free(z);
 #endif
 
-    struct task { struct method *method; int backend, planar; size_t passes; };
+    struct task { struct method *method; int backend, planar; size_t passes; int fused; };
     struct task *order = allocate(count, 2*(OT_NEON+1), sizeof *order);
     size_t tasks = 0;
 #define RUN(t, passes, offset) OBSERVE((t).planar ? planes : rows, (t).planar ? pout : out, \
                                        batch, n, passes, (t).backend, offset, (t).method->info, (t).planar, stride)
 /* A planar output is converted to rows before the comparison. */
 #define VERIFY(t, ...) do { if ((t).planar) PLANARIZE(out, pout, n, stride, output, 1); \
-        if (memcmp((t).method->ref, out, bytes)) { fprintf(stderr, __VA_ARGS__); exit(1); } } while (0)
+        if (memcmp((t).fused ? (t).method->fused : (t).method->ref, out, bytes)) { fprintf(stderr, __VA_ARGS__); exit(1); } } while (0)
     for (int k = OT_AUTO; k <= OT_NEON; ++k) {
         for (size_t m = 0; m < count; ++m) {
             struct method *method = &methods[m];
             if (!REGISTRY(available)(method->index, k)) continue;
             for (int planar = 0; planar <= !!method->info->PLANAR_FIELD; ++planar) {
-                struct task t = {method, k, planar, 2};
+                struct task t = {method, k, planar, 2, 0};
+#if !defined(TIMING_RESIDUE) && !defined(TIMING_COMPLEX)
+                int selected = k == OT_AUTO ? REGISTRY(select)(method->index, batch, sizeof(REAL)) : k;
+                if (selected <= OT_AUTO || selected > OT_NEON) exit(2);
+                t.fused = method->fused && method->info->fused_multiply_add[selected];
+#endif
                 RUN(t, 2, 0);
                 VERIFY(t, "Scalar mismatch for %s/%s\n", method->info->slug, names[k]);
                 t.passes = 1;
@@ -233,12 +264,16 @@ static void BENCH(const study *map, size_t batch, int blocks, double target) {
                    m->info->slug, DTYPE, names[k], t.planar ? "planar" : "rows",
                    names[selected], kernel, block, i, offset,
                    t.passes, t.passes*n, elapsed*1e9,
-                   (double)(m->sum/(output*n)), (double)m->worst, m->digest);
+                   (double)((t.fused ? m->fused_sum : m->sum)/(output*n)),
+                   (double)(t.fused ? m->fused_worst : m->worst), t.fused ? m->fused_digest : m->digest);
         }
     }
 #undef RUN
 #undef VERIFY
-    for (size_t m = 0; m < count; ++m) free(methods[m].ref);
+    for (size_t m = 0; m < count; ++m) {
+        free(methods[m].ref);
+        free(methods[m].fused);
+    }
     for (size_t k = 0; k < arity; ++k) {
         free(planes[k]);
         free(rows[k]);

@@ -346,3 +346,12 @@ release of that tag. Each wheel is tested on its own platform with the tests of
 the Python interface, of every implementation it ships, and of the stability
 harness. A wheel downloaded from the workflow's artifacts installs with `python
 -m pip install path/to/file.whl`. The workflow does not publish to PyPI.
+
+## Resuming interrupted benchmarks
+
+In Kernel benchmarks, supply the previous run ID as `resume_run`, or end a
+fix commit with a blank line and the trailer `Resume-benchmarks: RUN_ID`.
+Keep the original plan and result artifacts available. The runner subtracts
+completed measurements separately for each target and suite, then checks the
+current ledger for any newer completions. This run is limited to that remainder.
+Ordinary pushes and the daily schedule continue to process the backlog.
