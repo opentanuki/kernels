@@ -37,3 +37,10 @@ test-command = [
 # flag from the environment, so the fingerprints of the tests and benchmarks, which cover CMakeLists.txt, stay as
 # they are.
 environment = {CFLAGS = "/bigobj"}
+# The tests start in a temporary folder on another drive, and cmd changes the drive only with cd /d.
+test-command = [
+  "cd /d {project}",
+  "python -m unittest discover -s tests -p test_python.py -v",
+  "python -m unittest discover -s tests -p test_implementations.py -v",
+  "python -m unittest discover -s tests -p test_stability.py -v",
+]
